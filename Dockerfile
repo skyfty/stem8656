@@ -13,8 +13,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY . .
 
-RUN --mount=type=cache,id=stem86-pnpm,target=/pnpm/store \
-    pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile
 
 ENV DATABASE_URL=mysql://stem86:stem86@127.0.0.1:3306/stem86
 
