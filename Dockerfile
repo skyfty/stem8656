@@ -29,7 +29,9 @@ RUN pnpm -F @stem86/api run db:generate:mysql \
 
 RUN pnpm --filter @stem86/api deploy --prod /opt/stem86/api \
     && cd /opt/stem86/api \
-    && ./node_modules/.bin/prisma generate --schema=prisma/schema.mysql.prisma
+    && ./node_modules/.bin/prisma generate --schema=prisma/schema.mysql.prisma \
+    && install -d /opt/stem86/scratch-assets \
+    && cp -a /app/apps/scratch-editor/node_modules/@scratch/scratch-gui/src/lib/default-project/. /opt/stem86/scratch-assets/
 
 FROM node:22-bookworm-slim AS runtime
 
@@ -49,6 +51,7 @@ RUN apt-get update \
 WORKDIR /app
 
 COPY --from=builder /opt/stem86/api ./
+COPY --from=builder /opt/stem86/scratch-assets/ ./prisma/scratch-assets/
 
 COPY --from=builder /app/apps/home-web/dist/ /usr/share/nginx/html/
 COPY --from=builder /app/apps/teacher-web/dist/ /usr/share/nginx/html/teacher/

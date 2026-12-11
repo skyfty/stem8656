@@ -3,7 +3,7 @@ import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import type { User } from '@prisma/client';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const prisma = new PrismaClient();
@@ -63,17 +63,26 @@ function createZip(files: Array<{ data: Buffer; name: string }>) {
 }
 
 function createScratchDemoBase64() {
-  const assetDirectory = path.resolve(
-    process.cwd(),
-    '../scratch-editor/node_modules/@scratch/scratch-gui/src/lib/default-project',
-  );
-  const assets = [
+  const assetNames = [
     'cd21514d0531fdffb22204e0ec5ed84a.svg',
     '83a9787d4cb6f3b7632b4ddfebf74367.wav',
     'bcf454acf82e4504149f7ffe07081dbc.svg',
     '0fb9be3e8397c983338cb71dc84d0b25.svg',
     '83c36d806dc92327b9e7049a565c6bff.wav',
-  ].map((name) => ({
+  ];
+  const assetDirectory = [
+    path.resolve(__dirname, 'scratch-assets'),
+    path.resolve(
+      __dirname,
+      '../../scratch-editor/node_modules/@scratch/scratch-gui/src/lib/default-project',
+    ),
+  ].find((directory) =>
+    assetNames.every((name) => existsSync(path.join(directory, name))),
+  );
+  if (!assetDirectory) {
+    throw new Error('Unable to locate the Scratch default project assets.');
+  }
+  const assets = assetNames.map((name) => ({
     data: readFileSync(path.join(assetDirectory, name)),
     name,
   }));
