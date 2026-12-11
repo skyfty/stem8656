@@ -27,12 +27,24 @@ export interface LoginResult {
 export interface Course {
   authorName?: string;
   description: string;
+  courseType: 'EXAM_PAPER' | 'SYSTEM_LESSON';
+  coverUrl?: null | string;
+  examCategory: string;
   id: string;
   lessonCount: number;
+  level: string;
   published: boolean;
   subject: string;
+  tags: string[];
   title: string;
+  updatedAt?: string;
   visibility: 'ORG' | 'PLATFORM' | 'PRIVATE';
+}
+
+export interface CourseDetailModule {
+  id: string;
+  lessons: CourseLesson[];
+  title: string;
 }
 
 export interface CourseLesson {
@@ -46,13 +58,146 @@ export interface CourseLesson {
 
 export interface Question {
   answer?: unknown;
+  canEdit?: boolean;
   content: string;
+  difficulty?: string;
+  editorKind?: '' | ProjectKind;
   explanation?: string;
   id: string;
+  knowledgePoint: string;
   options: string[];
-  subject: string;
+  packageUsage?: Array<{ id: string; subject: string; title: string }>;
+  passRate?: null | number;
+  points?: number;
+  rubric?: QuestionRubricItem[];
+  sortOrder?: number;
+  status?: ContentStatus;
   title: string;
   type: 'FILL' | 'JUDGE' | 'MULTIPLE' | 'PROGRAMMING' | 'SINGLE';
+}
+
+export interface QuestionRubricItem {
+  id: string;
+  label: string;
+  points: number;
+}
+
+export type ContentStatus = 'ARCHIVED' | 'DRAFT' | 'PUBLISHED';
+export type ProjectKind = 'cpp' | 'python' | 'scratch';
+
+export interface QuestionCategoryNode {
+  children: QuestionCategoryNode[];
+  createdAt: string;
+  id: string;
+  name: string;
+  parentId?: null | string;
+  path: string;
+  sortOrder: number;
+  status: ContentStatus;
+  updatedAt: string;
+}
+
+export interface QuestionPackageCategory {
+  id: string;
+  name: string;
+  path: string;
+}
+
+export interface PracticeWorkbook {
+  canEdit?: boolean;
+  description: string;
+  id: string;
+  packageId: string;
+  questionCount: number;
+  sortOrder: number;
+  status: ContentStatus;
+  title: string;
+  updatedAt: string;
+}
+
+export interface QuestionPackage {
+  authorId: string;
+  canDelete?: boolean;
+  canEdit?: boolean;
+  categories: QuestionPackageCategory[];
+  coverUrl?: null | string;
+  createdAt: string;
+  description: string;
+  examCategory: string;
+  id: string;
+  levels: string[];
+  publishedAt?: null | string;
+  questionCount: number;
+  status: ContentStatus;
+  subject: string;
+  tenantId: string;
+  title: string;
+  updatedAt: string;
+  workbookCount: number;
+  workbooks: PracticeWorkbook[];
+  year: number;
+}
+
+export interface PracticeAttempt {
+  allowExplanation?: boolean;
+  completedAt?: null | string;
+  id: string;
+  objectiveCorrect?: number;
+  objectiveCount?: number;
+  questions?: Question[];
+  score?: null | number;
+  startedAt: string;
+  status: 'COMPLETED' | 'IN_PROGRESS';
+  workbookId: string;
+}
+
+export interface PracticeAnswer {
+  answer: unknown;
+  completedAt: string;
+  correct: null | boolean;
+  explanation?: string;
+  pointsEarned: null | number;
+  questionId: string;
+  submissionId?: null | string;
+}
+
+export interface PracticeAttemptDetail extends PracticeAttempt {
+  answers: PracticeAnswer[];
+  packageTitle?: string;
+  workbookTitle?: string;
+}
+
+export interface PracticeWorkbookDetail extends PracticeWorkbook {
+  activeAttempt?: null | PracticeAttempt;
+  allowExplanation?: boolean;
+  categoryIds?: string[];
+  examCategory?: string;
+  history?: PracticeAttempt[];
+  items: Question[];
+  levels?: string[];
+  packageTitle?: string;
+  subject?: string;
+  year?: number;
+}
+
+export interface QuestionPackageGrant {
+  allowExplanation: boolean;
+  expiresAt?: null | string;
+  id: string;
+  packageId: string;
+  packageTitle: string;
+  status: string;
+  targetId: string;
+  targetName?: string;
+  targetType: 'CLASS' | 'STUDENT';
+}
+
+export interface QuestionBankMeta {
+  categories: QuestionCategoryNode[];
+  examCategories: string[];
+  levels: string[];
+  subjects: string[];
+  years: number[];
 }
 
 export interface Exam {
@@ -80,8 +225,6 @@ export interface ExamAttempt {
   submittedAt?: null | string;
 }
 
-export type ProjectKind = 'cpp' | 'python' | 'scratch';
-
 export interface Project {
   content: Record<string, unknown>;
   id: string;
@@ -89,6 +232,80 @@ export interface Project {
   name: string;
   revision: number;
   updatedAt: string;
+}
+
+export interface ProjectSummary extends Project {
+  canDelete?: boolean;
+  canEdit?: boolean;
+  examTitle?: string;
+  ownerName?: string;
+  submissionId?: string;
+}
+
+export interface TeacherStudent {
+  classes: Array<{ id: string; name: string }>;
+  email?: string;
+  id: string;
+  joinedAt: string;
+  name: string;
+  phone: string;
+  status: string;
+}
+
+export interface StudentInvitation {
+  classId?: null | string;
+  className?: null | string;
+  code: string;
+  createdAt: string;
+  expiresAt: string;
+  id: string;
+  maxUses: number;
+  status: string;
+  targetPhone?: null | string;
+  usedCount: number;
+}
+
+export interface AuthorizationRow {
+  courseCount: number;
+  id: string;
+  name: string;
+  phone: string;
+  questionPackageCount: number;
+  questionPackages: Array<{ id: string; title: string }>;
+  status: string;
+}
+
+export interface TrainingEvent {
+  description: string;
+  endAt: string;
+  enrolled: boolean;
+  enrollmentStatus?: null | string;
+  id: string;
+  kind: 'RESEARCH_ACTIVITY' | 'TEACHER_TRAINING';
+  location: string;
+  materials: Array<{ label: string; url: string }>;
+  progress: number;
+  speaker: string;
+  startAt: string;
+  status: string;
+  summary: string;
+  title: string;
+}
+
+export interface GradingSubmission {
+  autoScore: null | number;
+  content: Record<string, unknown>;
+  createdAt: string;
+  id: string;
+  manualComment: string;
+  manualScore: null | number;
+  maxScore: number;
+  project?: null | ProjectSummary;
+  questionTitle?: string;
+  questionSnapshot: Question | Record<string, unknown>;
+  rubrics: QuestionRubricItem[];
+  status: string;
+  studentName: string;
 }
 
 export interface AdminStats {

@@ -55,11 +55,6 @@ export class AdminController {
     return this.platform.updateCourseStatus(user, id, body.status);
   }
 
-  @Get('questions')
-  questions(@CurrentUser() user: AuthenticatedUser) {
-    return this.platform.adminQuestions(user);
-  }
-
   @Get('exams')
   exams(@CurrentUser() user: AuthenticatedUser) {
     return this.platform.adminExams(user);

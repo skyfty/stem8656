@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 
 import { CurrentUser } from '../common/auth.decorators';
 import { PlatformService } from './platform.service';
@@ -18,13 +27,78 @@ export class TeacherController {
     return this.platform.listTeacherCourses(user);
   }
 
+  @Get('resources')
+  resources(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query()
+    query: {
+      competition?: string;
+      favorite?: string;
+      keyword?: string;
+      page?: string;
+      pageSize?: string;
+      scope?: string;
+      subject?: string;
+      type?: string;
+      visibility?: string;
+    },
+  ) {
+    return this.platform.listTeacherResources(user, query);
+  }
+
+  @Get('resources/:id')
+  resource(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.platform.teacherResourceDetail(user, id);
+  }
+
+  @Patch('resources/:id')
+  updateResource(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body()
+    body: {
+      courseType?: string;
+      description?: string;
+      examCategory?: string;
+      level?: string;
+      subject?: string;
+      tags?: string[];
+      title?: string;
+    },
+  ) {
+    return this.platform.updateTeacherResource(user, id, body);
+  }
+
+  @Delete('resources/:id')
+  deleteResource(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.platform.deleteTeacherResource(user, id);
+  }
+
+  @Patch('resources/:id/favorite')
+  favorite(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.platform.toggleCourseFavorite(user, id);
+  }
+
   @Post('courses')
   createCourse(
     @CurrentUser() user: AuthenticatedUser,
     @Body()
     body: {
       content?: string;
+      courseType?: string;
       description?: string;
+      examCategory?: string;
+      level?: string;
+      tags?: string[];
       subject: string;
       title: string;
       visibility?: string;
@@ -55,29 +129,6 @@ export class TeacherController {
     },
   ) {
     return this.platform.addLesson(user, id, body);
-  }
-
-  @Get('question-bank')
-  questions(@CurrentUser() user: AuthenticatedUser) {
-    return this.platform.listTeacherQuestions(user);
-  }
-
-  @Post('question-bank')
-  createQuestion(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body()
-    body: {
-      answer: unknown;
-      content: string;
-      difficulty?: string;
-      explanation?: string;
-      options?: string[];
-      subject: string;
-      title: string;
-      type: string;
-    },
-  ) {
-    return this.platform.createQuestion(user, body);
   }
 
   @Get('exams')
@@ -111,9 +162,58 @@ export class TeacherController {
     return this.platform.publishExam(user, id);
   }
 
+  @Post('exams/:id/assign')
+  assignExam(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() body: { classIds?: string[]; studentIds?: string[] },
+  ) {
+    return this.platform.assignExam(user, id, body);
+  }
+
   @Get('classes')
   classes(@CurrentUser() user: AuthenticatedUser) {
     return this.platform.listClasses(user);
+  }
+
+  @Get('students')
+  students(@CurrentUser() user: AuthenticatedUser) {
+    return this.platform.listStudents(user);
+  }
+
+  @Post('students/register')
+  registerStudent(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: { classId?: string; name: string; phone: string },
+  ) {
+    return this.platform.registerStudent(user, body);
+  }
+
+  @Get('invitations')
+  invitations(@CurrentUser() user: AuthenticatedUser) {
+    return this.platform.listInvitations(user);
+  }
+
+  @Post('invitations')
+  createInvitation(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body()
+    body: {
+      classId?: string;
+      expiresInDays?: number;
+      maxUses?: number;
+      targetPhone?: string;
+    },
+  ) {
+    return this.platform.createInvitation(user, body);
+  }
+
+  @Delete('invitations/:id')
+  revokeInvitation(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.platform.revokeInvitation(user, id);
   }
 
   @Post('classes')
@@ -135,6 +235,51 @@ export class TeacherController {
     @Param('id') id: string,
     @Body() body: { comment?: string; score: number },
   ) {
-    return this.platform.gradeSubmission(user, id, body);
+    return this.platform.gradeSubmission(user, id, {
+      comment: body.comment,
+      rubricIds: (body as { rubricIds?: string[] }).rubricIds,
+      score: body.score,
+    });
+  }
+
+  @Get('authorizations')
+  authorizations(@CurrentUser() user: AuthenticatedUser) {
+    return this.platform.listAuthorizations(user);
+  }
+
+  @Post('authorizations')
+  authorize(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body()
+    body: {
+      courseIds?: string[];
+      studentIds: string[];
+    },
+  ) {
+    return this.platform.grantAuthorizations(user, body);
+  }
+
+  @Get('training')
+  training(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: { kind?: string },
+  ) {
+    return this.platform.listTeacherTraining(user, query.kind);
+  }
+
+  @Post('training/:id/enroll')
+  enrollTraining(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.platform.enrollTraining(user, id);
+  }
+
+  @Delete('training/:id/enroll')
+  cancelTraining(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.platform.cancelTraining(user, id);
   }
 }

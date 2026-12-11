@@ -13,6 +13,7 @@ import {
 import {
   downloadProjectFile,
   exchangeTicket,
+  getAccountProject,
   getEditorToken,
   listAccountProjects,
   listLocalProjects,
@@ -106,6 +107,8 @@ export function App() {
   const [message, setMessage] = useState('');
   const [ready, setReady] = useState(false);
   const [running, setRunning] = useState(false);
+  const [previewMode, setPreviewMode] = useState(false);
+  const [pendingRun, setPendingRun] = useState(false);
   const [workspaceVersion, setWorkspaceVersion] = useState(0);
   const { mode: themeMode } = useTheme();
   const turtleRef = useRef<TurtlePreviewHandle>(null);
@@ -116,11 +119,8 @@ export function App() {
         try {
           const session = await exchangeTicket();
           if (session?.projectId) {
-            const account = await listAccountProjects('python');
-            const project = account.find(
-              (item) => item.id === session.projectId,
-            );
-            if (project) openProject(project);
+            const project = await getAccountProject(session.projectId);
+            if (project) openProject(project, session.projectAction === 'run');
           }
         } catch (error) {
           setMessage(error instanceof Error ? error.message : '启动票据无效');
@@ -131,6 +131,12 @@ export function App() {
     }
     void initialize();
   }, []);
+
+  useEffect(() => {
+    if (!pendingRun || !content.sourceCode) return;
+    setPendingRun(false);
+    void run();
+  }, [pendingRun, content.sourceCode]);
 
   useEffect(() => {
     if (!message) return;
@@ -191,7 +197,7 @@ export function App() {
     }
   }
 
-  function openProject(project: EditorProject) {
+  function openProject(project: EditorProject, runAfter = false) {
     const next = project.content as unknown as PythonContent;
     setProjectsOpen(false);
     setContent({ ...starter, ...next });
@@ -199,6 +205,8 @@ export function App() {
     setRevision(project.revision);
     setName(project.name);
     setMode(next.activeMode === 'code' ? 'code' : 'blocks');
+    setPreviewMode(runAfter);
+    setPendingRun(runAfter);
     generatedRef.current = next.sourceCode ?? '';
     setWorkspaceVersion((value) => value + 1);
   }
@@ -210,6 +218,7 @@ export function App() {
     setName('HelloPython');
     setMode('blocks');
     setOutput('');
+    setPreviewMode(false);
     setWorkspaceVersion((value) => value + 1);
   }
 
@@ -405,7 +414,9 @@ export function App() {
           </>
         }
         notice={message}
+        onOpenProjects={revealProjects}
         onSave={persist}
+        saveDisabled={previewMode}
         saveTitle={accountConnected ? '保存到在线账号' : '保存到当前浏览器'}
         headerActions={
           <SegmentedControl
@@ -494,8 +505,10 @@ export function App() {
         activeProjectId={projectId}
         onClose={() => setProjectsOpen(false)}
         onOpen={(project) => openProject(project as EditorProject)}
+        onRun={(project) => openProject(project as EditorProject, true)}
         open={projectsOpen}
         projects={projects}
+        sourceMode={getEditorToken() ? 'account' : 'local'}
       />
     </>
   );

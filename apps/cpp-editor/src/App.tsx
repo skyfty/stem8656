@@ -13,6 +13,7 @@ import {
 import {
   downloadProjectFile,
   exchangeTicket,
+  getAccountProject,
   getEditorToken,
   listAccountProjects,
   listLocalProjects,
@@ -79,13 +80,19 @@ export function App() {
   const [output, setOutput] = useState('');
   const [message, setMessage] = useState('');
   const [running, setRunning] = useState(false);
+  const [previewMode, setPreviewMode] = useState(false);
+  const [pendingRun, setPendingRun] = useState(false);
   const { mode } = useTheme();
 
   useEffect(() => {
     async function initialize() {
       if (ticketFromUrl()) {
         try {
-          await exchangeTicket();
+          const session = await exchangeTicket();
+          if (session?.projectId) {
+            const project = await getAccountProject(session.projectId);
+            if (project) openProject(project, session.projectAction === 'run');
+          }
         } catch (error) {
           setMessage(error instanceof Error ? error.message : '启动票据无效');
         }
@@ -94,6 +101,12 @@ export function App() {
     }
     void initialize();
   }, []);
+
+  useEffect(() => {
+    if (!pendingRun || !content.code) return;
+    setPendingRun(false);
+    void run();
+  }, [pendingRun, content.code]);
 
   useEffect(() => {
     if (!message) return;
@@ -116,13 +129,15 @@ export function App() {
     }
   }
 
-  function openProject(project: EditorProject) {
+  function openProject(project: EditorProject, runAfter = false) {
     setProjectsOpen(false);
     setContent({ ...starter, ...(project.content as unknown as CppContent) });
     setProjectId(project.id);
     setRevision(project.revision);
     setName(project.name);
     setOutput('');
+    setPreviewMode(runAfter);
+    setPendingRun(runAfter);
   }
 
   function newProject() {
@@ -131,6 +146,7 @@ export function App() {
     setRevision(0);
     setName('HelloC++');
     setOutput('');
+    setPreviewMode(false);
   }
 
   function normalizeImportedContent(
@@ -254,7 +270,9 @@ export function App() {
           </>
         }
         notice={message}
+        onOpenProjects={revealProjects}
         onSave={save}
+        saveDisabled={previewMode}
         saveTitle={accountConnected ? '保存到在线账号' : '保存到当前浏览器'}
         sidebar={
           <>
@@ -359,7 +377,7 @@ export function App() {
             onMount={(editor) => {
               editorRef.current = editor;
             }}
-            options={{ fontSize: 14, minimap: { enabled: false } }}
+            options={{ fontSize: 14, minimap: { enabled: false }, readOnly: previewMode }}
             theme={mode === 'dark' ? 'vs-dark' : 'vs'}
             value={content.code}
           />
@@ -369,8 +387,10 @@ export function App() {
         activeProjectId={projectId}
         onClose={() => setProjectsOpen(false)}
         onOpen={(project) => openProject(project as EditorProject)}
+        onRun={(project) => openProject(project as EditorProject, true)}
         open={projectsOpen}
         projects={projects}
+        sourceMode={getEditorToken() ? 'account' : 'local'}
       />
     </>
   );

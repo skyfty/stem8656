@@ -2,7 +2,9 @@ import {
   ChevronDown,
   FolderOpen,
   Pencil,
+  Play,
   Save,
+  Search,
   Settings,
   X,
 } from 'lucide-react';
@@ -37,6 +39,7 @@ export function EditorShell({
   children,
   menus,
   notice,
+  onOpenProjects,
   onSave,
   saveDisabled = false,
   saveTitle,
@@ -50,6 +53,7 @@ export function EditorShell({
   children: ReactNode;
   menus?: ReactNode;
   notice?: string;
+  onOpenProjects?: () => void;
   onSave: () => Promise<void> | void;
   saveDisabled?: boolean;
   saveTitle?: string;
@@ -83,6 +87,17 @@ export function EditorShell({
             <span>保存</span>
           </button>
           {headerActions}
+          {onOpenProjects && (
+            <button
+              aria-label="我的作品"
+              className="stem-editor-works-button"
+              onClick={onOpenProjects}
+              type="button"
+            >
+              <FolderOpen size={17} />
+              <span>我的作品</span>
+            </button>
+          )}
         </div>
       </header>
       <main className="stem-editor-main">
@@ -349,13 +364,18 @@ export function EditorProjectsDialog({
   onOpen,
   open,
   projects,
+  onRun,
+  sourceMode,
 }: {
   activeProjectId?: string;
   onClose: () => void;
   onOpen: (project: EditorProjectSummary) => void;
   open: boolean;
   projects: EditorProjectSummary[];
+  onRun?: (project: EditorProjectSummary) => void;
+  sourceMode: 'account' | 'local';
 }) {
+  const [keyword, setKeyword] = useState('');
   useEffect(() => {
     if (!open) return;
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -366,6 +386,12 @@ export function EditorProjectsDialog({
   }, [onClose, open]);
 
   if (!open) return null;
+
+  const visible = projects.filter(
+    (project) =>
+      (sourceMode === 'local' ? project.local : !project.local) &&
+      project.name.toLowerCase().includes(keyword.trim().toLowerCase()),
+  );
 
   return (
     <div
@@ -382,9 +408,16 @@ export function EditorProjectsDialog({
       >
         <header>
           <div>
-            <h2>我的项目</h2>
-            <p>打开保存在账号或当前浏览器中的项目</p>
+            <h2>我的作品</h2>
           </div>
+          <label className="stem-project-search">
+            <Search size={15} />
+            <input
+              onChange={(event) => setKeyword(event.target.value)}
+              placeholder="搜索作品"
+              value={keyword}
+            />
+          </label>
           <button
             aria-label="关闭我的项目"
             className="stem-project-dialog-close"
@@ -395,29 +428,49 @@ export function EditorProjectsDialog({
           </button>
         </header>
         <div className="stem-project-dialog-list">
-          {projects.map((project) => (
-            <button
+          {visible.map((project) => (
+            <article
               aria-current={activeProjectId === project.id ? 'true' : undefined}
               className="stem-project-dialog-item"
               key={`${project.local}-${project.id}`}
-              onClick={() => {
-                onOpen(project);
-                onClose();
-              }}
-              type="button"
             >
               <span>
                 <strong>{project.name}</strong>
                 <small>
-                  {project.local ? '浏览器本地' : '账号'} · 修订{' '}
+                  {sourceMode === 'local' ? '浏览器本地' : '账号'} · 修订{' '}
                   {project.revision}
                 </small>
               </span>
-              <span>打开</span>
-            </button>
+              <span className="stem-project-dialog-actions">
+                {onRun && (
+                  <button
+                    onClick={() => {
+                      onRun(project);
+                      onClose();
+                    }}
+                    type="button"
+                  >
+                    <Play size={13} /> 运行
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    onOpen(project);
+                    onClose();
+                  }}
+                  type="button"
+                >
+                  继续编辑
+                </button>
+              </span>
+            </article>
           ))}
-          {projects.length === 0 && (
-            <div className="stem-project-dialog-empty">暂无已保存项目</div>
+          {visible.length === 0 && (
+            <div className="stem-project-dialog-empty">
+              {sourceMode === 'local'
+                ? '本机还没有保存作品'
+                : '账号下还没有作品'}
+            </div>
           )}
         </div>
       </section>

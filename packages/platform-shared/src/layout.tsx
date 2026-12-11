@@ -1,12 +1,21 @@
 import {
   BookOpen,
-  Boxes,
+  Brain,
   CheckCircle2,
   ClipboardCheck,
+  Compass,
+  Crown,
+  FolderKanban,
   GraduationCap,
+  Home,
   LayoutDashboard,
+  Library,
   LogOut,
   Menu,
+  Rocket,
+  ShieldCheck,
+  Sparkles,
+  Star,
   Users,
   X,
 } from 'lucide-react';
@@ -14,25 +23,240 @@ import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 
 import { useAuth } from './auth';
+import './portal.css';
 import { BrandMark, brandName, ThemeToggle } from './theme';
 
-const teacherNav = [
-  { icon: LayoutDashboard, label: '概览', to: '/home' },
-  { icon: BookOpen, label: '课程资源', to: '/courses' },
-  { icon: Boxes, label: '题库', to: '/question-bank' },
-  { icon: ClipboardCheck, label: '评测考试', to: '/exams' },
-  { icon: Users, label: '班级学生', to: '/classes' },
-  { icon: CheckCircle2, label: '阅卷中心', to: '/grading' },
-  { icon: GraduationCap, label: '编程环境', to: '/editors' },
+const teacherGroups = [
+  {
+    label: '教学工作台',
+    items: [
+      { icon: LayoutDashboard, label: '概览', to: '/home' },
+      { icon: Library, label: '全部课件', to: '/resources/all' },
+      { icon: BookOpen, label: '我的课件', to: '/resources/mine' },
+      { icon: Brain, label: '我的题库', to: '/question-bank/packages' },
+      { icon: ShieldCheck, label: '授权管理', to: '/authorizations' },
+      { icon: ClipboardCheck, label: '人工判题', to: '/grading' },
+      { icon: CheckCircle2, label: '评测考试', to: '/exams' },
+    ],
+  },
+  {
+    label: '学生与成长',
+    items: [
+      { icon: Users, label: '我的学生', to: '/students' },
+      { icon: Star, label: '邀请学生', to: '/students/invite' },
+      { icon: GraduationCap, label: '注册学生', to: '/students/register' },
+      { icon: Crown, label: '教研活动', to: '/training/activities' },
+      { icon: Sparkles, label: '我的培训', to: '/training/mine' },
+    ],
+  },
+  {
+    label: '创作空间',
+    items: [
+      { icon: FolderKanban, label: '作品管理', to: '/projects' },
+    ],
+  },
 ];
 
 const studentNav = [
-  { icon: LayoutDashboard, label: '首页', to: '/home' },
+  { icon: Home, label: '首页', to: '/home' },
   { icon: BookOpen, label: '课程', to: '/courses' },
-  { icon: Boxes, label: '题库', to: '/question-bank' },
-  { icon: ClipboardCheck, label: '考试', to: '/exams' },
-  { icon: GraduationCap, label: '编程环境', to: '/editors' },
+  { icon: Brain, label: '题库', to: '/question-bank' },
+  { icon: CheckCircle2, label: '考试', to: '/exams' },
+  { icon: Rocket, label: '我的作品', to: '/editors' },
+  { icon: Compass, label: '我的', to: '/profile' },
 ];
+
+export function RobotBuddy({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={`robot-buddy ${className}`.trim()}
+      viewBox="0 0 160 170"
+    >
+      <defs>
+        <linearGradient id="robotBody" x1="0" x2="1" y1="0" y2="1">
+          <stop offset="0" stopColor="#67e8f9" />
+          <stop offset="1" stopColor="#2563eb" />
+        </linearGradient>
+        <linearGradient id="robotFace" x1="0" x2="1">
+          <stop offset="0" stopColor="#ecfeff" />
+          <stop offset="1" stopColor="#dbeafe" />
+        </linearGradient>
+      </defs>
+      <circle cx="80" cy="82" fill="#fde68a" opacity=".55" r="74" />
+      <path d="M72 25h16l4 18H68z" fill="#fb7185" />
+      <circle cx="80" cy="19" fill="#fbbf24" r="10" />
+      <rect
+        fill="url(#robotBody)"
+        height="76"
+        rx="25"
+        stroke="#1d4ed8"
+        strokeWidth="5"
+        width="104"
+        x="28"
+        y="42"
+      />
+      <rect fill="url(#robotFace)" height="48" rx="17" width="76" x="42" y="55" />
+      <circle cx="64" cy="78" fill="#0f766e" r="6" />
+      <circle cx="96" cy="78" fill="#0f766e" r="6" />
+      <path
+        d="M64 91c9 10 23 10 32 0"
+        fill="none"
+        stroke="#0f766e"
+        strokeLinecap="round"
+        strokeWidth="5"
+      />
+      <rect fill="#f59e0b" height="50" rx="18" width="66" x="47" y="113" />
+      <path d="M47 127H27M113 127h20" stroke="#1d4ed8" strokeLinecap="round" strokeWidth="8" />
+      <circle cx="24" cy="127" fill="#fb7185" r="9" />
+      <circle cx="136" cy="127" fill="#fb7185" r="9" />
+      <path d="M58 133h14M88 133h14" stroke="#fff7ed" strokeLinecap="round" strokeWidth="5" />
+    </svg>
+  );
+}
+
+function TeacherShell({ children }: { children: React.ReactNode }) {
+  const { logout, membership, user } = useAuth();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="teacher-shell">
+      <header className="teacher-topbar">
+        <button
+          aria-label="打开菜单"
+          className="icon-button teacher-menu-button"
+          onClick={() => setOpen((value) => !value)}
+          type="button"
+        >
+          {open ? <X size={20} /> : <Menu size={20} />}
+        </button>
+        <div className="brand-lockup">
+          <span className="brand-mark-wrap">
+            <BrandMark size={34} />
+          </span>
+          <span>
+            <strong>{brandName}</strong>
+            <small>教师成长工作台</small>
+          </span>
+        </div>
+        <div className="teacher-user">
+          <div>
+            <strong>{user?.name}</strong>
+            <small>{membership?.organizationName} · 教师</small>
+          </div>
+          <ThemeToggle />
+          <button className="soft-button" onClick={logout} type="button">
+            <LogOut size={16} /> 退出
+          </button>
+        </div>
+      </header>
+      <div className="teacher-layout">
+        <aside className={`teacher-sidebar ${open ? 'is-open' : ''}`}>
+          <div className="teacher-sidebar-note">
+            <Sparkles size={18} />
+            <span>
+              <strong>教学灵感站</strong>
+              <small>今天也为孩子们点亮一颗星</small>
+            </span>
+          </div>
+          {teacherGroups.map((group) => (
+            <section className="nav-group" key={group.label}>
+              <h2>{group.label}</h2>
+              <nav>
+                {group.items.map((item) => (
+                  <NavLink
+                    className={({ isActive }) =>
+                      `teacher-nav-link ${isActive ? 'is-active' : ''}`
+                    }
+                    key={item.to}
+                    onClick={() => setOpen(false)}
+                    to={item.to}
+                  >
+                    <item.icon size={18} />
+                    <span>{item.label}</span>
+                  </NavLink>
+                ))}
+              </nav>
+            </section>
+          ))}
+        </aside>
+        <main className="teacher-main">{children}</main>
+      </div>
+    </div>
+  );
+}
+
+function StudentShell({ children }: { children: React.ReactNode }) {
+  const { membership, user } = useAuth();
+  return (
+    <div className="student-shell">
+      <header className="student-topbar">
+        <NavLink className="student-brand" to="/home">
+          <BrandMark size={38} />
+          <span>
+            <strong>学习星球</strong>
+            <small>{brandName}</small>
+          </span>
+        </NavLink>
+        <nav className="student-pill-nav" aria-label="学习导航">
+          {studentNav.map((item) => (
+            <NavLink
+              className={({ isActive }) =>
+                `student-pill ${isActive ? 'is-active' : ''}`
+              }
+              key={item.to}
+              to={item.to}
+            >
+              <item.icon size={16} />
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="student-user-chip">
+          <div className="student-avatar">{user?.name?.slice(0, 1) ?? '星'}</div>
+          <span>
+            <strong>{user?.name}</strong>
+            <small>{membership?.organizationName}</small>
+          </span>
+          <ThemeToggle />
+        </div>
+      </header>
+      <main className="student-main">{children}</main>
+      <nav className="student-bottom-nav" aria-label="移动端学习导航">
+        {studentNav.slice(0, 2).map((item) => (
+          <NavLink
+            className={({ isActive }) =>
+              `student-bottom-link ${isActive ? 'is-active' : ''}`
+            }
+            key={item.to}
+            to={item.to}
+          >
+            <item.icon size={20} />
+            <span>{item.label}</span>
+          </NavLink>
+        ))}
+        <NavLink className="student-create-button" to="/editors">
+          <Rocket size={22} />
+          <span>创作</span>
+        </NavLink>
+        {studentNav
+          .filter((item) => item.to !== '/editors')
+          .slice(2)
+          .map((item) => (
+          <NavLink
+            className={({ isActive }) =>
+              `student-bottom-link ${isActive ? 'is-active' : ''}`
+            }
+            key={item.to}
+            to={item.to}
+          >
+            <item.icon size={20} />
+            <span>{item.label}</span>
+          </NavLink>
+          ))}
+      </nav>
+    </div>
+  );
+}
 
 export function AppShell({
   children,
@@ -41,77 +265,9 @@ export function AppShell({
   children: React.ReactNode;
   portal: 'student' | 'teacher';
 }) {
-  const { logout, membership, user } = useAuth();
-  const [open, setOpen] = useState(false);
-  const nav = portal === 'teacher' ? teacherNav : studentNav;
-
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 lg:px-8">
-        <div className="flex items-center gap-3">
-          <button
-            aria-label="打开菜单"
-            className="rounded-lg p-2 hover:bg-slate-100 lg:hidden"
-            onClick={() => setOpen((value) => !value)}
-            type="button"
-          >
-            {open ? <X size={20} /> : <Menu size={20} />}
-          </button>
-          <BrandMark size={36} />
-          <div>
-            <div className="font-semibold">{brandName}</div>
-            <div className="text-xs text-slate-500">
-              {portal === 'teacher' ? '教师工作台' : '学员学习中心'}
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="hidden text-right sm:block">
-            <div className="text-sm font-medium">{user?.name}</div>
-            <div className="text-xs text-slate-500">
-              {membership?.organizationName} · {membership?.role}
-            </div>
-          </div>
-          <ThemeToggle />
-          <button
-            className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50"
-            onClick={logout}
-            type="button"
-          >
-            <LogOut size={16} />
-            退出
-          </button>
-        </div>
-      </header>
-
-      <div className="mx-auto flex max-w-[1440px]">
-        <aside
-          className={`fixed inset-y-16 left-0 z-10 w-60 border-r border-slate-200 bg-white p-3 transition-transform lg:static lg:translate-x-0 ${
-            open ? 'translate-x-0' : '-translate-x-full'
-          }`}
-        >
-          <nav className="space-y-1">
-            {nav.map((item) => (
-              <NavLink
-                className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
-                    isActive
-                      ? 'bg-blue-50 font-medium text-blue-700'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                  }`
-                }
-                key={item.to}
-                onClick={() => setOpen(false)}
-                to={item.to}
-              >
-                <item.icon size={18} />
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-        </aside>
-        <main className="min-w-0 flex-1 p-4 lg:p-8">{children}</main>
-      </div>
-    </div>
+  return portal === 'teacher' ? (
+    <TeacherShell>{children}</TeacherShell>
+  ) : (
+    <StudentShell>{children}</StudentShell>
   );
 }

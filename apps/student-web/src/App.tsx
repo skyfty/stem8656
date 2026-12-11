@@ -1,38 +1,129 @@
-import type { Course, Exam, ExamAttempt, Question } from '@stem86/platform-shared';
+import type {
+  Course,
+  CourseDetailModule,
+  Exam,
+  PracticeAttempt,
+  PracticeAttemptDetail,
+  PracticeWorkbookDetail,
+  ProjectSummary,
+  QuestionBankMeta,
+  QuestionCategoryNode,
+  QuestionPackage,
+  Question,
+} from '@stem86/platform-shared';
 
 import {
   api,
   AppShell,
   AuthProvider,
+  del,
   EditorLauncher,
   LoginPage,
+  patch,
   post,
   put,
+  RobotBuddy,
   SafeHtml,
   useAuth,
 } from '@stem86/platform-shared';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import type { LucideIcon } from 'lucide-react';
-import { ArrowRight, BookOpen, CheckCircle2, Clock3, Code2, FileQuestion, Play } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  BookOpen,
+  Brain,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  Compass,
+  ExternalLink,
+  Flame,
+  FolderKanban,
+  GraduationCap,
+  Heart,
+  Lightbulb,
+  LockKeyhole,
+  Pencil,
+  Play,
+  Rocket,
+  Search,
+  Sparkles,
+  Star,
+  Target,
+  Trash2,
+  Trophy,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router-dom';
 
-function PageTitle({ children, description }: { children: React.ReactNode; description?: string }) {
+import { ProjectPreviewDialog } from './ProjectPreview';
+
+type StudentCourse = Course & { progress: number };
+
+type AttemptPayload = {
+  answers: Record<string, unknown>;
+  expiresAt?: null | string;
+  id: string;
+  questions: Question[];
+};
+
+function PageTitle({
+  children,
+  description,
+}: {
+  children: React.ReactNode;
+  description?: string;
+}) {
   return (
-    <div className="mb-6">
-      <h1 className="text-2xl font-semibold">{children}</h1>
-      {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
+    <div className="student-page-title">
+      <span className="student-eyebrow">我的学习星球</span>
+      <h1>{children}</h1>
+      {description && <p>{description}</p>}
     </div>
   );
 }
 
-function DashboardPage() {
-  const [inviteCode, setInviteCode] = useState('');
-  const [joinMessage, setJoinMessage] = useState('');
+function LoadingPlanet() {
+  return <div className="student-loading"><Rocket className="float-rocket" size={26} /> 正在点亮学习星球…</div>;
+}
+
+function CourseCard({ course }: { course: StudentCourse }) {
+  return (
+    <Link className="student-course-card" to={`/courses/${course.id}`}>
+      <div className="student-course-cover">
+        <span>{course.subject}</span>
+        <div className="course-planet">{course.subject === 'Python' ? 'Py' : course.subject === 'C++' ? 'C++' : '✦'}</div>
+      </div>
+      <div className="student-course-body">
+        <div className="student-card-tags"><span>{course.level}</span><span>{course.lessonCount} 课时</span></div>
+        <h2>{course.title}</h2>
+        <p>{course.description}</p>
+        <div className="student-progress">
+          <div><span style={{ width: `${course.progress ?? 0}%` }} /></div>
+          <small>{course.progress ?? 0}%</small>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function HomePage() {
+  const { user } = useAuth();
   const { data } = useQuery({
     queryFn: () =>
       api<{
-        attempts: ExamAttempt[];
+        attempts: Array<{ examId: string; id: string; score: null | number; status: string }>;
         courses: number;
         exams: number;
         organizationName: string;
@@ -40,186 +131,135 @@ function DashboardPage() {
       }>('/student/dashboard'),
     queryKey: ['student-dashboard'],
   });
-  async function joinClass() {
-    try {
-      const result = await post<{ className: string }>('/student/classes/join', {
-        inviteCode,
-      });
-      setJoinMessage(`已加入 ${result.className}`);
-      setInviteCode('');
-    } catch (error) {
-      setJoinMessage(error instanceof Error ? error.message : '加入班级失败');
-    }
-  }
+  const { data: courses = [] } = useQuery({
+    queryFn: () => api<StudentCourse[]>('/student/courses'),
+    queryKey: ['student-courses'],
+  });
+  const { data: profile } = useQuery({
+    queryFn: () => api<{ streakDays: number; completedLessons: number }>('/student/profile'),
+    queryKey: ['student-profile'],
+  });
+  const progress = Math.min(
+    100,
+    Math.round(((profile?.completedLessons ?? 2) / Math.max(1, data?.courses ?? 5)) * 100),
+  );
   return (
     <>
-      <div className="mb-8 rounded-2xl border border-blue-100 bg-blue-50 p-6 md:p-8">
-        <div className="text-sm font-medium text-blue-700">{data?.organizationName}</div>
-        <h1 className="mt-2 text-3xl font-semibold">继续你的编程学习</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-          学习课程、完成题库练习并通过模拟考试检查掌握情况。
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Link className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white" to="/courses">
-            查看课程
-          </Link>
-          <Link
-            className="rounded-lg border border-blue-200 bg-white px-4 py-2 text-sm text-blue-700"
-            to="/editors"
-          >
-            进入编程环境
-          </Link>
-        </div>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-3">
-        {([
-          ['可学习课程', data?.courses ?? 0, BookOpen],
-          ['考试任务', data?.exams ?? 0, FileQuestion],
-          ['我的作品', data?.projects ?? 0, Code2],
-        ] as Array<[string, number, LucideIcon]>).map(([label, value, Icon]) => (
-          <div className="flex items-center justify-between rounded-xl border bg-white p-5" key={String(label)}>
-            <div>
-              <div className="text-sm text-slate-500">{String(label)}</div>
-              <div className="mt-2 text-3xl font-semibold">{Number(value)}</div>
-            </div>
-            <div className="rounded-xl bg-slate-100 p-3 text-slate-600">
-              <Icon size={22} />
-            </div>
+      <span className="sparkle-field" />
+      <section className="student-hero">
+        <div className="student-hero-copy">
+          <span className="welcome-chip"><Sparkles size={14} /> 今天也要发现新大陆</span>
+          <h1>嗨，{user?.name ?? '小探险家'}！<br /><em>准备好继续出发了吗？</em></h1>
+          <p>每一次动手，都会让你的学习星球亮起一颗新星星。</p>
+          <div className="student-hero-actions">
+            <Link className="student-primary" to="/courses"><Compass size={18} /> 继续探索</Link>
+            <Link className="student-secondary" to="/question-bank"><Brain size={18} /> 去挑战</Link>
           </div>
-        ))}
+        </div>
+        <div className="student-hero-visual">
+          <RobotBuddy />
+          <div className="speech-bubble">今天想学点什么？</div>
+          <span className="floating-star star-a">✦</span>
+          <span className="floating-star star-b">★</span>
+        </div>
+      </section>
+
+      <div className="student-overview">
+        <div className="progress-orbit-card">
+          <div className="progress-ring" style={{ '--progress': `${progress * 3.6}deg` } as React.CSSProperties}>
+            <span>{progress}%</span>
+          </div>
+          <div><small>本周探索进度</small><strong>{profile?.completedLessons ?? 2} 个课时完成</strong><p>再完成一个任务，就点亮新徽章！</p></div>
+        </div>
+        <div className="streak-card"><Flame size={28} /><div><strong>{profile?.streakDays ?? 3} 天</strong><span>连续学习</span></div></div>
+        <div className="star-card"><Star fill="currentColor" size={28} /><div><strong>{data?.projects ?? 0}</strong><span>我的作品</span></div></div>
       </div>
-      <section className="mt-6 rounded-xl border bg-white p-5">
-        <h2 className="font-medium">加入班级</h2>
-        <p className="mt-1 text-sm text-slate-500">输入教师提供的班级邀请码。</p>
-        <div className="mt-3 flex max-w-xl gap-2">
-          <input
-            className="min-w-0 flex-1 rounded-lg border px-3 py-2"
-            onChange={(event) => setInviteCode(event.target.value)}
-            placeholder="例如 STEM86-DEMO"
-            value={inviteCode}
-          />
-          <button
-            className="rounded-lg bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
-            disabled={!inviteCode.trim()}
-            onClick={joinClass}
-            type="button"
-          >
-            加入
-          </button>
+
+      <section className="planet-section">
+        <div className="student-section-heading">
+          <div><span>继续探索</span><h2>这些课程在等你</h2></div>
+          <Link to="/courses">全部课程 <ArrowRight size={15} /></Link>
         </div>
-        {joinMessage && <div className="mt-2 text-sm text-blue-700">{joinMessage}</div>}
-      </section>
-      <section className="mt-6 rounded-xl border bg-white p-5">
-        <h2 className="font-medium">最近考试</h2>
-        <div className="mt-3 space-y-2">
-          {(data?.attempts ?? []).length === 0 && <p className="text-sm text-slate-500">还没有考试记录。</p>}
-          {data?.attempts.map((attempt) => (
-            <div className="flex items-center justify-between rounded-lg bg-slate-50 px-4 py-3 text-sm" key={attempt.id}>
-              <span>{attempt.status === 'SUBMITTED' ? '已提交' : '进行中'} · 得分 {attempt.score ?? '--'}</span>
-              <Link className="text-blue-600" to={`/result/${attempt.id}`}>查看结果</Link>
-            </div>
-          ))}
+        <div className="student-course-grid">
+          {courses.slice(0, 3).map((course) => <CourseCard course={course} key={course.id} />)}
         </div>
       </section>
+
     </>
   );
 }
 
 function CoursesPage() {
+  const [subject, setSubject] = useState('全部');
   const { data = [] } = useQuery({
-    queryFn: () => api<Array<Course & { progress: number }>>('/student/courses'),
+    queryFn: () => api<StudentCourse[]>('/student/courses'),
     queryKey: ['student-courses'],
   });
+  const filtered = subject === '全部' ? data : data.filter((course) => course.subject === subject);
   return (
     <>
-      <PageTitle description="教师推荐和已加入的课程">我的课程</PageTitle>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {data.map((course) => (
-          <Link className="rounded-xl border bg-white p-5 hover:border-blue-300" key={course.id} to={`/courses/${course.id}`}>
-            <div className="text-xs font-medium text-blue-600">{course.subject}</div>
-            <h2 className="mt-2 text-lg font-semibold">{course.title}</h2>
-            <p className="mt-2 min-h-10 text-sm text-slate-500">{course.description}</p>
-            <div className="mt-5 flex justify-between text-sm">
-              <span>{course.lessonCount} 个课时</span>
-              <span className="text-blue-600">{course.progress}%</span>
-            </div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
-              <div className="h-full bg-blue-600" style={{ width: `${course.progress}%` }} />
-            </div>
-          </Link>
+      <div className="student-filter-pills">
+        {['全部', 'Scratch', 'Python', 'C++', '计算思维'].map((item) => (
+          <button className={subject === item ? 'is-active' : ''} key={item} onClick={() => setSubject(item)} type="button">{item}</button>
         ))}
       </div>
+      <div className="student-course-grid">
+        {filtered.map((course) => <CourseCard course={course} key={course.id} />)}
+      </div>
+      {!filtered.length && <div className="student-empty"><BookOpen size={32} /><h3>这个星球还没有课程</h3><p>换一个科目看看吧。</p></div>}
     </>
   );
 }
 
 function CourseDetailPage() {
   const { courseId } = useParams();
+  const queryClient = useQueryClient();
   const [completed, setCompleted] = useState<string[]>([]);
-  const { data = [] } = useQuery({
-    queryFn: () =>
-      api<
-        Array<{
-          id: string;
-          lessons: Array<{
-            content: string;
-            id: string;
-            resourceType: string;
-            resourceUrl?: null | string;
-            title: string;
-          }>;
-          title: string;
-        }>
-      >(`/student/courses/${courseId}`),
+  const { data: courses = [] } = useQuery({
+    queryFn: () => api<StudentCourse[]>('/student/courses'),
+    queryKey: ['student-courses'],
+  });
+  const { data: modules = [] } = useQuery({
+    enabled: Boolean(courseId),
+    queryFn: () => api<CourseDetailModule[]>(`/student/courses/${courseId}`),
     queryKey: ['student-course', courseId],
   });
-  async function complete(lessonId: string) {
-    await put('/student/progress', { courseId, lessonId, percent: 100 });
-    setCompleted((value) => [...new Set([...value, lessonId])]);
-  }
+  const course = courses.find((item) => item.id === courseId);
+  const complete = useMutation({
+    mutationFn: (lessonId: string) => put('/student/progress', { courseId, lessonId, percent: 100 }),
+    onSuccess: async (_, lessonId) => {
+      setCompleted((value) => [...new Set([...value, lessonId])]);
+      await queryClient.invalidateQueries({ queryKey: ['student-courses'] });
+    },
+  });
   return (
     <>
-      <Link className="mb-4 inline-flex text-sm text-blue-600" to="/courses">← 返回课程</Link>
-      <PageTitle>课程学习</PageTitle>
-      <div className="space-y-5">
-        {data.map((module) => (
-          <section className="rounded-xl border bg-white" key={module.id}>
-            <h2 className="border-b px-5 py-4 font-semibold">{module.title}</h2>
-            <div className="divide-y">
-              {module.lessons.map((lesson, index) => (
-                <article className="p-5" key={lesson.id}>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="font-medium">{index + 1}. {lesson.title}</h3>
-                    <button
-                      className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${
-                        completed.includes(lesson.id)
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'border'
-                      }`}
-                      onClick={() => complete(lesson.id)}
-                      type="button"
-                    >
-                      <CheckCircle2 size={16} />
-                      {completed.includes(lesson.id) ? '已完成' : '标记完成'}
-                    </button>
-                  </div>
-                  <SafeHtml className="lesson-content mt-4 text-sm text-slate-700" html={lesson.content} />
-                  {lesson.resourceUrl && ['PDF', 'PPT'].includes(lesson.resourceType) && (
-                    <iframe
-                      className="mt-4 h-96 w-full rounded-lg border"
-                      src={lesson.resourceUrl}
-                      title={lesson.title}
-                    />
-                  )}
-                  {lesson.resourceUrl && lesson.resourceType === 'VIDEO' && (
-                    <video className="mt-4 max-h-96 w-full rounded-lg bg-black" controls src={lesson.resourceUrl} />
-                  )}
-                  <Link className="mt-4 inline-flex items-center gap-2 text-sm text-blue-600" to="/editors">
-                    打开练习 <ArrowRight size={15} />
-                  </Link>
-                </article>
-              ))}
-            </div>
+      <Link className="student-back" to="/courses"><ArrowLeft size={16} /> 返回课程</Link>
+      <section className="course-detail-banner">
+        <div>
+          <span className="student-card-tags"><span>{course?.subject ?? '探索'}</span><span>{course?.level ?? '基础'}</span></span>
+          <h1>{course?.title ?? '正在探索课程'}</h1>
+          <p>{course?.description}</p>
+        </div>
+        <div className="course-detail-orbit"><BookOpen size={38} /><span>✦</span></div>
+      </section>
+      <div className="lesson-path">
+        {modules.map((module, moduleIndex) => (
+          <section className="lesson-planet" key={module.id}>
+            <div className="lesson-planet-heading"><span>{moduleIndex + 1}</span><div><small>探索章节</small><h2>{module.title}</h2></div></div>
+            {module.lessons.map((lesson, lessonIndex) => (
+              <article className="lesson-node" key={lesson.id}>
+                <div className="lesson-dot">{completed.includes(lesson.id) ? <Check size={16} /> : lessonIndex + 1}</div>
+                <div className="lesson-node-content">
+                  <h3>{lesson.title}</h3>
+                  <SafeHtml className="lesson-content" html={lesson.content} />
+                  {lesson.resourceUrl && <a href={lesson.resourceUrl} rel="noreferrer" target="_blank">打开学习资源 <ExternalLink size={14} /></a>}
+                  <button disabled={completed.includes(lesson.id)} onClick={() => complete.mutate(lesson.id)} type="button">
+                    {completed.includes(lesson.id) ? <><CheckCircle2 size={16} /> 已完成</> : <><Star size={16} /> 标记完成</>}
+                  </button>
+                </div>
+              </article>
+            ))}
           </section>
         ))}
       </div>
@@ -227,290 +267,875 @@ function CourseDetailPage() {
   );
 }
 
+function flattenStudentCategories(
+  rows: QuestionCategoryNode[],
+): QuestionCategoryNode[] {
+  return rows.flatMap((row) => [
+    row,
+    ...flattenStudentCategories(row.children ?? []),
+  ]);
+}
+
+function studentQuestionType(type: string) {
+  return (
+    {
+      FILL: '填空题',
+      JUDGE: '判断题',
+      MULTIPLE: '多选题',
+      PROGRAMMING: '编程题',
+      SINGLE: '单选题',
+    }[type] ?? type
+  );
+}
+
 function QuestionBankPage() {
-  const { data = [] } = useQuery({
-    queryFn: () => api<Question[]>('/student/question-bank'),
-    queryKey: ['student-questions'],
+  const [subject, setSubject] = useState('全部');
+  const [examCategory, setExamCategory] = useState('全部');
+  const [level, setLevel] = useState('全部');
+  const [year, setYear] = useState('全部');
+  const [categoryId, setCategoryId] = useState('全部');
+  const [keyword, setKeyword] = useState('');
+  const [page, setPage] = useState(1);
+  const [version, setVersion] = useState(0);
+  const { data: meta } = useQuery({
+    queryFn: () => api<QuestionBankMeta>('/student/question-bank/meta'),
+    queryKey: ['student-question-bank-meta'],
   });
-  const [answers, setAnswers] = useState<Record<string, unknown>>({});
-  const [results, setResults] = useState<Record<string, { correct: boolean; explanation: string }>>({});
-  async function check(id: string) {
-    const result = await post<{ correct: boolean; explanation: string }>(
-      `/student/question-bank/${id}/check`,
-      { answer: answers[id] },
-    );
-    setResults((value) => ({ ...value, [id]: result }));
+  const params = new URLSearchParams({
+    ...(subject !== '全部' ? { subject } : {}),
+    ...(examCategory !== '全部' ? { examCategory } : {}),
+    ...(level !== '全部' ? { levels: level } : {}),
+    ...(year !== '全部' ? { year } : {}),
+    ...(categoryId !== '全部' ? { categoryIds: categoryId } : {}),
+    ...(keyword ? { keyword } : {}),
+    page: String(page),
+    pageSize: '12',
+  });
+  const { data } = useQuery({
+    queryFn: () =>
+      api<{ items: QuestionPackage[]; total: number }>(
+        `/student/question-bank/packages?${params.toString()}`,
+      ),
+    queryKey: ['student-question-packages', version, page],
+  });
+  const categories = flattenStudentCategories(meta?.categories ?? []);
+  return (
+    <>
+      <section className="student-bank-filter">
+        <div className="student-bank-search">
+          <Search size={18} />
+          <input
+            onChange={(event) => setKeyword(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                setPage(1);
+                setVersion((value) => value + 1);
+              }
+            }}
+            placeholder="搜索练习包"
+            value={keyword}
+          />
+          <button
+            onClick={() => {
+              setPage(1);
+              setVersion((value) => value + 1);
+            }}
+            type="button"
+          >
+            搜索
+          </button>
+        </div>
+        <div className="student-bank-selects">
+          <select
+            onChange={(event) => setSubject(event.target.value)}
+            value={subject}
+          >
+            <option value="全部">全部科目</option>
+            {meta?.subjects.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+          <select
+            onChange={(event) => setExamCategory(event.target.value)}
+            value={examCategory}
+          >
+            <option value="全部">全部考试/比赛</option>
+            {meta?.examCategories.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+          <select
+            onChange={(event) => setLevel(event.target.value)}
+            value={level}
+          >
+            <option value="全部">全部级别</option>
+            {meta?.levels.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+          <select
+            onChange={(event) => setYear(event.target.value)}
+            value={year}
+          >
+            <option value="全部">全部年份</option>
+            {meta?.years.map((item) => (
+              <option key={item} value={item}>
+                {item}年
+              </option>
+            ))}
+          </select>
+          <select
+            onChange={(event) => setCategoryId(event.target.value)}
+            value={categoryId}
+          >
+            <option value="全部">全部知识分类</option>
+            {categories.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.path}
+              </option>
+            ))}
+          </select>
+          <button
+            className="student-bank-clear"
+            onClick={() => {
+              setSubject('全部');
+              setExamCategory('全部');
+              setLevel('全部');
+              setYear('全部');
+              setCategoryId('全部');
+              setKeyword('');
+              setPage(1);
+              setVersion((value) => value + 1);
+            }}
+            type="button"
+          >
+            清除筛选
+          </button>
+        </div>
+      </section>
+
+      <div className="student-bank-grid">
+        {(data?.items ?? []).map((item, index) => (
+          <Link
+            className="student-bank-package"
+            key={item.id}
+            to={`/question-bank/packages/${item.id}`}
+          >
+            <div className={`student-bank-cover tone-${index % 4}`}>
+              {item.coverUrl ? (
+                <img alt={item.title} src={item.coverUrl} />
+              ) : (
+                <>
+                  <span>{item.subject}</span>
+                  <strong>{item.title.slice(0, 2)}</strong>
+                  <Sparkles size={28} />
+                </>
+              )}
+            </div>
+            <div className="student-bank-body">
+              <div className="student-card-tags">
+                <span>{item.subject}</span>
+                <span>{item.year}年</span>
+              </div>
+              <h2>{item.title}</h2>
+              <p>{item.description}</p>
+              <div className="student-bank-facts">
+                <span>{item.workbookCount} 本练习册</span>
+                <span>{item.questionCount} 道题</span>
+              </div>
+              <div className="student-bank-tags">
+                <span>{item.examCategory}</span>
+                {item.levels.map((value) => (
+                  <span key={value}>{value}</span>
+                ))}
+              </div>
+            </div>
+          </Link>
+        ))}
+      </div>
+      {!data?.items.length && (
+        <div className="student-empty">
+          <Brain size={34} />
+          <h3>还没有匹配的练习包</h3>
+          <p>换一个筛选条件，或者等待老师开放新的挑战。</p>
+        </div>
+      )}
+      {(data?.total ?? 0) > 12 && (
+        <div className="bank-pagination student-bank-pagination">
+          <button
+            disabled={page <= 1}
+            onClick={() => setPage((value) => Math.max(1, value - 1))}
+            type="button"
+          >
+            <ChevronLeft size={16} /> 上一页
+          </button>
+          <span>
+            {page} / {Math.ceil((data?.total ?? 0) / 12)}
+          </span>
+          <button
+            disabled={page >= Math.ceil((data?.total ?? 0) / 12)}
+            onClick={() => setPage((value) => value + 1)}
+            type="button"
+          >
+            下一页 <ChevronRight size={16} />
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function StudentPackageDetailPage() {
+  const { packageId = '' } = useParams();
+  const { data, isLoading } = useQuery({
+    queryFn: () =>
+      api<QuestionPackage>(
+        `/student/question-bank/packages/${packageId}`,
+      ),
+    queryKey: ['student-question-package', packageId],
+  });
+  if (isLoading || !data) {
+    return <LoadingPlanet />;
   }
   return (
     <>
-      <PageTitle description="练习、即时判分和解析">题库练习</PageTitle>
-      <div className="space-y-4">
-        {data.map((question, index) => (
-          <article className="rounded-xl border bg-white p-5" key={question.id}>
-            <div className="flex gap-2 text-xs">
-              <span className="rounded bg-blue-50 px-2 py-1 text-blue-700">{question.subject}</span>
-              <span className="rounded bg-slate-100 px-2 py-1">{question.type}</span>
+      <Link className="student-back" to="/question-bank">
+        <ArrowLeft size={16} /> 返回题库
+      </Link>
+      <section className="student-package-hero">
+        <div className="student-package-orbit">
+          <BookOpen size={38} />
+          <span>{data.subject}</span>
+        </div>
+        <div>
+          <span className="student-eyebrow">题库练习包</span>
+          <h1>{data.title}</h1>
+          <p>{data.description}</p>
+          <div className="student-card-tags">
+            <span>{data.examCategory}</span>
+            <span>{data.year}年</span>
+            {data.levels.map((level) => (
+              <span key={level}>{level}</span>
+            ))}
+          </div>
+          <div className="student-bank-tags">
+            {data.categories.map((category) => (
+              <span key={category.id}>{category.path}</span>
+            ))}
+          </div>
+        </div>
+      </section>
+      <div className="student-section-heading">
+        <div>
+          <span>练习册</span>
+          <h2>选择一本开始探索</h2>
+        </div>
+      </div>
+      <div className="student-workbook-grid">
+        {data.workbooks.map((workbook, index) => (
+          <Link
+            className="student-workbook-card"
+            key={workbook.id}
+            to={`/question-bank/workbooks/${workbook.id}`}
+          >
+            <span className="student-workbook-index">{index + 1}</span>
+            <div>
+              <small>{workbook.questionCount} 道题</small>
+              <h2>{workbook.title}</h2>
+              <p>{workbook.description}</p>
             </div>
-            <h2 className="mt-3 font-medium">{index + 1}. {question.title}</h2>
-            <p className="mt-2 text-sm text-slate-600">{question.content}</p>
-            <div className="mt-4">
-              {(question.type === 'SINGLE' || question.type === 'MULTIPLE') &&
-                question.options.map((option, optionIndex) => {
-                  const value = String.fromCharCode(65 + optionIndex);
-                  return (
-                    <label className="mb-2 flex gap-2 rounded-lg border p-3 text-sm" key={option}>
-                      <input
-                        checked={
-                          question.type === 'SINGLE'
-                            ? answers[question.id] === value
-                            : Array.isArray(answers[question.id]) &&
-                              (answers[question.id] as string[]).includes(value)
-                        }
-                        onChange={(event) => {
-                          if (question.type === 'SINGLE') {
-                            setAnswers({ ...answers, [question.id]: value });
-                          } else {
-                            const list = new Set(
-                              Array.isArray(answers[question.id])
-                                ? (answers[question.id] as string[])
-                                : [],
-                            );
-                            if (event.target.checked) list.add(value);
-                            else list.delete(value);
-                            setAnswers({ ...answers, [question.id]: [...list] });
-                          }
-                        }}
-                        type={question.type === 'SINGLE' ? 'radio' : 'checkbox'}
-                      />
-                      {value}. {option}
-                    </label>
-                  );
-                })}
-              {question.type === 'JUDGE' && (
-                <select
-                  className="rounded border px-3 py-2"
-                  onChange={(event) =>
-                    setAnswers({ ...answers, [question.id]: event.target.value === 'true' })
-                  }
-                >
-                  <option value="">请选择</option>
-                  <option value="true">正确</option>
-                  <option value="false">错误</option>
-                </select>
-              )}
-              {(question.type === 'FILL' || question.type === 'PROGRAMMING') && (
-                <textarea
-                  className={`w-full rounded border p-3 ${
-                    question.type === 'PROGRAMMING'
-                      ? 'min-h-32 bg-slate-950 font-mono text-sm text-slate-100'
-                      : 'min-h-14'
-                  }`}
-                  onChange={(event) => setAnswers({ ...answers, [question.id]: event.target.value })}
-                />
-              )}
-            </div>
-            {question.type !== 'PROGRAMMING' && (
-              <button
-                className="mt-3 rounded bg-blue-600 px-4 py-2 text-sm text-white"
-                onClick={() => check(question.id)}
-                type="button"
-              >
-                提交答案
-              </button>
-            )}
-            {results[question.id] && (
-              <div
-                className={`mt-3 rounded p-3 text-sm ${
-                  results[question.id].correct
-                    ? 'bg-emerald-50 text-emerald-700'
-                    : 'bg-red-50 text-red-700'
-                }`}
-              >
-                {results[question.id].correct ? '回答正确。' : '答案不正确。'}
-                {results[question.id].explanation}
-              </div>
-            )}
-          </article>
+            <ArrowRight size={20} />
+          </Link>
         ))}
       </div>
     </>
   );
 }
 
-function ExamsPage() {
+function StudentWorkbookPage() {
+  const { workbookId = '' } = useParams();
   const navigate = useNavigate();
-  const [error, setError] = useState('');
-  const { data = [] } = useQuery({
-    queryFn: () => api<Exam[]>('/student/exams'),
-    queryKey: ['student-exams'],
+  const queryClient = useQueryClient();
+  const { data, isLoading } = useQuery({
+    queryFn: () =>
+      api<PracticeWorkbookDetail>(
+        `/student/question-bank/workbooks/${workbookId}`,
+      ),
+    queryKey: ['student-workbook', workbookId],
   });
   const start = useMutation({
-    mutationFn: (id: string) => post<ExamAttempt>(`/student/exams/${id}/start`, {}),
-    onError: (reason) => setError(reason instanceof Error ? reason.message : '无法开始考试'),
-    onSuccess: (attempt) => navigate(`/attempt/${attempt.id}`),
+    mutationFn: (fresh: boolean) =>
+      post<PracticeAttempt>(
+        `/student/question-bank/workbooks/${workbookId}/attempts`,
+        { fresh },
+      ),
+    onSuccess: async (attempt) => {
+      await queryClient.invalidateQueries({
+        queryKey: ['student-workbook', workbookId],
+      });
+      navigate(`/question-bank/attempts/${attempt.id}`);
+    },
+  });
+  if (isLoading || !data) return <LoadingPlanet />;
+  return (
+    <>
+      <Link className="student-back" to={`/question-bank/packages/${data.packageId}`}>
+        <ArrowLeft size={16} /> 返回 {data.packageTitle}
+      </Link>
+      <section className="student-workbook-hero">
+        <div>
+          <span className="student-eyebrow">题库练习册</span>
+          <h1>{data.title}</h1>
+          <p>{data.description}</p>
+          <div className="student-card-tags">
+            <span>{data.subject}</span>
+            <span>{data.items.length} 道题</span>
+            {data.levels?.map((level) => (
+              <span key={level}>{level}</span>
+            ))}
+          </div>
+        </div>
+        <button
+          className="student-primary"
+          disabled={!data.items.length || start.isPending}
+          onClick={() => start.mutate(false)}
+          type="button"
+        >
+          <Play size={17} />
+          {data.activeAttempt ? '继续练习' : '开始练习'}
+        </button>
+      </section>
+      <section className="student-workbook-question-list">
+        <div className="student-section-heading">
+          <div>
+            <span>本册题目</span>
+            <h2>按顺序完成全部挑战</h2>
+          </div>
+        </div>
+        {data.items.map((question, index) => (
+          <article key={question.id}>
+            <span>{index + 1}</span>
+            <div>
+              <small>
+                {studentQuestionType(question.type)} · {question.knowledgePoint}
+              </small>
+              <strong>{question.title}</strong>
+            </div>
+            <em>{question.points ?? 10} 能量</em>
+          </article>
+        ))}
+      </section>
+      {!!data.history?.length && (
+        <section className="student-practice-history">
+          <h2>练习记录</h2>
+          {data.history.map((item) => (
+            <div key={item.id}>
+              <span>{new Date(item.startedAt).toLocaleString()}</span>
+              <strong>
+                {item.status === 'COMPLETED'
+                  ? `${item.score ?? 0} 分`
+                  : '进行中'}
+              </strong>
+              <button
+                onClick={() => navigate(`/question-bank/attempts/${item.id}`)}
+                type="button"
+              >
+                查看
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
+    </>
+  );
+}
+
+function StudentPracticeWindow({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="student-practice-overlay">
+      <div className="student-practice-window">{children}</div>
+    </div>
+  );
+}
+
+function StudentPracticePage() {
+  const { attemptId = '' } = useParams();
+  const queryClient = useQueryClient();
+  const [index, setIndex] = useState(0);
+  const [answer, setAnswer] = useState('');
+  const [feedback, setFeedback] = useState<
+    Record<string, { correct: null | boolean; explanation: string }>
+  >({});
+  const { data, isLoading } = useQuery({
+    queryFn: () =>
+      api<PracticeAttemptDetail>(
+        `/student/question-bank/attempts/${attemptId}`,
+      ),
+    queryKey: ['student-practice-attempt', attemptId],
+  });
+  const { data: workbook } = useQuery({
+    enabled: Boolean(data?.workbookId),
+    queryFn: () =>
+      api<PracticeWorkbookDetail>(
+        `/student/question-bank/workbooks/${data?.workbookId}`,
+      ),
+    queryKey: ['student-workbook', data?.workbookId],
+  });
+  useEffect(() => {
+    if (!data || data.status === 'COMPLETED') return;
+    const first = data.questions?.findIndex(
+      (question) =>
+        !data.answers.some((answerItem) => answerItem.questionId === question.id),
+    );
+    setIndex(first !== undefined && first >= 0 ? first : 0);
+  }, [data?.id]);
+  const submit = useMutation({
+    mutationFn: ({
+      questionId,
+      value,
+    }: {
+      questionId: string;
+      value: unknown;
+    }) =>
+      post<{
+        attempt: PracticeAttempt;
+        correct: boolean;
+        explanation: string;
+        explanationAvailable: boolean;
+      }>(`/student/question-bank/attempts/${attemptId}/answers`, {
+        answer: value,
+        questionId,
+      }),
+    onSuccess: async (result, variables) => {
+      setFeedback({
+        ...feedback,
+        [variables.questionId]: {
+          correct: result.correct,
+          explanation: result.explanation,
+        },
+      });
+      setAnswer('');
+      await queryClient.invalidateQueries({
+        queryKey: ['student-practice-attempt', attemptId],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ['student-workbook', data?.workbookId],
+      });
+    },
+  });
+  const submitProgramming = useMutation({
+    mutationFn: (questionId: string) =>
+      post(`/student/question-bank/attempts/${attemptId}/programming/${questionId}`, {}),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ['student-practice-attempt', attemptId],
+      });
+    },
+  });
+  if (isLoading || !data) return <LoadingPlanet />;
+  const questions = data.questions ?? [];
+  const current = questions[index];
+  const currentAnswer = current
+    ? data.answers.find((item) => item.questionId === current.id)
+    : undefined;
+  const answeredCount = data.answers.length;
+  if (data.status === 'COMPLETED') {
+    return (
+      <StudentPracticeWindow>
+        <Link
+          className="student-back"
+          to={`/question-bank/workbooks/${data.workbookId}`}
+        >
+          <ArrowLeft size={16} /> 返回练习册
+        </Link>
+        <section className="student-practice-result">
+          <div className="result-medal">
+            <Trophy size={58} />
+          </div>
+          <span className="student-eyebrow">练习完成</span>
+          <h1>{data.score ?? 0} 分</h1>
+          <p>
+            客观题答对 {data.objectiveCorrect ?? 0} /{' '}
+            {data.objectiveCount ?? 0} 道
+          </p>
+          {data.answers.some((item) => item.correct === null) && (
+            <div className="student-pending-grade">
+              编程题作品已提交，等待老师完成人工判分。
+            </div>
+          )}
+          <div className="student-practice-result-actions">
+            <Link
+              className="student-secondary"
+              to={`/question-bank/workbooks/${data.workbookId}`}
+            >
+              返回练习册
+            </Link>
+            <Link
+              className="student-primary"
+              to={`/question-bank/workbooks/${data.workbookId}`}
+            >
+              再次练习
+            </Link>
+          </div>
+        </section>
+      </StudentPracticeWindow>
+    );
+  }
+  if (!current) {
+    return (
+      <div className="student-empty">
+        <Brain size={34} />
+        <h3>本次练习没有可用题目</h3>
+      </div>
+    );
+  }
+  const selectedValues = answer
+    ? answer.split('|').filter(Boolean)
+    : [];
+  const liveFeedback =
+    feedback[current.id] ??
+    (currentAnswer
+      ? {
+          correct: currentAnswer.correct,
+          explanation: currentAnswer.explanation ?? '',
+        }
+      : undefined);
+  return (
+    <StudentPracticeWindow>
+      <Link
+        className="student-back"
+        to={`/question-bank/workbooks/${data.workbookId}`}
+      >
+        <ArrowLeft size={16} /> 暂离练习
+      </Link>
+      <section className="student-practice-shell">
+        <aside className="student-question-map">
+          <span className="student-eyebrow">{workbook?.title}</span>
+          <h2>
+            {answeredCount} / {questions.length} 已完成
+          </h2>
+          <div className="student-progress">
+            <div>
+              <span
+                style={{
+                  width: `${(answeredCount / Math.max(1, questions.length)) * 100}%`,
+                }}
+              />
+            </div>
+          </div>
+          <div className="student-question-buttons">
+            {questions.map((question, questionIndex) => {
+              const answered = data.answers.find(
+                (item) => item.questionId === question.id,
+              );
+              return (
+                <button
+                  className={`${index === questionIndex ? 'is-active' : ''} ${
+                    answered
+                      ? answered.correct === false
+                        ? 'is-wrong'
+                        : 'is-done'
+                      : ''
+                  }`}
+                  key={question.id}
+                  onClick={() => {
+                    setIndex(questionIndex);
+                    setAnswer('');
+                  }}
+                  type="button"
+                >
+                  {questionIndex + 1}
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+        <article className="student-practice-card">
+          <div className="student-practice-question-head">
+            <span>第 {index + 1} 题</span>
+            <div>
+              <b>{studentQuestionType(current.type)}</b>
+              <small>
+                {current.knowledgePoint || '综合能力'} · {current.points ?? 10}{' '}
+                能量
+              </small>
+            </div>
+          </div>
+          <h1>{current.title}</h1>
+          <SafeHtml className="student-practice-content" html={current.content} />
+          {current.type === 'SINGLE' && (
+            <div className="answer-options">
+              {current.options.map((option, optionIndex) => {
+                const value = String.fromCharCode(65 + optionIndex);
+                return (
+                  <label
+                    className={answer === value ? 'is-selected' : ''}
+                    key={option}
+                  >
+                    <input
+                      checked={answer === value}
+                      disabled={Boolean(currentAnswer)}
+                      onChange={() => setAnswer(value)}
+                      type="radio"
+                    />
+                    <span>
+                      {value}. {option}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+          {current.type === 'MULTIPLE' && (
+            <div className="answer-options">
+              {current.options.map((option, optionIndex) => {
+                const value = String.fromCharCode(65 + optionIndex);
+                return (
+                  <label
+                    className={selectedValues.includes(value) ? 'is-selected' : ''}
+                    key={option}
+                  >
+                    <input
+                      checked={selectedValues.includes(value)}
+                      disabled={Boolean(currentAnswer)}
+                      onChange={() =>
+                        setAnswer(
+                          selectedValues.includes(value)
+                            ? selectedValues.filter((item) => item !== value).join('|')
+                            : [...selectedValues, value].join('|'),
+                        )
+                      }
+                      type="checkbox"
+                    />
+                    <span>
+                      {value}. {option}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+          {current.type === 'JUDGE' && (
+            <div className="answer-options">
+              {[
+                ['true', '正确'],
+                ['false', '错误'],
+              ].map(([value, label]) => (
+                <label
+                  className={answer === value ? 'is-selected' : ''}
+                  key={value}
+                >
+                  <input
+                    checked={answer === value}
+                    disabled={Boolean(currentAnswer)}
+                    onChange={() => setAnswer(value)}
+                    type="radio"
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+          )}
+          {current.type === 'FILL' && (
+            <textarea
+              className="challenge-input"
+              disabled={Boolean(currentAnswer)}
+              onChange={(event) => setAnswer(event.target.value)}
+              placeholder="在这里写下你的答案"
+              rows={3}
+              value={answer}
+            />
+          )}
+          {current.type === 'PROGRAMMING' && (
+            <div className="student-programming-panel">
+              <Rocket size={34} />
+              <h3>在代码编辑器中完成作品</h3>
+              <p>
+                使用 {current.editorKind?.toUpperCase()} 创作，保存后回到这里提交。
+              </p>
+              <button
+                className="student-primary"
+                onClick={async () => {
+                  const session = await post<{ launchUrl: string }>(
+                    '/editor-sessions',
+                    {
+                      kind: current.editorKind,
+                      practiceAttemptId: attemptId,
+                      practiceQuestionId: current.id,
+                    },
+                  );
+                  window.open(
+                    session.launchUrl,
+                    '_blank',
+                    'noopener,noreferrer',
+                  );
+                }}
+                type="button"
+              >
+                <FolderKanban size={16} /> 打开编程环境
+              </button>
+              <button
+                className="student-secondary"
+                disabled={submitProgramming.isPending}
+                onClick={() => submitProgramming.mutate(current.id)}
+                type="button"
+              >
+                <CheckCircle2 size={16} /> 提交已完成作品
+              </button>
+            </div>
+          )}
+          {liveFeedback && current.type !== 'PROGRAMMING' && (
+            <div
+              className={`answer-feedback ${
+                liveFeedback.correct ? 'correct' : 'wrong'
+              }`}
+            >
+              <strong>
+                {liveFeedback.correct
+                  ? '答对了，收集一颗能量星！'
+                  : '这次还差一点，继续探索吧。'}
+              </strong>
+              {data.allowExplanation && liveFeedback.explanation && (
+                <p>{liveFeedback.explanation}</p>
+              )}
+            </div>
+          )}
+          {currentAnswer?.submissionId && (
+            <div className="answer-feedback pending">
+              <strong>作品已提交，等待老师判分。</strong>
+            </div>
+          )}
+          <div className="student-practice-actions">
+            <button
+              className="student-secondary"
+              disabled={index === 0}
+              onClick={() => {
+                setIndex(index - 1);
+                setAnswer('');
+              }}
+              type="button"
+            >
+              <ChevronLeft size={16} /> 上一题
+            </button>
+            {current.type !== 'PROGRAMMING' && !currentAnswer && (
+              <button
+                className="student-primary"
+                disabled={!answer || submit.isPending}
+                onClick={() => {
+                  const value =
+                    current.type === 'MULTIPLE'
+                      ? selectedValues
+                      : current.type === 'JUDGE'
+                        ? answer === 'true'
+                        : answer;
+                  submit.mutate({ questionId: current.id, value });
+                }}
+                type="button"
+              >
+                <Lightbulb size={16} /> 提交答案
+              </button>
+            )}
+            <button
+              className="student-secondary"
+              disabled={index === questions.length - 1}
+              onClick={() => {
+                setIndex(index + 1);
+                setAnswer('');
+              }}
+              type="button"
+            >
+              下一题 <ChevronRight size={16} />
+            </button>
+          </div>
+        </article>
+      </section>
+    </StudentPracticeWindow>
+  );
+}
+
+function ExamCards({ mock }: { mock: boolean }) {
+  const queryClient = useQueryClient();
+  const { data = [] } = useQuery({
+    queryFn: () => api<Exam[]>(`/student/exams?mode=${mock ? 'MOCK' : 'TIMED'}`),
+    queryKey: ['student-exams', mock ? 'mock' : 'timed'],
+  });
+  const start = useMutation({
+    mutationFn: (id: string) => post<AttemptPayload>(`/student/exams/${id}/start`, {}),
+    onSuccess: async (attempt) => {
+      await queryClient.invalidateQueries({ queryKey: ['student-exams'] });
+      location.assign(`/attempts/${attempt.id}`);
+    },
   });
   return (
     <>
-      <PageTitle description="模拟与正式测验">考试</PageTitle>
-      {error && <div className="mb-4 rounded bg-red-50 p-3 text-sm text-red-700">{error}</div>}
-      <div className="grid gap-4 md:grid-cols-2">
-        {data.map((exam) => (
-          <article className="rounded-xl border bg-white p-5" key={exam.id}>
-            <div className="text-xs font-medium text-blue-600">
-              {exam.mode === 'MOCK' ? '模拟考试' : '正式考试'}
-            </div>
-            <h2 className="mt-2 text-lg font-semibold">{exam.title}</h2>
-            <p className="mt-3 flex items-center gap-1 text-sm text-slate-500">
-              <Clock3 size={14} /> {exam.durationMinutes} 分钟 · {exam.questionCount} 道题
-            </p>
-            <button
-              className="mt-5 flex items-center gap-2 rounded bg-blue-600 px-4 py-2 text-sm text-white"
-              disabled={start.isPending}
-              onClick={() => start.mutate(exam.id)}
-              type="button"
-            >
-              <Play size={15} /> 开始答题
-            </button>
+      {mock && <Link className="mock-banner" to="/mock-exams"><Sparkles size={22} /><div><strong>模拟挑战可以多次练习</strong><small>每次提交都会记录你的进步</small></div><Rocket size={28} /></Link>}
+      <div className="exam-adventure-grid">
+        {data.map((exam, index) => (
+          <article className="student-exam-card" key={exam.id}>
+            <div className={`exam-medal medal-${index % 3}`}><Trophy size={28} /></div>
+            <span className="exam-type">{mock ? '模拟挑战' : '正式挑战'}</span>
+            <h2>{exam.title}</h2>
+            <p>{new Date(exam.closeAt ?? Date.now()).toLocaleDateString()} 前完成</p>
+            <div className="exam-facts"><span><Clock3 size={14} /> {exam.durationMinutes} 分钟</span><span><Target size={14} /> {exam.questionCount} 题</span><span><RepeatIcon /> {exam.attempts} 次机会</span></div>
+            <button className="student-primary full" disabled={start.isPending} onClick={() => start.mutate(exam.id)} type="button"><Play size={16} /> 开始挑战</button>
           </article>
         ))}
       </div>
+      {!data.length && <div className="student-empty"><Trophy size={32} /><h3>暂时没有新的挑战</h3><p>先去课程和题库积攒能量吧。</p></div>}
     </>
   );
 }
 
-interface AttemptQuestion {
-  content: string;
-  id: string;
-  options: string[];
-  title: string;
-  type: string;
-}
-
-interface AttemptPayload extends ExamAttempt {
-  questions: AttemptQuestion[];
+function RepeatIcon() {
+  return <Sparkles size={14} />;
 }
 
 function AttemptPage() {
   const { attemptId } = useParams();
-  const navigate = useNavigate();
   const { data } = useQuery({
+    enabled: Boolean(attemptId),
     queryFn: () => api<AttemptPayload>(`/student/attempts/${attemptId}`),
     queryKey: ['student-attempt', attemptId],
   });
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
-  const [now, setNow] = useState(Date.now());
-  const submitted = useRef(false);
-  useEffect(() => {
-    if (data?.answers) setAnswers(data.answers);
-  }, [data]);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  useEffect(() => {
-    if (!data || data.status !== 'IN_PROGRESS') return;
-    const timer = setTimeout(() => {
-      void put(`/student/attempts/${data.id}/answers`, { answers }).catch(() => {});
-    }, 800);
-    return () => clearTimeout(timer);
-  }, [answers, data]);
   const submit = useMutation({
     mutationFn: () => post(`/student/attempts/${attemptId}/submit`, {}),
-    onSuccess: () => navigate(`/result/${attemptId}`),
+    onSuccess: () => location.assign(`/attempts/${attemptId}/result`),
   });
-  const remaining = data?.expiresAt ? Math.max(0, new Date(data.expiresAt).getTime() - now) : 0;
-  useEffect(() => {
-    if (data?.status === 'IN_PROGRESS' && data.expiresAt && remaining <= 0 && !submitted.current) {
-      submitted.current = true;
-      submit.mutate();
-    }
-  }, [data?.expiresAt, data?.status, remaining]);
-  if (!data) return <p className="text-sm text-slate-500">正在准备考试…</p>;
+  if (!data) return <LoadingPlanet />;
   return (
     <>
-      <div className="sticky top-16 z-10 mb-5 flex items-center justify-between rounded-xl border bg-white p-4">
-        <div>
-          <div className="font-semibold">考试作答</div>
-          <div className="text-xs text-slate-500">答案自动保存</div>
-        </div>
-        <div className="font-mono text-xl font-semibold text-blue-700">
-          {String(Math.floor(remaining / 60000)).padStart(2, '0')}:
-          {String(Math.floor((remaining % 60000) / 1000)).padStart(2, '0')}
-        </div>
+      <div className="attempt-header">
+        <div><span className="student-eyebrow">正在挑战</span><h1>一步一步，完成今天的题目</h1></div>
+        <span className="countdown-chip"><Clock3 size={16} /> 认真作答</span>
       </div>
-      <div className="space-y-4">
+      <div className="attempt-stack">
         {data.questions.map((question, index) => (
-          <article className="rounded-xl border bg-white p-5" key={question.id}>
-            <h2 className="font-semibold">{index + 1}. {question.title}</h2>
-            <p className="mt-2 text-sm text-slate-600">{question.content}</p>
-            <div className="mt-4">
-              {(question.type === 'SINGLE' || question.type === 'MULTIPLE') &&
-                question.options.map((option, optionIndex) => {
-                  const value = String.fromCharCode(65 + optionIndex);
-                  return (
-                    <label className="mb-2 flex gap-2 rounded border p-3 text-sm" key={option}>
-                      <input
-                        checked={
-                          question.type === 'SINGLE'
-                            ? answers[question.id] === value
-                            : Array.isArray(answers[question.id]) &&
-                              (answers[question.id] as string[]).includes(value)
-                        }
-                        onChange={(event) => {
-                          if (question.type === 'SINGLE') {
-                            setAnswers({ ...answers, [question.id]: value });
-                          } else {
-                            const list = new Set(
-                              Array.isArray(answers[question.id])
-                                ? (answers[question.id] as string[])
-                                : [],
-                            );
-                            if (event.target.checked) list.add(value);
-                            else list.delete(value);
-                            setAnswers({ ...answers, [question.id]: [...list] });
-                          }
-                        }}
-                        type={question.type === 'SINGLE' ? 'radio' : 'checkbox'}
-                      />
-                      {value}. {option}
-                    </label>
-                  );
+          <article className="attempt-question" key={question.id}>
+            <div className="attempt-question-number">{index + 1}</div>
+            <h2>{question.title}</h2>
+            <p>{question.content}</p>
+            {question.options?.length > 0 ? (
+              <div className="answer-options">
+                {question.options.map((option, optionIndex) => {
+                  const value = question.type === 'MULTIPLE' ? option : String.fromCharCode(65 + optionIndex);
+                  const current = answers[question.id] as string[] | string | undefined;
+                  const selected = Array.isArray(current) ? current.includes(value) : current === value;
+                  return <label className={selected ? 'is-selected' : ''} key={option}><input checked={selected} onChange={() => {
+                    if (question.type === 'MULTIPLE') {
+                      const values = Array.isArray(current) ? current : [];
+                      setAnswers({ ...answers, [question.id]: selected ? values.filter((item) => item !== value) : [...values, value] });
+                    } else setAnswers({ ...answers, [question.id]: value });
+                  }} type={question.type === 'MULTIPLE' ? 'checkbox' : 'radio'} /><span>{option}</span></label>;
                 })}
-              {question.type === 'JUDGE' && (
-                <select
-                  className="rounded border px-3 py-2"
-                  onChange={(event) =>
-                    setAnswers({ ...answers, [question.id]: event.target.value === 'true' })
-                  }
-                >
-                  <option value="">请选择</option>
-                  <option value="true">正确</option>
-                  <option value="false">错误</option>
-                </select>
-              )}
-              {(question.type === 'FILL' || question.type === 'PROGRAMMING') && (
-                <textarea
-                  className={`w-full rounded border p-3 ${
-                    question.type === 'PROGRAMMING'
-                      ? 'min-h-48 bg-slate-950 font-mono text-sm text-slate-100'
-                      : 'min-h-14'
-                  }`}
-                  onChange={(event) => setAnswers({ ...answers, [question.id]: event.target.value })}
-                  value={String(answers[question.id] ?? '')}
-                />
-              )}
-            </div>
+              </div>
+            ) : (
+              <textarea onChange={(event) => setAnswers({ ...answers, [question.id]: event.target.value })} rows={4} value={String(answers[question.id] ?? '')} />
+            )}
           </article>
         ))}
       </div>
-      <button
-        className="mt-5 rounded bg-blue-600 px-5 py-2.5 text-white"
-        disabled={submit.isPending}
-        onClick={() => submit.mutate()}
-        type="button"
-      >
-        提交考试
-      </button>
+      <button className="student-primary submit-challenge" onClick={() => submit.mutate()} type="button">完成挑战 <CheckCircle2 size={18} /></button>
     </>
   );
 }
@@ -518,34 +1143,303 @@ function AttemptPage() {
 function ResultPage() {
   const { attemptId } = useParams();
   const { data } = useQuery({
-    queryFn: () =>
-      api<
-        ExamAttempt & {
-          examTitle: string;
-          questions?: Array<AttemptQuestion & { answer: unknown; explanation: string }>;
-          releaseAnswers: boolean;
-        }
-      >(`/student/attempts/${attemptId}/result`),
+    enabled: Boolean(attemptId),
+    queryFn: () => api<{ examTitle: string; questions?: Question[]; releaseAnswers: boolean; score: null | number }>(`/student/attempts/${attemptId}/result`),
     queryKey: ['student-result', attemptId],
+  });
+  if (!data) return <LoadingPlanet />;
+  return (
+    <>
+      <section className="result-banner">
+        <div className="result-medal"><Award size={42} /></div>
+        <div><span className="student-eyebrow">挑战完成</span><h1>{data.examTitle}</h1><p>{data.releaseAnswers ? '看看每道题的知识点，再进步一点。' : '成绩已记录，稍后可以查看解析。'}</p></div>
+        <div className="result-score"><strong>{data.score ?? '--'}</strong><span>分</span></div>
+      </section>
+      {data.questions?.map((question, index) => (
+        <article className="result-question" key={question.id}>
+          <span>{index + 1}</span><div><h2>{question.title}</h2><strong>正确答案：{String(question.answer)}</strong><p>{question.explanation}</p></div>
+        </article>
+      ))}
+      <Link className="student-primary" to="/exams">返回考试页</Link>
+    </>
+  );
+}
+
+function ProjectsPage() {
+  const queryClient = useQueryClient();
+  const [kind, setKind] = useState('');
+  const [previewProject, setPreviewProject] = useState<null | ProjectSummary>(
+    null,
+  );
+  const { data = [] } = useQuery({
+    queryFn: () => api<ProjectSummary[]>(`/projects${kind ? `?kind=${kind}` : ''}`),
+    queryKey: ['student-projects', kind],
+  });
+  async function open(project: ProjectSummary, action: 'edit' | 'run') {
+    if (action === 'run') {
+      setPreviewProject(project);
+      return;
+    }
+    const session = await post<{ launchUrl: string }>('/editor-sessions', { action, kind: project.kind, projectId: project.id });
+    window.open(session.launchUrl, '_blank', 'noopener,noreferrer');
+  }
+  async function remove(project: ProjectSummary) {
+    if (!window.confirm(`要删除作品“${project.name}”吗？`)) return;
+    await del(`/projects/${project.id}`);
+    await queryClient.invalidateQueries({ queryKey: ['student-projects'] });
+  }
+  return (
+    <>
+      <PageTitle description="这些是你亲手创造的小世界。">我的作品</PageTitle>
+      <div className="student-project-toolbar">
+        <div className="student-filter-pills">
+          {[['全部', ''], ['Scratch', 'scratch'], ['Python', 'python'], ['C++', 'cpp']].map(([label, value]) => <button className={kind === value ? 'is-active' : ''} key={label} onClick={() => setKind(value)} type="button">{label}</button>)}
+        </div>
+        <Link className="student-primary" to="/editors"><Rocket size={17} /> 新作品</Link>
+      </div>
+      <div className="student-project-grid">
+        {data.map((project) => (
+          <article className={`student-project-card project-${project.kind}`} key={project.id}>
+            <div className="student-project-art"><span>{project.kind === 'scratch' ? '🧩' : project.kind === 'python' ? '🐍' : '⚡'}</span></div>
+            <div><small>{project.kind.toUpperCase()} · 修订 {project.revision}</small><h2>{project.name}</h2><p>{new Date(project.updatedAt).toLocaleString()}</p></div>
+            <div className="student-project-actions">
+              <button
+                aria-label="运行作品"
+                onClick={() => void open(project, 'run')}
+                title="运行作品"
+                type="button"
+              >
+                <Play size={18} />
+              </button>
+              <button
+                aria-label="继续编辑"
+                onClick={() => void open(project, 'edit')}
+                title="继续编辑"
+                type="button"
+              >
+                <Pencil size={17} />
+              </button>
+              <button
+                aria-label="删除作品"
+                onClick={() => void remove(project)}
+                title="删除作品"
+                type="button"
+              >
+                <Trash2 size={17} />
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+      {!data.length && <div className="student-empty"><FolderKanban size={32} /><h3>还没有自己的作品</h3><p>打开编程环境，开始创造吧。</p></div>}
+      <ProjectPreviewDialog
+        onClose={() => setPreviewProject(null)}
+        project={previewProject}
+      />
+    </>
+  );
+}
+
+function StudentEditorsPage() {
+  const queryClient = useQueryClient();
+  const [kind, setKind] = useState('');
+  const [page, setPage] = useState(1);
+  const [previewProject, setPreviewProject] = useState<null | ProjectSummary>(
+    null,
+  );
+  const pageSize = 6;
+  const { data = [] } = useQuery({
+    queryFn: () =>
+      api<ProjectSummary[]>(`/projects${kind ? `?kind=${kind}` : ''}`),
+    queryKey: ['student-projects', kind],
+  });
+
+  useEffect(() => {
+    setPage(1);
+  }, [kind]);
+
+  const pageCount = Math.max(1, Math.ceil(data.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visibleProjects = data.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  );
+
+  async function open(project: ProjectSummary, action: 'edit' | 'run') {
+    if (action === 'run') {
+      setPreviewProject(project);
+      return;
+    }
+    const session = await post<{ launchUrl: string }>('/editor-sessions', {
+      action,
+      kind: project.kind,
+      projectId: project.id,
+    });
+    window.open(session.launchUrl, '_blank', 'noopener,noreferrer');
+  }
+
+  async function remove(project: ProjectSummary) {
+    if (!window.confirm(`要删除作品“${project.name}”吗？`)) return;
+    await del(`/projects/${project.id}`);
+    await queryClient.invalidateQueries({ queryKey: ['student-projects'] });
+  }
+
+  return (
+    <div className="student-editors-page">
+      <EditorLauncher portal="student" showProjectsLink={false} />
+      <section className="inline-works-section">
+        <div className="student-section-heading">
+          <div>
+            <span>MY CREATIONS</span>
+            <h2>我的作品</h2>
+          </div>
+          <small className="works-count">共 {data.length} 个作品</small>
+        </div>
+        <div className="student-project-toolbar inline-project-toolbar">
+          <div className="student-filter-pills">
+            {[
+              ['全部', ''],
+              ['Scratch', 'scratch'],
+              ['Python', 'python'],
+              ['C++', 'cpp'],
+            ].map(([label, value]) => (
+              <button
+                className={kind === value ? 'is-active' : ''}
+                key={label}
+                onClick={() => setKind(value)}
+                type="button"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="student-project-grid">
+          {visibleProjects.map((project) => (
+            <article
+              className={`student-project-card project-${project.kind}`}
+              key={project.id}
+            >
+              <div className="student-project-art">
+                <span>
+                  {project.kind === 'scratch'
+                    ? '🧩'
+                    : project.kind === 'python'
+                      ? '🐍'
+                      : '⚡'}
+                </span>
+              </div>
+              <div>
+                <small>
+                  {project.kind.toUpperCase()} · 修订 {project.revision}
+                </small>
+                <h2>{project.name}</h2>
+                <p>{new Date(project.updatedAt).toLocaleString()}</p>
+              </div>
+              <div className="student-project-actions">
+                <button
+                  aria-label="运行作品"
+                  onClick={() => void open(project, 'run')}
+                  title="运行作品"
+                  type="button"
+                >
+                  <Play size={18} />
+                </button>
+                <button
+                  aria-label="继续编辑"
+                  onClick={() => void open(project, 'edit')}
+                  title="继续编辑"
+                  type="button"
+                >
+                  <Pencil size={17} />
+                </button>
+                <button
+                  aria-label="删除作品"
+                  onClick={() => void remove(project)}
+                  title="删除作品"
+                  type="button"
+                >
+                  <Trash2 size={17} />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+        {!data.length && (
+          <div className="student-empty">
+            <FolderKanban size={32} />
+            <h3>还没有自己的作品</h3>
+            <p>选择上方任一编程环境，开始第一个创作。</p>
+          </div>
+        )}
+        {data.length > 0 && (
+          <nav aria-label="我的作品分页" className="works-pagination">
+            <button
+              disabled={currentPage === 1}
+              onClick={() => setPage((value) => Math.max(1, value - 1))}
+              type="button"
+            >
+              <ChevronLeft size={16} /> 上一页
+            </button>
+            <span>
+              第 <strong>{currentPage}</strong> / {pageCount} 页
+            </span>
+            <button
+              disabled={currentPage === pageCount}
+              onClick={() =>
+                setPage((value) => Math.min(pageCount, value + 1))
+              }
+              type="button"
+            >
+              下一页 <ChevronRight size={16} />
+            </button>
+          </nav>
+        )}
+      </section>
+      <ProjectPreviewDialog
+        onClose={() => setPreviewProject(null)}
+        project={previewProject}
+      />
+    </div>
+  );
+}
+
+function ProfilePage() {
+  const { logout, user } = useAuth();
+  const { data } = useQuery({
+    queryFn: () =>
+      api<{
+        classes: string[];
+        completedLessons: number;
+        organizationName: string;
+        recentAttempts: Array<{ examTitle: string; id: string; score: null | number; status: string }>;
+        streakDays: number;
+        subjects: string[];
+        user: { name: string; phone: string };
+      }>('/student/profile'),
+    queryKey: ['student-profile'],
   });
   return (
     <>
-      <PageTitle>考试结果</PageTitle>
-      <div className="rounded-xl border bg-white p-6">
-        <div className="text-sm text-slate-500">{data?.examTitle}</div>
-        <div className="mt-2 text-4xl font-semibold">{data?.score ?? '--'} 分</div>
-        <p className="mt-3 text-sm text-slate-500">
-          {data?.releaseAnswers ? '答案与解析已经发布。' : '教师尚未发布答案和解析。'}
-        </p>
+      <div className="profile-stats">
+        <div><Flame size={22} /><strong>{data?.streakDays ?? 0} 天</strong><span>连续学习</span></div>
+        <div><BookOpen size={22} /><strong>{data?.completedLessons ?? 0}</strong><span>完成课时</span></div>
+        <div><Star size={22} /><strong>{data?.subjects.length ?? 0}</strong><span>授权科目</span></div>
       </div>
-      {data?.questions?.map((question, index) => (
-        <div className="mt-4 rounded-xl border bg-white p-5" key={question.id}>
-          <div className="font-medium">{index + 1}. {question.title}</div>
-          <div className="mt-2 text-sm text-emerald-700">正确答案：{String(question.answer)}</div>
-          <div className="mt-2 text-sm text-slate-500">{question.explanation}</div>
-        </div>
-      ))}
-      <Link className="mt-5 inline-flex text-sm text-blue-600" to="/exams">返回考试列表</Link>
+      <div className="profile-columns">
+        <section className="profile-card">
+          <h2>最近的挑战</h2>
+          {(data?.recentAttempts ?? []).map((attempt) => <div className="profile-row" key={attempt.id}><span><Trophy size={17} /></span><div><strong>{attempt.examTitle}</strong><small>{attempt.status}</small></div><b>{attempt.score ?? '--'} 分</b></div>)}
+          {!data?.recentAttempts.length && <p className="student-muted">还没有考试记录。</p>}
+        </section>
+        <section className="profile-card">
+          <h2>我的学习权限</h2>
+          <div className="subject-bubbles">{data?.subjects.map((subject) => <span key={subject}>{subject}</span>)}</div>
+          <div className="profile-links"><Link to="/editors"><FolderKanban size={16} /> 编程与作品</Link><Link to="/mock-exams"><Compass size={16} /> 模拟挑战</Link></div>
+          <button className="student-secondary full" onClick={logout} type="button">退出登录</button>
+        </section>
+      </div>
+      <p className="phone-line">账号：{data?.user.phone ?? user?.phone}</p>
     </>
   );
 }
@@ -553,19 +1447,34 @@ function ResultPage() {
 function ProtectedApp() {
   const { isReady, user } = useAuth();
   const location = useLocation();
-  if (!isReady) return <div className="p-10 text-center text-slate-500">正在恢复登录状态…</div>;
+  if (!isReady) return <div className="student-loading">正在返回学习星球…</div>;
   if (!user) return <Navigate replace state={{ from: location }} to="/login" />;
   return (
     <AppShell portal="student">
       <Routes>
-        <Route element={<DashboardPage />} path="/home" />
+        <Route element={<HomePage />} path="/home" />
         <Route element={<CoursesPage />} path="/courses" />
         <Route element={<CourseDetailPage />} path="/courses/:courseId" />
         <Route element={<QuestionBankPage />} path="/question-bank" />
-        <Route element={<ExamsPage />} path="/exams" />
-        <Route element={<AttemptPage />} path="/attempt/:attemptId" />
-        <Route element={<ResultPage />} path="/result/:attemptId" />
-        <Route element={<EditorLauncher portal="student" />} path="/editors" />
+        <Route
+          element={<StudentPackageDetailPage />}
+          path="/question-bank/packages/:packageId"
+        />
+        <Route
+          element={<StudentWorkbookPage />}
+          path="/question-bank/workbooks/:workbookId"
+        />
+        <Route
+          element={<StudentPracticePage />}
+          path="/question-bank/attempts/:attemptId"
+        />
+        <Route element={<ExamCards mock={false} />} path="/exams" />
+        <Route element={<ExamCards mock />} path="/mock-exams" />
+        <Route element={<AttemptPage />} path="/attempts/:attemptId" />
+        <Route element={<ResultPage />} path="/attempts/:attemptId/result" />
+        <Route element={<ProjectsPage />} path="/projects" />
+        <Route element={<StudentEditorsPage />} path="/editors" />
+        <Route element={<ProfilePage />} path="/profile" />
         <Route element={<Navigate replace to="/home" />} path="*" />
       </Routes>
     </AppShell>

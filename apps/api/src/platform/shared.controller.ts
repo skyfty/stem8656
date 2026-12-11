@@ -7,6 +7,8 @@ import {
   Patch,
   Post,
   Put,
+  Query,
+  StreamableFile,
 } from '@nestjs/common';
 
 import { CurrentUser } from '../common/auth.decorators';
@@ -21,7 +23,15 @@ export class SharedController {
   @Post('editor-sessions')
   editorSession(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: { attemptId?: string; kind: string; projectId?: string },
+    @Body()
+    body: {
+      action?: 'edit' | 'run';
+      attemptId?: string;
+      kind: string;
+      practiceAttemptId?: string;
+      practiceQuestionId?: string;
+      projectId?: string;
+    },
   ) {
     return this.platform.createEditorSession(user, body);
   }
@@ -33,8 +43,19 @@ export class SharedController {
   }
 
   @Get('projects')
-  projects(@CurrentUser() user: AuthenticatedUser) {
-    return this.platform.listProjects(user);
+  projects(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: { kind?: string; scope?: string },
+  ) {
+    return this.platform.listProjects(user, query);
+  }
+
+  @Get('projects/:id')
+  project(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.platform.getProject(user, id);
   }
 
   @Post('projects')
@@ -46,6 +67,8 @@ export class SharedController {
       content: Record<string, unknown>;
       kind: string;
       name: string;
+      practiceAttemptId?: string;
+      practiceQuestionId?: string;
     },
   ) {
     return this.platform.createProject(user, body);
@@ -92,5 +115,18 @@ export class SharedController {
     body: { contentBase64: string; fileName: string; mimeType?: string },
   ) {
     return this.platform.saveUpload(user, body);
+  }
+
+  @Get('files/:id')
+  async file(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    const asset = await this.platform.readStoredFile(user, id);
+    return new StreamableFile(asset.buffer, {
+      disposition: `inline; filename*=UTF-8''${encodeURIComponent(asset.name)}`,
+      length: asset.buffer.length,
+      type: asset.mimeType,
+    });
   }
 }

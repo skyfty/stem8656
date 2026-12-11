@@ -43,11 +43,70 @@ export interface AdminCourse {
 
 export interface AdminQuestion {
   answer: unknown;
+  content: string;
+  difficulty: string;
+  editorKind: string;
+  explanation: string;
   id: string;
+  knowledgePoint: string;
   organizationName?: string;
-  subject: string;
+  options: string[];
+  packageUsage: Array<{ id: string; subject: string; title: string }>;
+  points: number;
+  status: string;
   title: string;
   type: string;
+}
+
+export interface AdminQuestionCategory {
+  children: AdminQuestionCategory[];
+  id: string;
+  name: string;
+  parentId?: null | string;
+  path: string;
+  sortOrder: number;
+  status: string;
+}
+
+export interface AdminQuestionPackage {
+  canEdit?: boolean;
+  categories: Array<{ id: string; name: string; path: string }>;
+  coverUrl?: null | string;
+  description: string;
+  examCategory: string;
+  id: string;
+  levels: string[];
+  questionCount: number;
+  status: string;
+  subject: string;
+  tenantId: string;
+  title: string;
+  updatedAt: string;
+  workbookCount: number;
+  workbooks: AdminPracticeWorkbook[];
+  year: number;
+}
+
+export interface AdminPracticeWorkbook {
+  id: string;
+  packageId: string;
+  questionCount: number;
+  status: string;
+  title: string;
+}
+
+export interface AdminWorkbookDetail extends AdminPracticeWorkbook {
+  description: string;
+  items: AdminQuestion[];
+  packageTitle: string;
+}
+
+export interface AdminQuestionBankMeta {
+  categories: AdminQuestionCategory[];
+  examCategories: string[];
+  levels: string[];
+  subjects: string[];
+  years: number[];
 }
 
 export interface AdminExam {
@@ -111,8 +170,112 @@ export const updateCourseStatus = (id: string, status: string) =>
     method: 'PATCH',
   });
 
-export const getAdminQuestions = () =>
-  requestClient.get<AdminQuestion[]>('/v1/admin/questions');
+export const getAdminQuestions = (query = '') =>
+  requestClient.get<{ items: AdminQuestion[]; total: number }>(
+    `/v1/admin/question-bank/questions${query ? `?${query}` : ''}`,
+  );
+
+export const getAdminQuestionBankMeta = () =>
+  requestClient.get<AdminQuestionBankMeta>('/v1/admin/question-bank/meta');
+
+export const getAdminQuestionPackages = (query = '') =>
+  requestClient.get<{
+    items: AdminQuestionPackage[];
+    total: number;
+  }>(`/v1/admin/question-bank/packages${query ? `?${query}` : ''}`);
+
+export const createAdminQuestionPackage = (data: Record<string, unknown>) =>
+  requestClient.post<AdminQuestionPackage>(
+    '/v1/admin/question-bank/packages',
+    data,
+  );
+
+export const updateAdminQuestionPackage = (
+  id: string,
+  data: Record<string, unknown>,
+) =>
+  requestClient.request(`/v1/admin/question-bank/packages/${id}`, {
+    data,
+    method: 'PATCH',
+  });
+
+export const archiveAdminQuestionPackage = (id: string) =>
+  requestClient.delete(`/v1/admin/question-bank/packages/${id}`);
+
+export const getAdminWorkbook = (id: string) =>
+  requestClient.get<AdminWorkbookDetail>(
+    `/v1/admin/question-bank/workbooks/${id}`,
+  );
+
+export const createAdminWorkbook = (
+  packageId: string,
+  data: Record<string, unknown>,
+) =>
+  requestClient.post(
+    `/v1/admin/question-bank/packages/${packageId}/workbooks`,
+    data,
+  );
+
+export const updateAdminWorkbook = (
+  id: string,
+  data: Record<string, unknown>,
+) =>
+  requestClient.request(`/v1/admin/question-bank/workbooks/${id}`, {
+    data,
+    method: 'PATCH',
+  });
+
+export const archiveAdminWorkbook = (id: string) =>
+  requestClient.delete(`/v1/admin/question-bank/workbooks/${id}`);
+
+export const setAdminWorkbookQuestions = (
+  workbookId: string,
+  questionIds: string[],
+) =>
+  requestClient.put(
+    `/v1/admin/question-bank/workbooks/${workbookId}/questions`,
+    { questionIds },
+  );
+
+export const createAdminQuestion = (data: Record<string, unknown>) =>
+  requestClient.post<AdminQuestion>(
+    '/v1/admin/question-bank/questions',
+    data,
+  );
+
+export const updateAdminQuestion = (
+  id: string,
+  data: Record<string, unknown>,
+) =>
+  requestClient.request(`/v1/admin/question-bank/questions/${id}`, {
+    data,
+    method: 'PATCH',
+  });
+
+export const archiveAdminQuestion = (id: string) =>
+  requestClient.delete(`/v1/admin/question-bank/questions/${id}`);
+
+export const getAdminQuestionCategories = (includeArchived = false) =>
+  requestClient.get<AdminQuestionCategory[]>(
+    `/v1/admin/question-bank/categories?includeArchived=${includeArchived ? '1' : '0'}`,
+  );
+
+export const createAdminQuestionCategory = (
+  data: Record<string, unknown>,
+) =>
+  requestClient.post('/v1/admin/question-bank/categories', data);
+
+export const updateAdminQuestionCategory = (
+  id: string,
+  data: Record<string, unknown>,
+) =>
+  requestClient.request(`/v1/admin/question-bank/categories/${id}`, {
+    data,
+    method: 'PATCH',
+  });
+
+export const archiveAdminQuestionCategory = (id: string) =>
+  requestClient.delete(`/v1/admin/question-bank/categories/${id}`);
 
 export const getAdminExams = () =>
   requestClient.get<AdminExam[]>('/v1/admin/exams');

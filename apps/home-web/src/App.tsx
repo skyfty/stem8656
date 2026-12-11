@@ -21,14 +21,13 @@ import {
   GraduationCap,
   LogIn,
   Presentation,
-  ShieldCheck,
   Sparkles,
   UsersRound,
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-type LoginRole = 'admin' | 'student' | 'teacher';
+type LoginRole = 'student' | 'teacher';
 
 interface RoleOption {
   description: string;
@@ -53,17 +52,14 @@ const roleOptions: RoleOption[] = [
     label: '教师',
     path: '/teacher/',
   },
-  {
-    description: '维护平台账号与教学资源',
-    icon: ShieldCheck,
-    id: 'admin',
-    label: '管理员',
-    path: '/admin/',
-  },
 ];
 
 const roleMap = new Map(roleOptions.map((role) => [role.id, role]));
 const teacherRoles = new Set<PortalRole>(['ORG_ADMIN', 'ORG_OWNER', 'TEACHER']);
+const defaultPhones: Record<LoginRole, string> = {
+  student: '13800000002',
+  teacher: '13800000001',
+};
 
 const moduleCards: Array<{
   action: 'login' | 'link';
@@ -86,13 +82,6 @@ const moduleCards: Array<{
     icon: GraduationCap,
     label: '学员学习中心',
     role: 'student',
-  },
-  {
-    action: 'login',
-    description: '统一维护机构、用户、课程内容与平台运行状态。',
-    icon: ShieldCheck,
-    label: '平台管理后台',
-    role: 'admin',
   },
   {
     action: 'link',
@@ -119,11 +108,10 @@ const moduleCards: Array<{
 
 function initialLoginRole() {
   const value = new URLSearchParams(window.location.search).get('login');
-  return value === 'teacher' || value === 'admin' ? value : 'student';
+  return value === 'teacher' ? value : 'student';
 }
 
 function canAccessRole(role: LoginRole, result: LoginResult) {
-  if (role === 'admin') return result.user.platformRole === 'ADMIN';
   if (role === 'student') {
     return result.user.memberships.some(
       (membership: Membership) => membership.role === 'STUDENT',
@@ -138,6 +126,14 @@ function clearLoginQuery() {
   const url = new URL(window.location.href);
   url.searchParams.delete('login');
   window.history.replaceState(window.history.state, '', url);
+}
+
+function workspaceUrl(role: LoginRole, accessToken: string) {
+  if (!import.meta.env.DEV) {
+    return roleMap.get(role)!.path;
+  }
+  const port = role === 'teacher' ? 5173 : 5174;
+  return `http://${window.location.hostname}:${port}/#auth=${encodeURIComponent(accessToken)}`;
 }
 
 function LoginDialog({
@@ -164,6 +160,7 @@ function LoginDialog({
   useEffect(() => {
     if (open) {
       setActiveRole(initialRole);
+      setPhone(defaultPhones[initialRole]);
       setRegisterMode(false);
       setError('');
       window.setTimeout(() => phoneInput.current?.focus(), 50);
@@ -199,6 +196,7 @@ function LoginDialog({
 
   function selectRole(role: LoginRole) {
     setActiveRole(role);
+    setPhone(defaultPhones[role]);
     setRegisterMode(false);
     setError('');
     setNotice('');
@@ -269,7 +267,7 @@ function LoginDialog({
 
       setAccessToken(result.accessToken);
       setNotice(`登录成功，正在进入${selectedRole.label}空间…`);
-      window.location.replace(selectedRole.path);
+      window.location.replace(workspaceUrl(activeRole, result.accessToken));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '登录失败，请稍后重试');
     } finally {
@@ -306,7 +304,7 @@ function LoginDialog({
           </div>
           <div>
             <h2 id="login-title">登录平台</h2>
-            <p>选择身份，登录后将直接进入对应工作空间。</p>
+            <p>选择教师或学员身份，登录后将直接进入对应工作空间。</p>
           </div>
         </div>
 
@@ -415,28 +413,34 @@ function LoginDialog({
             </div>
           )}
 
-          <button className="submit-login" disabled={loading} type="submit">
-            {loading
-              ? '正在处理…'
-              : registerMode
-                ? '创建教师账号并登录'
-                : `登录${selectedRole.label}空间`}
-            {!loading && <ArrowRight size={17} />}
-          </button>
-
-          {activeRole === 'teacher' && (
-            <button
-              className="register-toggle"
-              onClick={() => {
-                setRegisterMode((value) => !value);
-                setError('');
-                setNotice('');
-              }}
-              type="button"
-            >
-              {registerMode ? '已有教师账号？返回登录' : '首次使用？创建教师账号'}
+          <div
+            className={`login-actions ${
+              activeRole === 'teacher' ? 'with-register' : ''
+            }`}
+          >
+            <button className="submit-login" disabled={loading} type="submit">
+              {loading
+                ? '正在处理…'
+                : registerMode
+                  ? '创建并登录'
+                  : `登录${selectedRole.label}空间`}
+              {!loading && <ArrowRight size={17} />}
             </button>
-          )}
+
+            {activeRole === 'teacher' && (
+              <button
+                className="register-toggle compact"
+                onClick={() => {
+                  setRegisterMode((value) => !value);
+                  setError('');
+                  setNotice('');
+                }}
+                type="button"
+              >
+                {registerMode ? '返回登录' : '注册'}
+              </button>
+            )}
+          </div>
         </form>
       </section>
     </div>
@@ -597,7 +601,7 @@ export function App() {
               <h2>选择你的工作空间</h2>
             </div>
             <p>
-              教师、学员和管理员共用一次登录体验，进入后分别获得专属功能与权限。
+              教师和学员共用一次登录体验，进入后分别获得专属功能与权限。
             </p>
           </div>
 

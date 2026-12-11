@@ -6,6 +6,7 @@ import ScratchGUIContainer, {
 } from '@scratch/scratch-gui';
 import {
   exchangeTicket,
+  getAccountProject,
   getEditorToken,
   listAccountProjects,
   listLocalProjects,
@@ -13,6 +14,7 @@ import {
   ticketFromUrl,
 } from '@stem86/editor-sdk';
 import {
+  EditorProjectsDialog,
   brandLogo,
   useTheme,
 } from '@stem86/platform-shared';
@@ -21,6 +23,7 @@ import { useEffect, useRef, useState } from 'react';
 
 const ScratchGUI = AppStateHOC(ScratchGUIContainer);
 const OPEN_PROJECTS_MENU_ATTRIBUTE = 'data-stem86-open-projects';
+const MY_WORKS_BUTTON_ATTRIBUTE = 'data-stem86-my-works';
 const THEME_MENU_ATTRIBUTE = 'data-stem86-theme';
 
 type ScratchProject = EditorProject & {
@@ -94,6 +97,7 @@ function createScratchMenuItem(
 
 function ScratchIntegrationBridge({
   mode,
+  onMyWorks,
   onNewProject,
   onOpenProjects,
   onSave,
@@ -101,6 +105,7 @@ function ScratchIntegrationBridge({
   saveEnabled,
 }: {
   mode: 'dark' | 'light';
+  onMyWorks: () => void;
   onNewProject: () => void;
   onOpenProjects: () => void;
   onSave: () => void;
@@ -109,12 +114,14 @@ function ScratchIntegrationBridge({
 }) {
   const callbacks = useRef({
     onNewProject,
+    onMyWorks,
     onOpenProjects,
     onSave,
     onToggleTheme,
   });
   callbacks.current = {
     onNewProject,
+    onMyWorks,
     onOpenProjects,
     onSave,
     onToggleTheme,
@@ -254,6 +261,53 @@ function ScratchIntegrationBridge({
       }
     }
 
+    function enhanceMyWorksButton() {
+      const header = document.querySelector<HTMLElement>('header[role="banner"]');
+      if (!header) return;
+      let button = header.querySelector<HTMLButtonElement>(
+        `[${MY_WORKS_BUTTON_ATTRIBUTE}]`,
+      );
+      if (!button) {
+        const template = header.querySelector<HTMLButtonElement>(
+          '[data-stem86-quick-save]',
+        ) ??
+          header
+            .querySelector<HTMLElement>('span[class*="tutorials-label"]')
+            ?.closest<HTMLButtonElement>('button');
+        const group = template?.parentElement;
+        if (!template || !group) return;
+        button = document.createElement('button');
+        button.className = `${template.className} stem86-quick-save`;
+        button.type = 'button';
+        button.dataset.stem86MyWorks = 'true';
+        button.title = '打开我的作品';
+        button.setAttribute('aria-label', '我的作品');
+        const icon = document.createElementNS(
+          'http://www.w3.org/2000/svg',
+          'svg',
+        );
+        icon.setAttribute('aria-hidden', 'true');
+        icon.setAttribute('fill', 'none');
+        icon.setAttribute('height', '18');
+        icon.setAttribute('stroke', 'currentColor');
+        icon.setAttribute('stroke-linecap', 'round');
+        icon.setAttribute('stroke-linejoin', 'round');
+        icon.setAttribute('stroke-width', '2');
+        icon.setAttribute('viewBox', '0 0 24 24');
+        icon.setAttribute('width', '18');
+        const path = document.createElementNS(
+          'http://www.w3.org/2000/svg',
+          'path',
+        );
+        path.setAttribute('d', 'M3 7h6l2 2h10v10H3zM3 7V4h7l2 3');
+        icon.append(path);
+        const label = document.createElement('span');
+        label.textContent = '我的作品';
+        button.append(icon, label);
+        group.insertBefore(button, template);
+      }
+    }
+
     function enhanceScratchUi() {
       enhanceFileMenu();
       enhanceSettingsMenu();
@@ -279,6 +333,12 @@ function ScratchIntegrationBridge({
         event.preventDefault();
         event.stopPropagation();
         callbacks.current.onSave();
+        return;
+      }
+      if (target.closest(`[${MY_WORKS_BUTTON_ATTRIBUTE}]`)) {
+        event.preventDefault();
+        event.stopPropagation();
+        callbacks.current.onMyWorks();
         return;
       }
       const item = target.closest<HTMLElement>('li[data-menu-item="true"]');
@@ -367,24 +427,44 @@ export function App() {
   const [projectId, setProjectId] = useState<string>();
   const [projectReady, setProjectReady] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(false);
+  const [pendingLaunch, setPendingLaunch] = useState<
+    (EditorProject & { run?: boolean }) | null
+  >(null);
+  const [previewMode, setPreviewMode] = useState(false);
   const [revision, setRevision] = useState(0);
   const { mode, toggleTheme } = useTheme();
   const vmRef = useRef<any>();
 
   useEffect(() => {
     async function initialize() {
+      let launchProject: EditorProject | null = null;
+      let runAfter = false;
       if (ticketFromUrl()) {
         try {
-          await exchangeTicket();
+          const session = await exchangeTicket();
+          if (session?.projectId) {
+            launchProject = await getAccountProject(session.projectId);
+            runAfter = session.projectAction === 'run';
+          }
         } catch (error) {
           setNotice(error instanceof Error ? error.message : '启动票据无效');
           return;
         }
       }
       await refreshProjects();
+      if (launchProject) {
+        setPendingLaunch({ ...launchProject, run: runAfter });
+      }
     }
     void initialize();
   }, []);
+
+  useEffect(() => {
+    if (!projectReady || !pendingLaunch) return;
+    const project = pendingLaunch;
+    setPendingLaunch(null);
+    void open(project, project.run);
+  }, [pendingLaunch, projectReady]);
 
   useEffect(() => {
     if (!notice) return;
@@ -427,6 +507,7 @@ export function App() {
     setProjectId(undefined);
     setRevision(0);
     setName('未命名');
+    setPreviewMode(false);
   }
 
   async function save() {
@@ -454,8 +535,11 @@ export function App() {
     }
   }
 
-  async function open(project: EditorProject) {
-    if (!vmRef.current) return;
+  async function open(project: EditorProject, runAfter = false) {
+    if (!vmRef.current) {
+      setPendingLaunch({ ...project, run: runAfter });
+      return;
+    }
     try {
       const data = project.content.sb3Base64;
       if (typeof data !== 'string') throw new Error('项目内容不是有效 SB3');
@@ -464,9 +548,13 @@ export function App() {
       setProjectReady(true);
       setRevision(project.revision);
       setName(project.name);
+      setPreviewMode(runAfter);
       setScratchProjectTitle(project.name);
       setProjectsOpen(false);
       setNotice('项目已载入');
+      if (runAfter) {
+        window.setTimeout(() => vmRef.current?.greenFlag?.(), 350);
+      }
     } catch (error) {
       setNotice(error instanceof Error ? error.message : '项目载入失败');
     }
@@ -474,21 +562,43 @@ export function App() {
 
   return (
     <div
-      className="scratch-shell min-h-screen"
+      className={`scratch-shell min-h-screen ${previewMode ? 'is-run-preview' : ''}`}
       style={{ '--brand-logo-url': `url("${brandLogo}")` } as CSSProperties}
     >
+      <button
+        aria-label="我的作品"
+        className="scratch-my-works-fixed"
+        onClick={() => setProjectsOpen(true)}
+        type="button"
+      >
+        <svg
+          aria-hidden="true"
+          fill="none"
+          height="18"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="18"
+        >
+          <path d="M3 7h6l2 2h10v10H3zM3 7V4h7l2 3" />
+        </svg>
+        <span>我的作品</span>
+      </button>
       <ScratchIntegrationBridge
         mode={mode}
+        onMyWorks={() => setProjectsOpen(true)}
         onNewProject={resetProjectBinding}
         onOpenProjects={() => setProjectsOpen(true)}
         onSave={() => void save()}
         onToggleTheme={toggleTheme}
-        saveEnabled={projectReady}
+        saveEnabled={projectReady && !previewMode}
       />
       <div className="editor-body">
         <ScratchGUI
-          canEditTitle
-          canSave={projectReady}
+          canEditTitle={!previewMode}
+          canSave={false}
           locale="zh-cn"
           onClickSave={save}
           onProjectLoaded={() => {
@@ -511,61 +621,18 @@ export function App() {
           {notice}
         </div>
       )}
-      {projectsOpen && (
-        <div
-          className="project-dialog-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setProjectsOpen(false);
-          }}
-          role="presentation"
-        >
-          <section
-            aria-labelledby="saved-project-title"
-            aria-modal="true"
-            className="project-dialog"
-            role="dialog"
-          >
-            <header>
-              <div>
-                <h2 id="saved-project-title">打开我的项目</h2>
-                <p>从当前账号或浏览器本地存储中恢复 Scratch 作品。</p>
-              </div>
-              <button
-                aria-label="关闭项目列表"
-                className="project-dialog-close"
-                onClick={() => setProjectsOpen(false)}
-                type="button"
-              >
-                ×
-              </button>
-            </header>
-            <div className="project-dialog-list">
-              {projects.map((project) => (
-                <button
-                  className="project-dialog-item"
-                  key={`${project.source}-${project.id}`}
-                  onClick={() => void open(project)}
-                  type="button"
-                >
-                  <span>
-                    <strong>{project.name}</strong>
-                    <small>
-                      {project.source === 'local' ? '浏览器本地' : '账号云端'} ·
-                      修订 {project.revision}
-                    </small>
-                  </span>
-                  <span>打开</span>
-                </button>
-              ))}
-              {projects.length === 0 && (
-                <div className="project-dialog-empty">
-                  暂无已保存项目。可以先在“文件 → 立即保存”中创建作品。
-                </div>
-              )}
-            </div>
-          </section>
-        </div>
-      )}
+      <EditorProjectsDialog
+        activeProjectId={projectId}
+        onClose={() => setProjectsOpen(false)}
+        onOpen={(project) => void open(project as EditorProject)}
+        onRun={(project) => void open(project as EditorProject, true)}
+        open={projectsOpen}
+        projects={projects.map((project) => ({
+          ...project,
+          local: project.source === 'local',
+        }))}
+        sourceMode={getEditorToken() ? 'account' : 'local'}
+      />
     </div>
   );
 }

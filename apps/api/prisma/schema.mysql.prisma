@@ -71,6 +71,11 @@ model Course {
   title       String
   subject     String
   description String    @default("")
+  courseType  String    @default("SYSTEM_LESSON")
+  examCategory String   @default("")
+  level       String    @default("基础")
+  coverUrl    String?
+  tags        String    @default("[]")
   visibility  String    @default("PRIVATE")
   status      String    @default("DRAFT")
   publishedAt DateTime?
@@ -129,18 +134,272 @@ model Question {
   tenantId    String
   authorId    String
   type        String
-  subject     String
   title       String
   content     String   @db.LongText
   options     String   @db.LongText
   answer      String   @db.LongText
   explanation String   @db.LongText
+  knowledgePoint String @default("")
+  editorKind  String   @default("")
   difficulty  String   @default("EASY")
+  points      Int      @default(10)
+  rubric      String   @default("[]") @db.LongText
   status      String   @default("PUBLISHED")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  @@index([tenantId, subject])
+  workbookItems   PracticeWorkbookItem[]
+  practiceAnswers PracticeAnswer[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, authorId])
+  @@index([tenantId, knowledgePoint])
+}
+
+model QuestionCategory {
+  id        String   @id @default(cuid())
+  name      String
+  parentId  String?
+  sortOrder Int      @default(0)
+  status    String   @default("PUBLISHED")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  parent   QuestionCategory?  @relation("QuestionCategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children QuestionCategory[] @relation("QuestionCategoryTree")
+  packages QuestionPackageCategory[]
+
+  @@index([parentId, sortOrder])
+  @@index([status])
+}
+
+model QuestionPackage {
+  id           String    @id @default(cuid())
+  tenantId     String
+  authorId     String
+  title        String
+  description  String    @default("")
+  coverUrl     String?
+  subject      String
+  examCategory String
+  year         Int
+  status       String    @default("DRAFT")
+  publishedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  levels     QuestionPackageLevel[]
+  categories QuestionPackageCategory[]
+  workbooks  PracticeWorkbook[]
+  grants     QuestionPackageGrant[]
+  attempts   PracticeAttempt[]
+
+  @@index([tenantId, status, subject])
+  @@index([tenantId, examCategory, year])
+  @@index([tenantId, updatedAt])
+}
+
+model QuestionPackageLevel {
+  id        String @id @default(cuid())
+  packageId String
+  level     String
+  sortOrder Int    @default(0)
+
+  package QuestionPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@unique([packageId, level])
+  @@index([level])
+}
+
+model QuestionPackageCategory {
+  id         String @id @default(cuid())
+  packageId  String
+  categoryId String
+
+  package  QuestionPackage  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  category QuestionCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([packageId, categoryId])
+  @@index([categoryId])
+}
+
+model PracticeWorkbook {
+  id          String    @id @default(cuid())
+  tenantId    String
+  packageId   String
+  authorId    String
+  title       String
+  description String    @default("")
+  sortOrder   Int       @default(0)
+  status      String    @default("DRAFT")
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  package  QuestionPackage       @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  items    PracticeWorkbookItem[]
+  attempts PracticeAttempt[]
+
+  @@index([tenantId, packageId, status, sortOrder])
+  @@index([tenantId, authorId])
+}
+
+model PracticeWorkbookItem {
+  id         String @id @default(cuid())
+  tenantId   String
+  workbookId String
+  questionId String
+  sortOrder  Int    @default(0)
+
+  workbook PracticeWorkbook @relation(fields: [workbookId], references: [id], onDelete: Cascade)
+  question Question         @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@unique([workbookId, questionId])
+  @@index([workbookId, sortOrder])
+  @@index([questionId])
+}
+
+model QuestionPackageGrant {
+  id               String    @id @default(cuid())
+  tenantId         String
+  teacherId        String
+  packageId        String
+  targetType       String
+  targetId         String
+  allowExplanation Boolean   @default(true)
+  status           String    @default("ACTIVE")
+  expiresAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  package QuestionPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@unique([teacherId, packageId, targetType, targetId])
+  @@index([tenantId, packageId, status])
+  @@index([tenantId, targetType, targetId, status])
+}
+
+model PracticeAttempt {
+  id               String    @id @default(cuid())
+  tenantId         String
+  packageId        String
+  workbookId       String
+  studentId        String
+  status           String    @default("IN_PROGRESS")
+  questionSnapshot String    @default("[]") @db.LongText
+  objectiveCorrect Int       @default(0)
+  objectiveCount   Int       @default(0)
+  score            Int?
+  startedAt        DateTime  @default(now())
+  completedAt      DateTime?
+  updatedAt        DateTime  @updatedAt
+
+  package  QuestionPackage  @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  workbook PracticeWorkbook @relation(fields: [workbookId], references: [id], onDelete: Restrict)
+  answers  PracticeAnswer[]
+
+  @@index([tenantId, studentId, workbookId, status])
+  @@index([tenantId, packageId, studentId])
+}
+
+model PracticeAnswer {
+  id           String    @id @default(cuid())
+  tenantId     String
+  attemptId    String
+  questionId   String
+  answer       String    @default("null") @db.LongText
+  correct      Boolean?
+  pointsEarned Int?
+  submissionId String?
+  completedAt  DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  attempt  PracticeAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question        @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@unique([attemptId, questionId])
+  @@index([tenantId, questionId])
+  @@index([questionId, correct])
+}
+
+model CourseAuthorization {
+  id        String    @id @default(cuid())
+  tenantId  String
+  teacherId String
+  studentId String
+  courseId  String
+  status    String    @default("ACTIVE")
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([teacherId, studentId, courseId])
+  @@index([tenantId, studentId, status])
+}
+
+model StudentInvitation {
+  id           String    @id @default(cuid())
+  tenantId     String
+  teacherId    String
+  classId      String?
+  code         String    @unique
+  targetPhone  String?
+  maxUses      Int       @default(50)
+  usedCount    Int       @default(0)
+  status       String    @default("ACTIVE")
+  expiresAt    DateTime
+  createdAt    DateTime  @default(now())
+
+  @@index([tenantId, teacherId, status])
+}
+
+model StoredFile {
+  id           String   @id @default(cuid())
+  tenantId     String
+  ownerId      String
+  storageKey   String   @unique
+  originalName String
+  mimeType     String
+  size         Int
+  status       String   @default("ACTIVE")
+  createdAt    DateTime @default(now())
+
+  @@index([tenantId, ownerId])
+}
+
+model TeacherDevelopmentEvent {
+  id            String    @id @default(cuid())
+  publisherId   String
+  kind          String
+  title         String
+  summary       String    @default("")
+  description   String    @default("")
+  speaker       String    @default("")
+  coverUrl      String?
+  location      String    @default("")
+  meetingUrl    String    @default("")
+  materials     String    @default("[]") @db.LongText
+  startAt       DateTime
+  endAt         DateTime
+  status        String    @default("PUBLISHED")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([kind, status, startAt])
+}
+
+model TrainingEnrollment {
+  id           String    @id @default(cuid())
+  tenantId     String
+  teacherId    String
+  eventId      String
+  status       String    @default("REGISTERED")
+  progress     Int       @default(0)
+  registeredAt DateTime  @default(now())
+  completedAt  DateTime?
+
+  @@unique([teacherId, eventId])
+  @@index([tenantId, teacherId, status])
 }
 
 model Exam {
@@ -194,17 +453,19 @@ model ExamAttempt {
 }
 
 model Project {
-  id        String   @id @default(cuid())
-  tenantId  String
-  ownerId   String
-  kind      String
-  name      String
-  content   String @db.LongText
-  revision  Int      @default(1)
-  status    String   @default("ACTIVE")
-  attemptId String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                 String   @id @default(cuid())
+  tenantId           String
+  ownerId            String
+  kind               String
+  name               String
+  content            String   @db.LongText
+  revision           Int      @default(1)
+  status             String   @default("ACTIVE")
+  attemptId          String?
+  practiceAttemptId  String?
+  practiceQuestionId String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   @@index([ownerId, status])
 }
@@ -215,7 +476,11 @@ model EditorSession {
   userId     String
   tenantId   String?
   projectId  String?
+  projectAction String @default("edit")
+  canEdit    Boolean   @default(true)
   attemptId  String?
+  practiceAttemptId String?
+  practiceQuestionId String?
   kind       String
   mode       String
   expiresAt  DateTime
@@ -226,21 +491,28 @@ model EditorSession {
 }
 
 model Submission {
-  id            String   @id @default(cuid())
-  tenantId      String
-  attemptId     String
-  studentId     String
-  questionId    String
-  projectId     String?
-  content       String   @db.LongText
-  status        String   @default("PENDING")
-  autoScore     Int?
-  manualScore   Int?
-  manualComment String   @db.LongText
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                 String   @id @default(cuid())
+  tenantId           String
+  sourceType         String   @default("EXAM")
+  attemptId          String?
+  practiceAttemptId  String?
+  practiceQuestionId String?
+  studentId          String
+  questionId         String
+  projectId          String?
+  content            String   @db.LongText
+  questionTitle      String   @default("")
+  questionSnapshot   String   @db.LongText
+  maxScore           Int      @default(10)
+  status             String   @default("PENDING")
+  autoScore          Int?
+  manualScore        Int?
+  manualComment      String   @db.LongText
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   @@index([attemptId])
+  @@index([practiceAttemptId])
   @@index([tenantId, status])
 }
 

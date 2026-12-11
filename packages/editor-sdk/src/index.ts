@@ -1,9 +1,10 @@
 export type EditorKind = 'cpp' | 'python' | 'scratch';
-export type EditorMode = 'EXAM' | 'PERSONAL' | 'TEMPLATE';
+export type EditorMode = 'EXAM' | 'PERSONAL' | 'PRACTICE' | 'TEMPLATE';
 
 export * from './project-files';
 
 export interface EditorProject {
+  canEdit?: boolean;
   content: Record<string, unknown>;
   id: string;
   kind: EditorKind;
@@ -15,9 +16,13 @@ export interface EditorProject {
 export interface EditorSessionResult {
   accessToken: string;
   attemptId?: string;
+  canEdit: boolean;
   expiresAt: string;
   kind: EditorKind;
   mode: EditorMode;
+  practiceAttemptId?: string;
+  practiceQuestionId?: string;
+  projectAction: 'edit' | 'run';
   projectId?: string;
 }
 
@@ -69,7 +74,11 @@ export function getEditorToken() {
 
 export function getEditorContext(): null | {
   attemptId?: string;
+  canEdit?: boolean;
   mode?: EditorMode;
+  practiceAttemptId?: string;
+  practiceQuestionId?: string;
+  projectAction?: 'edit' | 'run';
   projectId?: string;
 } {
   const raw = sessionStorage.getItem(CONTEXT_KEY);
@@ -110,7 +119,11 @@ export async function exchangeTicket() {
     CONTEXT_KEY,
     JSON.stringify({
       attemptId: session.attemptId,
+      canEdit: session.canEdit,
       mode: session.mode,
+      practiceAttemptId: session.practiceAttemptId,
+      practiceQuestionId: session.practiceQuestionId,
+      projectAction: session.projectAction,
       projectId: session.projectId,
     }),
   );
@@ -123,6 +136,16 @@ export async function exchangeTicket() {
 export async function listAccountProjects(kind: EditorKind) {
   if (!getEditorToken()) return [];
   return api<EditorProject[]>(`/projects?kind=${kind}`);
+}
+
+export async function getAccountProject(id: string) {
+  if (!getEditorToken()) return null;
+  return api<EditorProject>(`/projects/${id}`);
+}
+
+export async function deleteAccountProject(id: string) {
+  if (!getEditorToken()) throw new Error('账号未登录');
+  return api<{ deleted: boolean }>(`/projects/${id}`, { method: 'DELETE' });
 }
 
 export async function listLocalProjects(kind: EditorKind) {
@@ -180,6 +203,8 @@ export async function saveAccountProject(input: {
         content: input.content,
         kind: input.kind,
         name: input.name,
+        practiceAttemptId: getEditorContext()?.practiceAttemptId,
+        practiceQuestionId: getEditorContext()?.practiceQuestionId,
         revision: input.revision ?? 0,
       }),
       method: input.id ? 'PUT' : 'POST',

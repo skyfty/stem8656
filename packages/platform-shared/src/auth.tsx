@@ -35,6 +35,20 @@ export function AuthProvider({
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const handoffToken = hash.get('auth');
+    if (handoffToken) {
+      setAccessToken(handoffToken);
+      hash.delete('auth');
+      const nextHash = hash.toString();
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `${window.location.pathname}${window.location.search}${
+          nextHash ? `#${nextHash}` : ''
+        }`,
+      );
+    }
     const token = getAccessToken();
     if (!token) {
       setIsReady(true);

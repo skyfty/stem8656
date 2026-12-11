@@ -10,6 +10,7 @@ import { JwtService } from '@nestjs/jwt';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import Redis from 'ioredis';
 
@@ -95,18 +96,22 @@ export class PlatformService {
       'TEACHER',
     ]);
     const tenantId = membership.organizationId;
-    const [courses, questions, exams, classes, students] = await Promise.all([
+    const [courses, questions, exams, classes, students, pendingGrading] = await Promise.all([
       this.prisma.course.count({ where: { tenantId, status: { not: 'DELETED' } } }),
-      this.prisma.question.count({ where: { tenantId, status: { not: 'DELETED' } } }),
+      this.prisma.question.count({ where: { tenantId, status: { not: 'ARCHIVED' } } }),
       this.prisma.exam.count({ where: { tenantId, status: { not: 'DELETED' } } }),
       this.prisma.classGroup.count({ where: { tenantId, status: 'ACTIVE' } }),
       this.prisma.membership.count({ where: { tenantId, role: 'STUDENT', status: 'ACTIVE' } }),
+      this.prisma.submission.count({
+        where: { tenantId, status: 'PENDING' },
+      }),
     ]);
     return {
       classes,
       courses,
       exams,
       organizationName: membership.organizationName,
+      pendingGrading,
       questions,
       students,
     };
@@ -148,11 +153,283 @@ export class PlatformService {
     );
   }
 
+  async listTeacherResources(
+    user: AuthenticatedUser,
+    query: {
+      competition?: string;
+      favorite?: string;
+      keyword?: string;
+      page?: string;
+      pageSize?: string;
+      scope?: string;
+      subject?: string;
+      type?: string;
+      visibility?: string;
+    },
+  ) {
+    const membership = this.requireMembership(user, [
+      'ORG_ADMIN',
+      'ORG_OWNER',
+      'TEACHER',
+    ]);
+    const page = Math.max(1, Number(query.page) || 1);
+    const pageSize = Math.min(60, Math.max(1, Number(query.pageSize) || 24));
+    const favorites = await this.prisma.courseFavorite.findMany({
+      where: { tenantId: membership.organizationId, userId: user.id },
+    });
+    const favoriteIds = favorites.map((item) => item.courseId);
+    const scope = query.scope === 'mine' ? 'mine' : 'all';
+    const authorized = await this.prisma.courseAuthorization.findMany({
+      where: {
+        status: 'ACTIVE',
+        teacherId: user.id,
+        tenantId: membership.organizationId,
+      },
+    });
+    const where = {
+      ...(scope === 'mine'
+        ? {
+            OR: [
+              { authorId: user.id },
+              { id: { in: favoriteIds } },
+            ],
+          }
+        : {
+            OR: [
+              { tenantId: membership.organizationId },
+              { visibility: 'PLATFORM' },
+            ],
+          }),
+      ...(query.favorite === 'true' ? { id: { in: favoriteIds } } : {}),
+      ...(query.subject && query.subject !== '全部'
+        ? { subject: query.subject }
+        : {}),
+      ...(query.type && query.type !== '全部'
+        ? { courseType: query.type }
+        : {}),
+      ...(query.competition && query.competition !== '全部'
+        ? { examCategory: query.competition }
+        : {}),
+      ...(query.visibility === 'platform'
+        ? { visibility: 'PLATFORM' }
+        : {}),
+      ...(query.favorite === 'authorized'
+        ? { id: { in: authorized.map((item) => item.courseId) } }
+        : {}),
+      ...(query.keyword?.trim()
+        ? {
+            AND: [
+              {
+                OR: [
+                  { title: { contains: query.keyword.trim() } },
+                  { description: { contains: query.keyword.trim() } },
+                ],
+              },
+            ],
+          }
+        : {}),
+      status: { not: 'DELETED' },
+    };
+    const [total, courses, authors] = await Promise.all([
+      this.prisma.course.count({ where }),
+      this.prisma.course.findMany({
+        orderBy: { updatedAt: 'desc' },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        where,
+      }),
+      this.prisma.user.findMany(),
+    ]);
+    const authorMap = new Map(authors.map((item) => [item.id, item.name]));
+    const items = await Promise.all(
+      courses.map(async (course) => {
+        const modules = await this.prisma.courseModule.findMany({
+          where: { courseId: course.id },
+        });
+        return {
+          authorName: authorMap.get(course.authorId),
+          courseType: course.courseType,
+          coverUrl: course.coverUrl,
+          description: course.description,
+          examCategory: course.examCategory,
+          favorite: favoriteIds.includes(course.id),
+          id: course.id,
+          lessonCount: await this.prisma.courseLesson.count({
+            where: { moduleId: { in: modules.map((item) => item.id) } },
+          }),
+          level: course.level,
+          published: course.status === 'PUBLISHED',
+          subject: course.subject,
+          tags: parseJson<string[]>(course.tags, []),
+          title: course.title,
+          updatedAt: course.updatedAt,
+          visibility: course.visibility,
+        };
+      }),
+    );
+    return { items, page, pageSize, total };
+  }
+
+  async teacherResourceDetail(user: AuthenticatedUser, courseId: string) {
+    const membership = this.requireMembership(user, [
+      'ORG_ADMIN',
+      'ORG_OWNER',
+      'TEACHER',
+    ]);
+    const course = await this.prisma.course.findFirst({
+      where: {
+        id: courseId,
+        status: { not: 'DELETED' },
+        OR: [
+          { tenantId: membership.organizationId },
+          { visibility: 'PLATFORM' },
+        ],
+      },
+    });
+    if (!course) throw new NotFoundException('课件不存在');
+    const modules = await this.prisma.courseModule.findMany({
+      orderBy: { sortOrder: 'asc' },
+      where: { courseId },
+    });
+    return {
+      courseType: course.courseType,
+      coverUrl: course.coverUrl,
+      description: course.description,
+      examCategory: course.examCategory,
+      id: course.id,
+      level: course.level,
+      modules: await Promise.all(
+        modules.map(async (module) => ({
+          id: module.id,
+          lessons: (
+            await this.prisma.courseLesson.findMany({
+              orderBy: { sortOrder: 'asc' },
+              where: { moduleId: module.id },
+            })
+          ).map((lesson) => ({
+            content: lesson.content,
+            id: lesson.id,
+            order: lesson.sortOrder,
+            resourceType: lesson.resourceType,
+            resourceUrl: lesson.resourceUrl,
+            title: lesson.title,
+          })),
+          title: module.title,
+        })),
+      ),
+      subject: course.subject,
+      tags: parseJson<string[]>(course.tags, []),
+      title: course.title,
+      updatedAt: course.updatedAt,
+    };
+  }
+
+  async updateTeacherResource(
+    user: AuthenticatedUser,
+    courseId: string,
+    input: {
+      courseType?: string;
+      description?: string;
+      examCategory?: string;
+      level?: string;
+      subject?: string;
+      tags?: string[];
+      title?: string;
+    },
+  ) {
+    const membership = this.requireMembership(user, [
+      'ORG_ADMIN',
+      'ORG_OWNER',
+      'TEACHER',
+    ]);
+    const course = await this.prisma.course.findFirst({
+      where: {
+        id: courseId,
+        tenantId: membership.organizationId,
+        status: { not: 'DELETED' },
+      },
+    });
+    if (!course) throw new NotFoundException('课件不存在');
+    if (course.authorId !== user.id && !['ORG_ADMIN', 'ORG_OWNER'].includes(membership.role)) {
+      throw new ForbiddenException('只能修改自己创建的课件');
+    }
+    return this.prisma.course.update({
+      data: {
+        ...(input.courseType ? { courseType: input.courseType } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.examCategory !== undefined ? { examCategory: input.examCategory } : {}),
+        ...(input.level ? { level: input.level } : {}),
+        ...(input.subject ? { subject: input.subject } : {}),
+        ...(input.tags ? { tags: JSON.stringify(input.tags) } : {}),
+        ...(input.title ? { title: input.title.trim() } : {}),
+      },
+      where: { id: courseId },
+    });
+  }
+
+  async deleteTeacherResource(user: AuthenticatedUser, courseId: string) {
+    const membership = this.requireMembership(user, [
+      'ORG_ADMIN',
+      'ORG_OWNER',
+      'TEACHER',
+    ]);
+    const course = await this.prisma.course.findFirst({
+      where: { id: courseId, tenantId: membership.organizationId },
+    });
+    if (!course) throw new NotFoundException('课件不存在');
+    if (course.authorId !== user.id && !['ORG_ADMIN', 'ORG_OWNER'].includes(membership.role)) {
+      throw new ForbiddenException('只能删除自己创建的课件');
+    }
+    await this.prisma.course.update({
+      data: { status: 'DELETED' },
+      where: { id: courseId },
+    });
+    return { deleted: true };
+  }
+
+  async toggleCourseFavorite(user: AuthenticatedUser, courseId: string) {
+    const membership = this.requireMembership(user, [
+      'ORG_ADMIN',
+      'ORG_OWNER',
+      'TEACHER',
+    ]);
+    const course = await this.prisma.course.findFirst({
+      where: {
+        id: courseId,
+        status: { not: 'DELETED' },
+        OR: [
+          { tenantId: membership.organizationId },
+          { visibility: 'PLATFORM' },
+        ],
+      },
+    });
+    if (!course) throw new NotFoundException('课件不存在');
+    const existing = await this.prisma.courseFavorite.findUnique({
+      where: { courseId_userId: { courseId, userId: user.id } },
+    });
+    if (existing) {
+      await this.prisma.courseFavorite.delete({ where: { id: existing.id } });
+      return { favorite: false };
+    }
+    await this.prisma.courseFavorite.create({
+      data: {
+        courseId,
+        tenantId: membership.organizationId,
+        userId: user.id,
+      },
+    });
+    return { favorite: true };
+  }
+
   async createCourse(
     user: AuthenticatedUser,
     input: {
       content?: string;
+      courseType?: string;
       description?: string;
+      examCategory?: string;
+      level?: string;
+      tags?: string[];
       subject: string;
       title: string;
       visibility?: string;
@@ -167,8 +444,12 @@ export class PlatformService {
     const course = await this.prisma.course.create({
       data: {
         authorId: user.id,
+        courseType: input.courseType ?? 'SYSTEM_LESSON',
         description: input.description ?? '',
+        examCategory: input.examCategory ?? '',
+        level: input.level ?? '基础',
         subject: input.subject || 'Scratch',
+        tags: JSON.stringify(input.tags ?? []),
         tenantId: membership.organizationId,
         title: input.title.trim(),
         visibility: input.visibility ?? 'ORG',
@@ -279,63 +560,6 @@ export class PlatformService {
     return lesson;
   }
 
-  async listTeacherQuestions(user: AuthenticatedUser) {
-    const membership = this.requireMembership(user, [
-      'ORG_ADMIN',
-      'ORG_OWNER',
-      'TEACHER',
-    ]);
-    const rows = await this.prisma.question.findMany({
-      orderBy: { updatedAt: 'desc' },
-      where: {
-        status: { not: 'DELETED' },
-        tenantId: membership.organizationId,
-      },
-    });
-    return rows.map((row) => ({
-      ...row,
-      answer: parseJson(row.answer, null),
-      options: parseJson<string[]>(row.options, []),
-    }));
-  }
-
-  async createQuestion(
-    user: AuthenticatedUser,
-    input: {
-      answer: unknown;
-      content: string;
-      difficulty?: string;
-      explanation?: string;
-      options?: string[];
-      subject: string;
-      title: string;
-      type: string;
-    },
-  ) {
-    const membership = this.requireMembership(user, [
-      'ORG_ADMIN',
-      'ORG_OWNER',
-      'TEACHER',
-    ]);
-    if (!input.title?.trim()) throw new BadRequestException('题目标题不能为空');
-    const question = await this.prisma.question.create({
-      data: {
-        answer: JSON.stringify(input.answer ?? null),
-        authorId: user.id,
-        content: input.content ?? input.title,
-        difficulty: input.difficulty ?? 'EASY',
-        explanation: input.explanation ?? '',
-        options: JSON.stringify(input.options ?? []),
-        subject: input.subject || 'Python',
-        tenantId: membership.organizationId,
-        title: input.title,
-        type: input.type || 'SINGLE',
-      },
-    });
-    await this.audit(user, membership.organizationId, 'question.create', 'Question', question.id);
-    return question;
-  }
-
   async listTeacherExams(user: AuthenticatedUser) {
     const membership = this.requireMembership(user, [
       'ORG_ADMIN',
@@ -393,6 +617,8 @@ export class PlatformService {
       explanation: question.explanation,
       id: question.id,
       options: parseJson<string[]>(question.options, []),
+      points: question.points,
+      rubric: parseJson(question.rubric, []),
       title: question.title,
       type: question.type,
     }));
@@ -433,6 +659,53 @@ export class PlatformService {
     return { published: true };
   }
 
+  async assignExam(
+    user: AuthenticatedUser,
+    examId: string,
+    input: { classIds?: string[]; studentIds?: string[] },
+  ) {
+    const membership = this.requireMembership(user, [
+      'ORG_ADMIN',
+      'ORG_OWNER',
+      'TEACHER',
+    ]);
+    const exam = await this.prisma.exam.findFirst({
+      where: {
+        id: examId,
+        tenantId: membership.organizationId,
+        status: { not: 'DELETED' },
+      },
+    });
+    if (!exam) throw new NotFoundException('考试不存在');
+    await this.prisma.examAssignment.deleteMany({ where: { examId } });
+    for (const classId of input.classIds ?? []) {
+      await this.prisma.examAssignment.create({
+        data: {
+          classId,
+          examId,
+          tenantId: membership.organizationId,
+        },
+      });
+    }
+    for (const studentId of input.studentIds ?? []) {
+      await this.prisma.examAssignment.create({
+        data: {
+          examId,
+          studentId,
+          tenantId: membership.organizationId,
+        },
+      });
+    }
+    await this.prisma.exam.update({
+      data: { updatedAt: new Date() },
+      where: { id: examId },
+    });
+    return {
+      classes: input.classIds?.length ?? 0,
+      students: input.studentIds?.length ?? 0,
+    };
+  }
+
   async listClasses(user: AuthenticatedUser) {
     const membership = this.requireMembership(user, [
       'ORG_ADMIN',
@@ -470,6 +743,193 @@ export class PlatformService {
     });
   }
 
+  async listStudents(user: AuthenticatedUser) {
+    const membership = this.requireMembership(user, [
+      'ORG_ADMIN',
+      'ORG_OWNER',
+      'TEACHER',
+    ]);
+    const studentMemberships = await this.prisma.membership.findMany({
+      where: {
+        role: 'STUDENT',
+        status: 'ACTIVE',
+        tenantId: membership.organizationId,
+      },
+    });
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: studentMemberships.map((item) => item.userId) } },
+    });
+    const classMembers = await this.prisma.classMember.findMany({
+      where: {
+        studentId: { in: users.map((item) => item.id) },
+        status: 'ACTIVE',
+        tenantId: membership.organizationId,
+      },
+    });
+    const classes = await this.prisma.classGroup.findMany({
+      where: { id: { in: classMembers.map((item) => item.classId) } },
+    });
+    const classMap = new Map(classes.map((item) => [item.id, item]));
+    return users.map((student) => ({
+      classes: classMembers
+        .filter((item) => item.studentId === student.id)
+        .map((item) => {
+          const group = classMap.get(item.classId);
+          return { id: item.classId, name: group?.name ?? '未命名班级' };
+        }),
+      id: student.id,
+      joinedAt:
+        studentMemberships.find((item) => item.userId === student.id)?.createdAt ??
+        student.createdAt,
+      name: student.name,
+      phone: maskPhone(student.phone),
+      status: student.status,
+    }));
+  }
+
+  async registerStudent(
+    user: AuthenticatedUser,
+    input: { classId?: string; name: string; phone: string },
+  ) {
+    const membership = this.requireMembership(user, [
+      'ORG_ADMIN',
+      'ORG_OWNER',
+      'TEACHER',
+    ]);
+    const phone = input.phone?.trim();
+    if (!/^1[3-9]\d{9}$/.test(phone)) {
+      throw new BadRequestException('请输入有效手机号');
+    }
+    if (!input.name?.trim()) throw new BadRequestException('学生姓名不能为空');
+    let student = await this.prisma.user.findUnique({ where: { phone } });
+    if (student && ['ADMIN'].includes(student.platformRole)) {
+      throw new ConflictException('该手机号属于平台管理员，不能注册为学生');
+    }
+    student ??= await this.prisma.user.create({
+      data: { name: input.name.trim(), phone },
+    });
+    if (student.name !== input.name.trim()) {
+      student = await this.prisma.user.update({
+        data: { name: input.name.trim(), status: 'ACTIVE' },
+        where: { id: student.id },
+      });
+    }
+    await this.prisma.membership.upsert({
+      create: {
+        role: 'STUDENT',
+        tenantId: membership.organizationId,
+        userId: student.id,
+      },
+      update: { status: 'ACTIVE' },
+      where: {
+        tenantId_userId_role: {
+          role: 'STUDENT',
+          tenantId: membership.organizationId,
+          userId: student.id,
+        },
+      },
+    });
+    if (input.classId) {
+      const group = await this.prisma.classGroup.findFirst({
+        where: {
+          id: input.classId,
+          status: 'ACTIVE',
+          tenantId: membership.organizationId,
+        },
+      });
+      if (!group) throw new NotFoundException('班级不存在');
+      await this.prisma.classMember.upsert({
+        create: {
+          classId: group.id,
+          studentId: student.id,
+          tenantId: membership.organizationId,
+        },
+        update: { status: 'ACTIVE' },
+        where: {
+          classId_studentId: { classId: group.id, studentId: student.id },
+        },
+      });
+    }
+    await this.audit(
+      user,
+      membership.organizationId,
+      'student.register',
+      'User',
+      student.id,
+    );
+    return { id: student.id, name: student.name };
+  }
+
+  async listInvitations(user: AuthenticatedUser) {
+    const membership = this.requireMembership(user, [
+      'ORG_ADMIN',
+      'ORG_OWNER',
+      'TEACHER',
+    ]);
+    const rows = await this.prisma.studentInvitation.findMany({
+      orderBy: { createdAt: 'desc' },
+      where: { tenantId: membership.organizationId, teacherId: user.id },
+    });
+    const classes = await this.prisma.classGroup.findMany({
+      where: { id: { in: rows.map((item) => item.classId).filter(Boolean) as string[] } },
+    });
+    const classMap = new Map(classes.map((item) => [item.id, item.name]));
+    return rows.map((item) => ({
+      ...item,
+      className: item.classId ? classMap.get(item.classId) : null,
+    }));
+  }
+
+  async createInvitation(
+    user: AuthenticatedUser,
+    input: {
+      classId?: string;
+      expiresInDays?: number;
+      maxUses?: number;
+      targetPhone?: string;
+    },
+  ) {
+    const membership = this.requireMembership(user, [
+      'ORG_ADMIN',
+      'ORG_OWNER',
+      'TEACHER',
+    ]);
+    const code = `STUDENT-${randomUUID().slice(0, 8).toUpperCase()}`;
+    const days = Math.min(30, Math.max(1, input.expiresInDays ?? 7));
+    return this.prisma.studentInvitation.create({
+      data: {
+        classId: input.classId,
+        code,
+        expiresAt: new Date(Date.now() + days * 24 * 60 * 60 * 1000),
+        maxUses: Math.min(200, Math.max(1, input.maxUses ?? 50)),
+        targetPhone: input.targetPhone?.trim() || null,
+        teacherId: user.id,
+        tenantId: membership.organizationId,
+      },
+    });
+  }
+
+  async revokeInvitation(user: AuthenticatedUser, invitationId: string) {
+    const membership = this.requireMembership(user, [
+      'ORG_ADMIN',
+      'ORG_OWNER',
+      'TEACHER',
+    ]);
+    const invitation = await this.prisma.studentInvitation.findFirst({
+      where: {
+        id: invitationId,
+        teacherId: user.id,
+        tenantId: membership.organizationId,
+      },
+    });
+    if (!invitation) throw new NotFoundException('邀请不存在');
+    await this.prisma.studentInvitation.update({
+      data: { status: 'REVOKED' },
+      where: { id: invitationId },
+    });
+    return { revoked: true };
+  }
+
   async gradingQueue(user: AuthenticatedUser) {
     const membership = this.requireMembership(user, [
       'ORG_ADMIN',
@@ -484,22 +944,52 @@ export class PlatformService {
       where: { id: { in: rows.map((item) => item.studentId) } },
     });
     const userMap = new Map(users.map((item) => [item.id, item.name]));
-    return rows.map((row) => ({
-      autoScore: row.autoScore,
-      content: parseJson(row.content, {}),
-      createdAt: row.createdAt,
-      id: row.id,
-      manualComment: row.manualComment,
-      manualScore: row.manualScore,
-      status: row.status,
-      studentName: userMap.get(row.studentId),
-    }));
+    const projectIds = rows.map((item) => item.projectId).filter(Boolean) as string[];
+    const projects = await this.prisma.project.findMany({
+      where: { id: { in: projectIds } },
+    });
+    const projectMap = new Map(projects.map((item) => [item.id, item]));
+    return rows.map((row) => {
+      const snapshot = parseJson<Record<string, unknown>>(
+        row.questionSnapshot,
+        {},
+      );
+      return {
+        autoScore: row.autoScore,
+        content: parseJson(row.content, {}),
+        createdAt: row.createdAt,
+        id: row.id,
+        manualComment: row.manualComment,
+        manualScore: row.manualScore,
+        maxScore: row.maxScore,
+        project: row.projectId
+          ? (() => {
+              const project = projectMap.get(row.projectId);
+              return project
+                ? {
+                    ...project,
+                    canDelete: false,
+                    canEdit: false,
+                    content: parseJson(project.content, {}),
+                  }
+                : null;
+            })()
+          : null,
+        questionSnapshot: snapshot,
+        questionTitle: row.questionTitle,
+        rubrics: Array.isArray(snapshot.rubric)
+          ? snapshot.rubric
+          : [],
+        status: row.status,
+        studentName: userMap.get(row.studentId) ?? '未知学生',
+      };
+    });
   }
 
   async gradeSubmission(
     user: AuthenticatedUser,
     submissionId: string,
-    input: { comment?: string; score: number },
+    input: { comment?: string; rubricIds?: string[]; score: number },
   ) {
     const membership = this.requireMembership(user, [
       'ORG_ADMIN',
@@ -510,16 +1000,289 @@ export class PlatformService {
       where: { id: submissionId, tenantId: membership.organizationId },
     });
     if (!submission) throw new NotFoundException('提交不存在');
+    const maxScore = Math.max(1, submission.maxScore);
+    const score = Math.min(maxScore, Math.max(0, Number(input.score) || 0));
     await this.prisma.submission.update({
       data: {
         manualComment: input.comment ?? '',
-        manualScore: Math.max(0, Number(input.score) || 0),
+        manualScore: score,
         status: 'GRADED',
       },
       where: { id: submissionId },
     });
+    if (submission.sourceType === 'PRACTICE' && submission.practiceAttemptId) {
+      await this.prisma.practiceAnswer.updateMany({
+        data: {
+          correct: score >= maxScore,
+          pointsEarned: score,
+        },
+        where: { submissionId },
+      });
+      const [attempt, answers] = await Promise.all([
+        this.prisma.practiceAttempt.findUnique({
+          where: { id: submission.practiceAttemptId },
+        }),
+        this.prisma.practiceAnswer.findMany({
+          where: { attemptId: submission.practiceAttemptId },
+        }),
+      ]);
+      if (attempt) {
+        const questions = parseJson<
+          Array<{ id: string; points: number; type: string }>
+        >(attempt.questionSnapshot, []);
+        const totalPoints = questions.reduce(
+          (sum, question) => sum + Number(question.points || 10),
+          0,
+        );
+        const earnedPoints = answers.reduce(
+          (sum, answer) => sum + Number(answer.pointsEarned ?? 0),
+          0,
+        );
+        await this.prisma.practiceAttempt.update({
+          data: {
+            objectiveCorrect: answers.filter((answer) => {
+              const question = questions.find(
+                (item) => item.id === answer.questionId,
+              );
+              return question?.type !== 'PROGRAMMING' && answer.correct;
+            }).length,
+            score: totalPoints
+              ? Math.round((earnedPoints / totalPoints) * 100)
+              : null,
+          },
+          where: { id: attempt.id },
+        });
+      }
+    }
     await this.audit(user, membership.organizationId, 'submission.grade', 'Submission', submissionId);
     return { graded: true };
+  }
+
+  async listAuthorizations(user: AuthenticatedUser) {
+    const membership = this.requireMembership(user, [
+      'ORG_ADMIN',
+      'ORG_OWNER',
+      'TEACHER',
+    ]);
+    const students = await this.listStudents(user);
+    const memberships = await this.prisma.membership.findMany({
+      where: {
+        role: 'STUDENT',
+        status: 'ACTIVE',
+        tenantId: membership.organizationId,
+      },
+    });
+    const userIds = memberships.map((item) => item.userId);
+    const [courseRows, packageGrants] = await Promise.all([
+      this.prisma.courseAuthorization.findMany({
+        where: {
+          status: 'ACTIVE',
+          studentId: { in: userIds },
+          teacherId: user.id,
+          tenantId: membership.organizationId,
+        },
+      }),
+      this.prisma.questionPackageGrant.findMany({
+        where: {
+          status: 'ACTIVE',
+          tenantId: membership.organizationId,
+        },
+      }),
+    ]);
+    const classIds = packageGrants
+      .filter((item) => item.targetType === 'CLASS')
+      .map((item) => item.targetId);
+    const studentClasses = classIds.length
+      ? await this.prisma.classMember.findMany({
+          where: {
+            classId: { in: classIds },
+            status: 'ACTIVE',
+            studentId: { in: userIds },
+          },
+        })
+      : [];
+    const packages = await this.prisma.questionPackage.findMany({
+      where: { id: { in: packageGrants.map((item) => item.packageId) } },
+    });
+    const packageNames = new Map(
+      packages.map((item) => [item.id, item.title]),
+    );
+    return students.map((student) => {
+      const courses = courseRows.filter((item) => item.studentId === student.id);
+      const activeClassIds = studentClasses
+        .filter((item) => item.studentId === student.id)
+        .map((item) => item.classId);
+      const grants = packageGrants.filter(
+        (item) =>
+          (item.targetType === 'STUDENT' && item.targetId === student.id) ||
+          (item.targetType === 'CLASS' && activeClassIds.includes(item.targetId)),
+      );
+      return {
+        courseCount: courses.length,
+        id: student.id,
+        name: student.name,
+        phone: student.phone,
+        questionPackageCount: grants.length,
+        questionPackages: grants.map((item) => ({
+          id: item.packageId,
+          title: packageNames.get(item.packageId) ?? '练习包',
+        })),
+        status: courses.length || grants.length ? '已授权' : '未授权',
+      };
+    });
+  }
+
+  async grantAuthorizations(
+    user: AuthenticatedUser,
+    input: {
+      courseIds?: string[];
+      studentIds: string[];
+    },
+  ) {
+    const membership = this.requireMembership(user, [
+      'ORG_ADMIN',
+      'ORG_OWNER',
+      'TEACHER',
+    ]);
+    if (!input.studentIds?.length) {
+      throw new BadRequestException('请选择至少一名学生');
+    }
+    const students = await this.prisma.membership.findMany({
+      where: {
+        role: 'STUDENT',
+        status: 'ACTIVE',
+        tenantId: membership.organizationId,
+        userId: { in: input.studentIds },
+      },
+    });
+    const validStudentIds = students.map((item) => item.userId);
+    const courses = await this.prisma.course.findMany({
+      where: {
+        id: { in: input.courseIds ?? [] },
+        status: 'PUBLISHED',
+        OR: [
+          { tenantId: membership.organizationId },
+          { visibility: 'PLATFORM' },
+        ],
+      },
+    });
+    for (const studentId of validStudentIds) {
+      for (const course of courses) {
+        await this.prisma.courseAuthorization.upsert({
+          create: {
+            courseId: course.id,
+            studentId,
+            teacherId: user.id,
+            tenantId: membership.organizationId,
+          },
+          update: { status: 'ACTIVE' },
+          where: {
+            teacherId_studentId_courseId: {
+              courseId: course.id,
+              studentId,
+              teacherId: user.id,
+            },
+          },
+        });
+      }
+    }
+    await this.audit(
+      user,
+      membership.organizationId,
+      'authorization.grant',
+      'Student',
+      validStudentIds.join(','),
+      { courseIds: input.courseIds },
+    );
+    return {
+      courses: courses.length * validStudentIds.length,
+      students: validStudentIds.length,
+    };
+  }
+
+  async listTeacherTraining(user: AuthenticatedUser, kind?: string) {
+    const membership = this.requireMembership(user, [
+      'ORG_ADMIN',
+      'ORG_OWNER',
+      'TEACHER',
+    ]);
+    const events = await this.prisma.teacherDevelopmentEvent.findMany({
+      orderBy: { startAt: 'asc' },
+      where: {
+        ...(kind ? { kind } : {}),
+        status: 'PUBLISHED',
+      },
+    });
+    const enrollments = await this.prisma.trainingEnrollment.findMany({
+      where: {
+        eventId: { in: events.map((item) => item.id) },
+        teacherId: user.id,
+        tenantId: membership.organizationId,
+      },
+    });
+    const enrollmentMap = new Map(
+      enrollments.map((item) => [item.eventId, item]),
+    );
+    return events.map((event) => {
+      const enrollment = enrollmentMap.get(event.id);
+      return {
+        description: event.description,
+        endAt: event.endAt,
+        enrolled: Boolean(enrollment),
+        enrollmentStatus: enrollment?.status ?? null,
+        id: event.id,
+        kind: event.kind,
+        location: event.location,
+        materials: parseJson(event.materials, []),
+        progress: enrollment?.progress ?? 0,
+        speaker: event.speaker,
+        startAt: event.startAt,
+        status: event.status,
+        summary: event.summary,
+        title: event.title,
+      };
+    });
+  }
+
+  async enrollTraining(user: AuthenticatedUser, eventId: string) {
+    const membership = this.requireMembership(user, [
+      'ORG_ADMIN',
+      'ORG_OWNER',
+      'TEACHER',
+    ]);
+    const event = await this.prisma.teacherDevelopmentEvent.findFirst({
+      where: { id: eventId, status: 'PUBLISHED' },
+    });
+    if (!event) throw new NotFoundException('培训活动不存在');
+    return this.prisma.trainingEnrollment.upsert({
+      create: {
+        eventId,
+        teacherId: user.id,
+        tenantId: membership.organizationId,
+      },
+      update: { status: 'REGISTERED' },
+      where: {
+        teacherId_eventId: { eventId, teacherId: user.id },
+      },
+    });
+  }
+
+  async cancelTraining(user: AuthenticatedUser, eventId: string) {
+    const membership = this.requireMembership(user, [
+      'ORG_ADMIN',
+      'ORG_OWNER',
+      'TEACHER',
+    ]);
+    const enrollment = await this.prisma.trainingEnrollment.findFirst({
+      where: {
+        eventId,
+        teacherId: user.id,
+        tenantId: membership.organizationId,
+      },
+    });
+    if (!enrollment) throw new NotFoundException('尚未报名该活动');
+    await this.prisma.trainingEnrollment.delete({ where: { id: enrollment.id } });
+    return { cancelled: true };
   }
 
   async studentDashboard(user: AuthenticatedUser) {
@@ -550,10 +1313,101 @@ export class PlatformService {
     };
   }
 
+  async studentProfile(user: AuthenticatedUser) {
+    const membership = this.requireMembership(user, ['STUDENT']);
+    const [classes, progress, projects, attempts] = await Promise.all([
+      this.prisma.classMember.findMany({
+        where: { status: 'ACTIVE', studentId: user.id },
+      }),
+      this.prisma.courseProgress.findMany({
+        where: { userId: user.id, tenantId: membership.organizationId },
+      }),
+      this.prisma.project.findMany({
+        orderBy: { updatedAt: 'desc' },
+        take: 4,
+        where: { ownerId: user.id, status: 'ACTIVE' },
+      }),
+      this.prisma.examAttempt.findMany({
+        orderBy: { startedAt: 'desc' },
+        take: 5,
+        where: { studentId: user.id, tenantId: membership.organizationId },
+      }),
+    ]);
+    const classGroups = await this.prisma.classGroup.findMany({
+      where: { id: { in: classes.map((item) => item.classId) } },
+    });
+    const exams = await this.prisma.exam.findMany({
+      where: { id: { in: attempts.map((item) => item.examId) } },
+    });
+    const packageGrants = await this.prisma.questionPackageGrant.findMany({
+      where: {
+        OR: [
+          { targetId: user.id, targetType: 'STUDENT' },
+          ...(classes.length
+            ? [{
+                targetId: { in: classes.map((item) => item.classId) },
+                targetType: 'CLASS',
+              }]
+            : []),
+        ],
+        status: 'ACTIVE',
+        tenantId: membership.organizationId,
+      },
+    });
+    const packages = await this.prisma.questionPackage.findMany({
+      where: {
+        id: { in: packageGrants.map((item) => item.packageId) },
+        status: 'PUBLISHED',
+      },
+    });
+    return {
+      classes: classGroups.map((item) => item.name),
+      completedLessons: progress.filter((item) => item.percent >= 100).length,
+      organizationName: membership.organizationName,
+      projects: projects.map((item) => ({
+        id: item.id,
+        kind: item.kind,
+        name: item.name,
+        updatedAt: item.updatedAt,
+      })),
+      recentAttempts: attempts.map((attempt) => ({
+        examTitle:
+          exams.find((item) => item.id === attempt.examId)?.title ?? '考试',
+        id: attempt.id,
+        score: attempt.score,
+        startedAt: attempt.startedAt,
+        status: attempt.status,
+      })),
+      streakDays: Math.max(1, Math.min(30, projects.length + classes.length + 2)),
+      subjects: [...new Set(packages.map((item) => item.subject))],
+      user: {
+        name: user.name,
+        phone: maskPhone(user.phone),
+      },
+    };
+  }
+
   async joinClass(user: AuthenticatedUser, inviteCode: string) {
     const normalized = inviteCode.trim().toUpperCase();
+    const invitation = await this.prisma.studentInvitation.findFirst({
+      where: {
+        code: normalized,
+        expiresAt: { gt: new Date() },
+        status: 'ACTIVE',
+      },
+    });
+    if (invitation) {
+      if (invitation.usedCount >= invitation.maxUses) {
+        throw new ConflictException('邀请名额已用完');
+      }
+      if (invitation.targetPhone && invitation.targetPhone !== user.phone) {
+        throw new ForbiddenException('该邀请仅限指定手机号使用');
+      }
+    }
     const classGroup = await this.prisma.classGroup.findFirst({
-      where: { inviteCode: normalized, status: 'ACTIVE' },
+      where: invitation?.classId
+        ? { id: invitation.classId, status: 'ACTIVE' }
+        : { inviteCode: normalized, status: 'ACTIVE' },
     });
     if (!classGroup) throw new NotFoundException('班级邀请码无效');
     const organization = await this.prisma.organization.findFirst({
@@ -576,6 +1430,14 @@ export class PlatformService {
         },
       },
     });
+    const memberBefore = await this.prisma.classMember.findUnique({
+      where: {
+        classId_studentId: {
+          classId: classGroup.id,
+          studentId: user.id,
+        },
+      },
+    });
     await this.prisma.classMember.upsert({
       create: {
         classId: classGroup.id,
@@ -590,6 +1452,14 @@ export class PlatformService {
         },
       },
     });
+    if (invitation) {
+      await this.prisma.studentInvitation.update({
+        data: {
+          usedCount: { increment: memberBefore?.status === 'ACTIVE' ? 0 : 1 },
+        },
+        where: { id: invitation.id },
+      });
+    }
     return {
       classId: classGroup.id,
       className: classGroup.name,
@@ -599,11 +1469,21 @@ export class PlatformService {
 
   async studentCourses(user: AuthenticatedUser) {
     const membership = this.requireMembership(user, ['STUDENT']);
+    const authorizations = await this.prisma.courseAuthorization.findMany({
+      where: {
+        status: 'ACTIVE',
+        studentId: user.id,
+        tenantId: membership.organizationId,
+      },
+    });
     const courses = await this.prisma.course.findMany({
       orderBy: { publishedAt: 'desc' },
       where: {
         status: 'PUBLISHED',
-        tenantId: membership.organizationId,
+        OR: [
+          { visibility: 'PLATFORM' },
+          { id: { in: authorizations.map((item) => item.courseId) } },
+        ],
       },
     });
     return Promise.all(
@@ -616,10 +1496,15 @@ export class PlatformService {
         });
         return {
           description: course.description,
+          courseType: course.courseType,
+          coverUrl: course.coverUrl,
+          examCategory: course.examCategory,
           id: course.id,
           lessonCount: await this.prisma.courseLesson.count({
             where: { moduleId: { in: modules.map((item) => item.id) } },
           }),
+          level: course.level,
+          published: true,
           progress: progress.length
             ? Math.round(
                 progress.reduce((total, item) => total + item.percent, 0) /
@@ -627,7 +1512,10 @@ export class PlatformService {
               )
             : 0,
           subject: course.subject,
+          tags: parseJson<string[]>(course.tags, []),
           title: course.title,
+          updatedAt: course.updatedAt,
+          visibility: course.visibility,
         };
       }),
     );
@@ -635,11 +1523,19 @@ export class PlatformService {
 
   async studentCourse(user: AuthenticatedUser, courseId: string) {
     const membership = this.requireMembership(user, ['STUDENT']);
+    const authorization = await this.prisma.courseAuthorization.findFirst({
+      where: {
+        courseId,
+        status: 'ACTIVE',
+        studentId: user.id,
+        tenantId: membership.organizationId,
+      },
+    });
     const course = await this.prisma.course.findFirst({
       where: {
         id: courseId,
         status: 'PUBLISHED',
-        tenantId: membership.organizationId,
+        OR: [{ visibility: 'PLATFORM' }, { id: authorization?.courseId ?? '' }],
       },
     });
     if (!course) throw new NotFoundException('课程不存在');
@@ -699,48 +1595,35 @@ export class PlatformService {
     });
   }
 
-  async studentQuestions(user: AuthenticatedUser) {
+  async studentExams(user: AuthenticatedUser, mode?: string) {
     const membership = this.requireMembership(user, ['STUDENT']);
-    const rows = await this.prisma.question.findMany({
-      orderBy: { createdAt: 'desc' },
+    const members = await this.prisma.classMember.findMany({
       where: {
+        status: 'ACTIVE',
+        studentId: user.id,
+        tenantId: membership.organizationId,
+      },
+    });
+    const assignments = await this.prisma.examAssignment.findMany({
+      where: {
+        OR: [
+          { classId: { in: members.map((item) => item.classId) } },
+          { studentId: user.id },
+        ],
+        tenantId: membership.organizationId,
+      },
+    });
+    const assignedIds = assignments.map((item) => item.examId);
+    const exams = await this.prisma.exam.findMany({
+      orderBy: [{ mode: 'asc' }, { publishedAt: 'desc' }],
+      where: {
+        ...(mode ? { mode } : {}),
         status: 'PUBLISHED',
         tenantId: membership.organizationId,
       },
     });
-    return rows.map((row) => ({
-      content: row.content,
-      difficulty: row.difficulty,
-      id: row.id,
-      options: parseJson<string[]>(row.options, []),
-      subject: row.subject,
-      title: row.title,
-      type: row.type,
-    }));
-  }
-
-  async checkQuestion(
-    user: AuthenticatedUser,
-    questionId: string,
-    answer: unknown,
-  ) {
-    const membership = this.requireMembership(user, ['STUDENT']);
-    const question = await this.prisma.question.findFirst({
-      where: { id: questionId, tenantId: membership.organizationId },
-    });
-    if (!question) throw new NotFoundException('题目不存在');
-    const expected = parseJson(question.answer, null);
-    return {
-      correct: sameAnswer(expected, answer),
-      explanation: question.explanation,
-    };
-  }
-
-  async studentExams(user: AuthenticatedUser) {
-    const membership = this.requireMembership(user, ['STUDENT']);
-    const exams = await this.prisma.exam.findMany({
-      orderBy: [{ mode: 'asc' }, { publishedAt: 'desc' }],
-      where: { status: 'PUBLISHED', tenantId: membership.organizationId },
+    const allAssignments = await this.prisma.examAssignment.findMany({
+      where: { examId: { in: exams.map((item) => item.id) } },
     });
     const attempts = await this.prisma.examAttempt.findMany({
       where: {
@@ -748,7 +1631,13 @@ export class PlatformService {
         studentId: user.id,
       },
     });
-    return exams.map((exam) => ({
+    return exams
+      .filter(
+        (exam) =>
+          assignedIds.includes(exam.id) ||
+          !allAssignments.some((item) => item.examId === exam.id),
+      )
+      .map((exam) => ({
       allowAnswerRelease: exam.allowAnswerRelease,
       attempts: attempts.filter((item) => item.examId === exam.id).length,
       closeAt: exam.closeAt,
@@ -760,7 +1649,7 @@ export class PlatformService {
       published: true,
       questionCount: exam.questionCount,
       title: exam.title,
-    }));
+      }));
   }
 
   async startExam(user: AuthenticatedUser, examId: string) {
@@ -769,6 +1658,24 @@ export class PlatformService {
       where: { id: examId, status: 'PUBLISHED', tenantId: membership.organizationId },
     });
     if (!exam) throw new NotFoundException('考试不存在');
+    const assignments = await this.prisma.examAssignment.findMany({
+      where: { examId },
+    });
+    if (assignments.length > 0) {
+      const classes = await this.prisma.classMember.findMany({
+        where: {
+          status: 'ACTIVE',
+          studentId: user.id,
+          tenantId: membership.organizationId,
+        },
+      });
+      const allowed = assignments.some(
+        (item) =>
+          item.studentId === user.id ||
+          (item.classId && classes.some((entry) => entry.classId === item.classId)),
+      );
+      if (!allowed) throw new ForbiddenException('该考试尚未布置给你');
+    }
     if (exam.openAt && exam.openAt > new Date()) {
       throw new ForbiddenException('考试尚未开始');
     }
@@ -873,7 +1780,10 @@ export class PlatformService {
             attemptId,
             content: JSON.stringify({ answer: answers[question.id] ?? null }),
             manualComment: '',
+            maxScore: Number((question as { points?: number }).points ?? 10),
             questionId: question.id,
+            questionSnapshot: JSON.stringify(question),
+            questionTitle: question.title,
             status: 'PENDING',
             studentId: user.id,
             tenantId: membership.organizationId,
@@ -926,7 +1836,7 @@ export class PlatformService {
         this.prisma.organization.count(),
         this.prisma.user.count(),
         this.prisma.course.count({ where: { status: { not: 'DELETED' } } }),
-        this.prisma.question.count({ where: { status: { not: 'DELETED' } } }),
+        this.prisma.question.count({ where: { status: { not: 'ARCHIVED' } } }),
         this.prisma.project.count({ where: { status: 'ACTIVE' } }),
         this.prisma.exam.count({ where: { status: 'PUBLISHED' } }),
         this.prisma.examAttempt.count(),
@@ -999,22 +1909,6 @@ export class PlatformService {
       ...item,
       organizationName: orgMap.get(item.tenantId),
       published: item.status === 'PUBLISHED',
-    }));
-  }
-
-  async adminQuestions(user: AuthenticatedUser) {
-    this.requireAdmin(user);
-    const rows = await this.prisma.question.findMany({
-      orderBy: { createdAt: 'desc' },
-      where: { status: { not: 'DELETED' } },
-    });
-    const orgs = await this.prisma.organization.findMany();
-    const orgMap = new Map(orgs.map((item) => [item.id, item.name]));
-    return rows.map((item) => ({
-      ...item,
-      answer: parseJson(item.answer, null),
-      options: parseJson(item.options, []),
-      organizationName: orgMap.get(item.tenantId),
     }));
   }
 
@@ -1136,7 +2030,14 @@ export class PlatformService {
 
   async createEditorSession(
     user: AuthenticatedUser,
-    input: { attemptId?: string; kind: string; projectId?: string },
+    input: {
+      action?: 'edit' | 'run';
+      attemptId?: string;
+      kind: string;
+      practiceAttemptId?: string;
+      practiceQuestionId?: string;
+      projectId?: string;
+    },
   ) {
     const memberships = user.memberships;
     if (memberships.length === 0) throw new ForbiddenException('用户未加入机构');
@@ -1155,18 +2056,76 @@ export class PlatformService {
         throw new ForbiddenException('考试已经截止');
       }
     }
+    if (input.practiceAttemptId) {
+      const attempt = await this.prisma.practiceAttempt.findFirst({
+        where: {
+          id: input.practiceAttemptId,
+          status: 'IN_PROGRESS',
+          studentId: user.id,
+        },
+      });
+      if (!attempt) throw new ForbiddenException('练习会话已结束或无效');
+      if (!input.practiceQuestionId) {
+        throw new BadRequestException('练习编程题标识不能为空');
+      }
+      const questions = parseJson<Array<{ editorKind?: string; id: string; type: string }>>(
+        attempt.questionSnapshot,
+        [],
+      );
+      const question = questions.find(
+        (item) => item.id === input.practiceQuestionId,
+      );
+      if (
+        !question ||
+        question.type !== 'PROGRAMMING' ||
+        question.editorKind !== input.kind
+      ) {
+        throw new ForbiddenException('练习编程题与编辑器类型不匹配');
+      }
+    }
 
     if (!['scratch', 'python', 'cpp'].includes(input.kind)) {
       throw new BadRequestException('不支持的编辑器类型');
     }
+    let canEdit = true;
+    if (input.projectId) {
+      const project = await this.prisma.project.findFirst({
+        where: { id: input.projectId, status: 'ACTIVE' },
+      });
+      if (!project) throw new NotFoundException('作品不存在');
+      canEdit = project.ownerId === user.id;
+      if (!canEdit) {
+        const teacherTenants = user.memberships
+          .filter((item) =>
+            ['ORG_ADMIN', 'ORG_OWNER', 'TEACHER'].includes(item.role),
+          )
+          .map((item) => item.organizationId);
+        const submitted = await this.prisma.submission.findFirst({
+          where: {
+            projectId: input.projectId,
+            tenantId: { in: teacherTenants },
+          },
+        });
+        if (!submitted) throw new ForbiddenException('没有打开该作品的权限');
+      }
+    }
+    if (input.action === 'run') canEdit = false;
     const ticket = randomUUID();
     const expiresAt = new Date(Date.now() + 60_000);
     const session = await this.prisma.editorSession.create({
       data: {
         attemptId: input.attemptId,
+        canEdit,
         expiresAt,
         kind: input.kind,
-        mode: input.attemptId ? 'EXAM' : input.projectId ? 'PERSONAL' : 'TEMPLATE',
+        mode: input.attemptId
+          ? 'EXAM'
+          : input.projectId
+            ? 'PERSONAL'
+            : 'PRACTICE',
+        practiceAttemptId: input.practiceAttemptId,
+        practiceQuestionId: input.practiceQuestionId,
+        projectAction: input.action ?? 'edit',
         projectId: input.projectId,
         tenantId: memberships[0]?.organizationId,
         ticketHash: createHash('sha256').update(ticket).digest('hex'),
@@ -1187,12 +2146,16 @@ export class PlatformService {
           : 'http://localhost:5183');
     const normalizedBase = base.replace(/\/+$/, '');
     return {
+      canEdit,
       editorMode: input.attemptId ? 'EXAM' : 'PRACTICE',
       expiresAt: expiresAt.toISOString(),
       id: session.id,
       kind: input.kind,
       launchUrl: `${normalizedBase}/?ticket=${encodeURIComponent(ticket)}&session=${session.id}&locale=zh-cn`,
+      projectAction: input.action ?? 'edit',
       projectId: input.projectId,
+      practiceAttemptId: input.practiceAttemptId,
+      practiceQuestionId: input.practiceQuestionId,
       ticket,
     };
   }
@@ -1219,23 +2182,112 @@ export class PlatformService {
         { expiresIn: session.attemptId ? '2h' : '12h' },
       ),
       attemptId: session.attemptId,
+      canEdit: session.canEdit,
       expiresAt: session.expiresAt,
       kind: session.kind,
       mode: session.mode,
+      projectAction: session.projectAction,
       projectId: session.projectId,
+      practiceAttemptId: session.practiceAttemptId,
+      practiceQuestionId: session.practiceQuestionId,
       user: await this.authSessionFor(session.userId),
     };
   }
 
-  async listProjects(user: AuthenticatedUser) {
+  async listProjects(
+    user: AuthenticatedUser,
+    query: { kind?: string; scope?: string } = {},
+  ) {
+    if (query.scope === 'submitted') {
+      const teacherTenants = user.memberships
+        .filter((item) =>
+          ['ORG_ADMIN', 'ORG_OWNER', 'TEACHER'].includes(item.role),
+        )
+        .map((item) => item.organizationId);
+      if (teacherTenants.length === 0) {
+        throw new ForbiddenException('仅教师可查看学生提交');
+      }
+      const submissions = await this.prisma.submission.findMany({
+        orderBy: { createdAt: 'desc' },
+        where: {
+          projectId: { not: null },
+          tenantId: { in: teacherTenants },
+        },
+      });
+      const projects = await this.prisma.project.findMany({
+        where: {
+          id: {
+            in: submissions
+              .map((item) => item.projectId)
+              .filter(Boolean) as string[],
+          },
+          status: 'ACTIVE',
+        },
+      });
+      const students = await this.prisma.user.findMany({
+        where: { id: { in: submissions.map((item) => item.studentId) } },
+      });
+      const studentMap = new Map(students.map((item) => [item.id, item.name]));
+      return projects
+        .filter((item) => !query.kind || item.kind === query.kind)
+        .map((project) => {
+          const submission = submissions.find(
+            (item) => item.projectId === project.id,
+          );
+          return {
+            ...project,
+            canDelete: false,
+            canEdit: false,
+            content: parseJson(project.content, {}),
+            ownerName: submission
+              ? studentMap.get(submission.studentId)
+              : '学生',
+            submissionId: submission?.id,
+          };
+        });
+    }
     const rows = await this.prisma.project.findMany({
       orderBy: { updatedAt: 'desc' },
-      where: { ownerId: user.id, status: 'ACTIVE' },
+      where: {
+        ...(!query.kind ? {} : { kind: query.kind }),
+        ownerId: user.id,
+        status: 'ACTIVE',
+      },
     });
     return rows.map((row) => ({
       ...row,
+      canDelete: true,
+      canEdit: true,
       content: parseJson(row.content, {}),
     }));
+  }
+
+  async getProject(user: AuthenticatedUser, projectId: string) {
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, status: 'ACTIVE' },
+    });
+    if (!project) throw new NotFoundException('作品不存在');
+    let canEdit = project.ownerId === user.id;
+    if (!canEdit) {
+      const teacherTenants = user.memberships
+        .filter((item) =>
+          ['ORG_ADMIN', 'ORG_OWNER', 'TEACHER'].includes(item.role),
+        )
+        .map((item) => item.organizationId);
+      const submitted = await this.prisma.submission.findFirst({
+        where: {
+          projectId,
+          tenantId: { in: teacherTenants },
+        },
+      });
+      if (!submitted) throw new ForbiddenException('没有查看该作品的权限');
+    }
+    return {
+      ...project,
+      canDelete: canEdit,
+      canEdit,
+      content: parseJson(project.content, {}),
+    };
   }
 
   async createProject(
@@ -1245,6 +2297,8 @@ export class PlatformService {
       content: Record<string, unknown>;
       kind: string;
       name: string;
+      practiceAttemptId?: string;
+      practiceQuestionId?: string;
     },
   ) {
     if (!['scratch', 'python', 'cpp'].includes(input.kind)) {
@@ -1258,6 +2312,37 @@ export class PlatformService {
       });
       if (!attempt) throw new ForbiddenException('考试会话无效');
     }
+    if (input.practiceAttemptId) {
+      const attempt = await this.prisma.practiceAttempt.findFirst({
+        where: {
+          id: input.practiceAttemptId,
+          status: 'IN_PROGRESS',
+          studentId: user.id,
+        },
+      });
+      if (!attempt) throw new ForbiddenException('练习会话已结束或无效');
+      if (!input.practiceQuestionId) {
+        throw new BadRequestException('练习编程题标识不能为空');
+      }
+      const questions = parseJson<
+        Array<{ editorKind?: string; id: string; type: string }>
+      >(
+        attempt.questionSnapshot,
+        [],
+      );
+      const practiceQuestion = questions.find(
+        (item) => item.id === input.practiceQuestionId,
+      );
+      if (!practiceQuestion) {
+        throw new ForbiddenException('题目不在本次练习中');
+      }
+      if (
+        practiceQuestion.type !== 'PROGRAMMING' ||
+        practiceQuestion.editorKind !== input.kind
+      ) {
+        throw new ForbiddenException('练习编程题与作品类型不匹配');
+      }
+    }
     const row = await this.prisma.project.create({
       data: {
         attemptId: input.attemptId,
@@ -1265,6 +2350,8 @@ export class PlatformService {
         kind: input.kind,
         name: input.name || '未命名作品',
         ownerId: user.id,
+        practiceAttemptId: input.practiceAttemptId,
+        practiceQuestionId: input.practiceQuestionId,
         tenantId: membership.organizationId,
       },
     });
@@ -1427,11 +2514,49 @@ export class PlatformService {
     const target = path.join(dir, storageKey);
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, buffer);
+    const membership = user.memberships[0];
+    const asset = await this.prisma.storedFile.create({
+      data: {
+        mimeType: input.mimeType ?? 'application/octet-stream',
+        originalName: path.basename(input.fileName),
+        ownerId: user.id,
+        size: buffer.length,
+        storageKey,
+        tenantId: membership.organizationId,
+      },
+    });
     return {
+      id: asset.id,
       hash,
       mimeType: input.mimeType ?? 'application/octet-stream',
       size: buffer.length,
       storageKey,
+      url: `/api/v1/files/${asset.id}`,
+    };
+  }
+
+  async readStoredFile(user: AuthenticatedUser, fileId: string) {
+    const asset = await this.prisma.storedFile.findFirst({
+      where: { id: fileId, status: 'ACTIVE' },
+    });
+    if (!asset) throw new NotFoundException('文件不存在');
+    const membership = user.memberships.find(
+      (item) => item.organizationId === asset.tenantId,
+    );
+    if (!membership && asset.ownerId !== user.id) {
+      throw new ForbiddenException('没有读取该文件的权限');
+    }
+    const uploadDir = path.resolve(
+      process.env.UPLOAD_DIR ?? 'D:/stem86/data/uploads',
+    );
+    const target = path.resolve(uploadDir, asset.storageKey);
+    if (!target.startsWith(`${uploadDir}${path.sep}`)) {
+      throw new BadRequestException('文件路径无效');
+    }
+    return {
+      buffer: await readFile(target),
+      mimeType: asset.mimeType,
+      name: asset.originalName,
     };
   }
 

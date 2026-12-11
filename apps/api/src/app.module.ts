@@ -12,6 +12,10 @@ import { SharedController } from './platform/shared.controller';
 import { StudentController } from './platform/student.controller';
 import { TeacherController } from './platform/teacher.controller';
 import { PrismaService } from './prisma.service';
+import { AdminQuestionBankController } from './question-bank/admin-question-bank.controller';
+import { QuestionBankService } from './question-bank/question-bank.service';
+import { StudentQuestionBankController } from './question-bank/student-question-bank.controller';
+import { TeacherQuestionBankController } from './question-bank/teacher-question-bank.controller';
 
 @Module({
   imports: [
@@ -32,11 +36,15 @@ import { PrismaService } from './prisma.service';
     SharedController,
     StudentController,
     TeacherController,
+    AdminQuestionBankController,
+    StudentQuestionBankController,
+    TeacherQuestionBankController,
   ],
   providers: [
     AuthService,
     PlatformService,
     PrismaService,
+    QuestionBankService,
     {
       provide: APP_GUARD,
       useClass: AuthGuard,

@@ -81,6 +81,35 @@ button, input, select { font: inherit; }
   opacity: 0.55;
 }
 
+.scratch-my-works-fixed {
+  align-items: center;
+  background: rgb(255 255 255 / 12%);
+  border: 0;
+  border-left: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 0;
+  box-shadow: none;
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 700;
+  gap: 6px;
+  height: 48px;
+  padding: 0 16px;
+  position: fixed;
+  right: 0;
+  top: 0;
+  z-index: 720;
+}
+
+.scratch-my-works-fixed:hover {
+  background: rgb(0 0 0 / 15%);
+}
+
+.scratch-shell.is-run-preview .scratch-my-works-fixed {
+  box-shadow: inset 0 0 0 2px #14b8a6;
+}
+
 .scratch-notice {
   background: rgb(15 23 42 / 92%);
   border: 1px solid rgb(255 255 255 / 18%);

@@ -47,7 +47,30 @@
   align-items: center;
   align-self: stretch;
   display: flex;
+  flex: 1;
   gap: 8px;
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+.stem-editor-works-button {
+  align-items: center;
+  align-self: stretch;
+  background: rgb(255 255 255 / 12%);
+  border: 0;
+  border-left: 1px solid rgb(255 255 255 / 14%);
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 700;
+  gap: 6px;
+  margin-left: auto;
+  padding: 0 12px;
+}
+
+.stem-editor-works-button:hover {
+  background: rgb(0 0 0 / 15%);
 }
 
 .stem-editor-quick-save {
@@ -511,11 +534,17 @@
 }
 
 .stem-project-dialog > header {
-  align-items: flex-start;
+  align-items: center;
   border-bottom: 1px solid var(--border-color);
   display: flex;
+  gap: 16px;
   justify-content: space-between;
   padding: 20px 22px 16px;
+}
+
+.stem-project-dialog > header > div {
+  flex: 1;
+  min-width: 0;
 }
 
 .stem-project-dialog h2 {
@@ -555,13 +584,35 @@
   padding: 16px;
 }
 
+.stem-project-search {
+  align-items: center;
+  background: var(--surface-muted);
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  color: var(--text-muted);
+  display: flex;
+  flex: 0 1 220px;
+  gap: 6px;
+  padding: 0 9px;
+}
+
+.stem-project-search input {
+  background: transparent;
+  border: 0;
+  color: var(--text-color);
+  font-size: 11px;
+  height: 32px;
+  min-width: 0;
+  outline: none;
+  width: 100%;
+}
+
 .stem-project-dialog-item {
   align-items: center;
   background: transparent;
   border: 1px solid var(--border-color);
   border-radius: 10px;
   color: var(--text-color);
-  cursor: pointer;
   display: flex;
   justify-content: space-between;
   padding: 13px 14px;
@@ -592,10 +643,104 @@
   font-weight: 600;
 }
 
+.stem-project-dialog-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.stem-project-dialog-actions button {
+  align-items: center;
+  background: var(--surface-muted);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-color);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 11px;
+  font-weight: 700;
+  gap: 4px;
+  padding: 7px 9px;
+}
+
+.stem-project-dialog-actions button:first-child {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: #fff;
+}
+
 .stem-project-dialog-empty {
   color: var(--text-muted);
   padding: 34px 12px;
   text-align: center;
+}
+
+/* Project dialogs intentionally share one light visual across all editors. */
+.stem-project-dialog {
+  background: #fff;
+  border-color: #dbe2ea;
+  color: #172033;
+}
+
+.stem-project-dialog > header {
+  border-color: #dbe2ea;
+}
+
+.stem-project-dialog h2 {
+  color: #172033;
+}
+
+.stem-project-dialog p,
+.stem-project-dialog-item small,
+.stem-project-dialog-empty {
+  color: #64748b;
+}
+
+.stem-project-dialog-close {
+  color: #64748b;
+}
+
+.stem-project-dialog-close:hover {
+  background: #f1f5f9;
+  color: #172033;
+}
+
+.stem-project-search {
+  background: #f8fafc;
+  border-color: #dbe2ea;
+  color: #64748b;
+}
+
+:root[data-theme] .stem-project-search input {
+  background: transparent !important;
+  color: #172033 !important;
+}
+
+.stem-project-search input::placeholder {
+  color: #94a3b8;
+}
+
+.stem-project-dialog-item {
+  background: #fff;
+  border-color: #dbe2ea;
+  color: #172033;
+}
+
+.stem-project-dialog-item:hover,
+.stem-project-dialog-item[aria-current='true'] {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.stem-project-dialog-actions button {
+  background: #f1f5f9;
+  border-color: #dbe2ea;
+  color: #172033;
+}
+
+.stem-project-dialog-actions button:first-child {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: #fff;
 }
 
 .stem-editor-notice {
@@ -669,6 +814,24 @@
 
   .stem-editor-header-actions {
     grid-area: save;
+  }
+
+  .stem-editor-works-button span {
+    display: none;
+  }
+
+  .stem-project-dialog > header {
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  .stem-project-dialog > header > div {
+    flex-basis: calc(100% - 50px);
+  }
+
+  .stem-project-search {
+    flex-basis: 100%;
+    order: 3;
   }
 
   .stem-editor-main {

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
 
 import { CurrentUser } from '../common/auth.decorators';
 import { PlatformService } from './platform.service';
@@ -39,23 +39,17 @@ export class StudentController {
     return this.platform.updateProgress(user, body);
   }
 
-  @Get('question-bank')
-  questions(@CurrentUser() user: AuthenticatedUser) {
-    return this.platform.studentQuestions(user);
-  }
-
-  @Post('question-bank/:id/check')
-  checkQuestion(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-    @Body() body: { answer: unknown },
-  ) {
-    return this.platform.checkQuestion(user, id, body.answer);
-  }
-
   @Get('exams')
-  exams(@CurrentUser() user: AuthenticatedUser) {
-    return this.platform.studentExams(user);
+  exams(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: { mode?: string },
+  ) {
+    return this.platform.studentExams(user, query.mode);
+  }
+
+  @Get('profile')
+  profile(@CurrentUser() user: AuthenticatedUser) {
+    return this.platform.studentProfile(user);
   }
 
   @Post('exams/:id/start')

@@ -57,12 +57,16 @@ export function LoginPage({ portal }: { portal: 'student' | 'teacher' }) {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-slate-100 p-4">
+    <div
+      className={`portal-login-shell ${
+        portal === 'student' ? 'login-student' : 'login-teacher'
+      }`}
+    >
       <div className="absolute right-4 top-4">
         <ThemeToggle />
       </div>
       <form
-        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm"
+        className="portal-login-card"
         onSubmit={submit}
       >
         <div className="mb-8">
@@ -82,6 +86,23 @@ export function LoginPage({ portal }: { portal: 'student' | 'teacher' }) {
             使用手机号和验证码进入
             {portal === 'teacher' ? '教师工作台' : '学习中心'}。
           </p>
+        </div>
+
+        <div className="demo-login-card">
+          <span className="demo-login-icon">
+            {portal === 'teacher' ? '教' : '星'}
+          </span>
+          <span>
+            <strong>
+              {portal === 'teacher' ? '教师演示账号' : '学生演示账号'}
+            </strong>
+            <small>
+              {portal === 'teacher'
+                ? '已预置课件、题库、学生和培训数据'
+                : '已加入班级，可体验课程、考试和作品'}
+            </small>
+          </span>
+          <em>已预填</em>
         </div>
 
         <label className="mb-4 block">
