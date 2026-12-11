@@ -3,6 +3,17 @@
 The image contains both the NestJS API and the static frontends. MySQL stays
 outside the image and is configured through environment variables.
 
+Requirements:
+
+- Linux server with Docker Engine running
+- Git, Bash and curl
+- MySQL 8 reachable from the host at `127.0.0.1:3306`
+- At least 15 GB free disk space for build cache and the image
+- A user allowed to run `docker` commands
+
+The current image is approximately 4.7 GB when loaded. This includes the
+monorepo build dependencies and the Scratch runtime.
+
 The container uses Linux host networking so MySQL at `127.0.0.1:3306` remains
 reachable. Inside the host network namespace:
 
@@ -12,22 +23,60 @@ reachable. Inside the host network namespace:
 Neither service is exposed on a public interface. The host Nginx terminates
 HTTPS and forwards to port `18080`.
 
-## Build
+## Automated deployment from Git
+
+The repository includes a deployment script that performs the complete server
+workflow:
+
+1. Pull the current Git branch when an upstream is configured.
+2. Build a versioned image and update `stem86:latest`.
+3. Apply the database schema with a one-shot initialization container.
+4. Replace the running container.
+5. Wait for the Docker health check.
+6. Roll back to the previous image when the new container fails.
+
+The server must run Linux and the command must be executed by a user with
+Docker permission.
+
+```bash
+sudo install -d -o "$USER" -g "$(id -gn)" /opt/stem86
+git clone <REPOSITORY_URL> /opt/stem86/app
+cd /opt/stem86/app
+
+# The first run creates /opt/stem86/stem86.env and exits.
+bash ./scripts/deploy/docker-deploy.sh
+
+sudo nano /opt/stem86/stem86.env
+sudo chmod 600 /opt/stem86/stem86.env
+
+# Run again after filling DATABASE_URL, JWT_SECRET and SEED_DEMO.
+bash ./scripts/deploy/docker-deploy.sh
+```
+
+Run it from any directory inside the repository:
+
+```bash
+cd /opt/stem86/app
+bash ./scripts/deploy/docker-deploy.sh
+```
+
+Useful options:
+
+```bash
+bash ./scripts/deploy/docker-deploy.sh --no-pull
+bash ./scripts/deploy/docker-deploy.sh --no-init
+bash ./scripts/deploy/docker-deploy.sh --no-cache
+```
+
+`SEED_DEMO=true` should only remain enabled for the first demo initialization.
+After the accounts have been created, change it to `false`.
+
+## Manual build
 
 From the repository root:
 
 ```bash
 docker build -t stem86:latest .
-```
-
-Export and load the image without a registry:
-
-```bash
-docker save -o stem86-latest.tar stem86:latest
-scp stem86-latest.tar root@SERVER:/tmp/
-
-# On the server
-docker load -i /tmp/stem86-latest.tar
 ```
 
 ## Prepare MySQL
@@ -44,8 +93,8 @@ GRANT ALL PRIVILEGES ON stem86.* TO 'stem86'@'127.0.0.1';
 FLUSH PRIVILEGES;
 ```
 
-Create `/opt/stem86/stem86.env` from `stem86.env.example`, replace the database
-password and JWT secret, then protect it:
+The automatic script creates `/opt/stem86/stem86.env` from
+`stem86.env.example`. It can also be created manually:
 
 ```bash
 sudo install -d /opt/stem86
@@ -73,6 +122,9 @@ docker run --rm \
 wanted.
 
 ## Start
+
+The deployment script performs these steps automatically. The equivalent
+manual command is:
 
 ```bash
 docker run -d \
@@ -121,24 +173,17 @@ sudo systemctl reload nginx
 
 ## Update
 
-Load the new image, then replace the container:
+The recommended update is:
 
 ```bash
-docker load -i /tmp/stem86-NEW.tar
-docker stop stem86
-docker rm stem86
-
-docker run -d \
-  --name stem86 \
-  --restart unless-stopped \
-  --network host \
-  --env-file /opt/stem86/stem86.env \
-  --mount source=stem86-uploads,target=/var/lib/stem86/uploads \
-  stem86:latest
+cd /opt/stem86/app
+git pull --ff-only
+bash ./scripts/deploy/docker-deploy.sh --no-pull
 ```
 
 Database schema changes are not applied automatically during normal startup.
-Run the one-shot `init` container explicitly when releasing a schema change.
+The deployment script runs the one-shot `init` container unless `--no-init` is
+specified.
 
 The fixed OTP mode is intentionally insecure and must not be used for real
 user data or a public production administrator.

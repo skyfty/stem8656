@@ -70,7 +70,7 @@
     "db:generate:mysql": "pnpm -F @stem86/api run db:generate:mysql",
     "db:push:mysql": "pnpm -F @stem86/api run db:push:mysql",
     "docker:build": "docker build -t stem86:latest .",
-    "docker:save": "docker save -o stem86-latest.tar stem86:latest",
+    "docker:deploy": "bash scripts/deploy/docker-deploy.sh",
     "publint": "vsh publint",
     "reinstall": "pnpm clean --del-lock && pnpm install",
     "test:unit": "vitest run --dom",
