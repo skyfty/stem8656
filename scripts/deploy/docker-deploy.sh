@@ -142,6 +142,40 @@ judge0_compose() {
     "$@"
 }
 
+verify_judge0_port() {
+  local container_id
+  local port_binding
+
+  container_id="$(judge0_compose ps -q judge0)"
+  if [[ -z "$container_id" ]]; then
+    echo "Judge0 API container was not created." >&2
+    return 1
+  fi
+
+  port_binding="$(docker port "$container_id" 2358/tcp 2>/dev/null || true)"
+  if [[ "$port_binding" == *"127.0.0.1:2358"* ]]; then
+    return 0
+  fi
+
+  echo "Judge0 port mapping is missing; recreating the API container..." >&2
+  judge0_compose up -d --force-recreate --wait judge0
+
+  container_id="$(judge0_compose ps -q judge0)"
+  port_binding="$(docker port "$container_id" 2358/tcp 2>/dev/null || true)"
+  if [[ "$port_binding" == *"127.0.0.1:2358"* ]]; then
+    return 0
+  fi
+
+  echo "Judge0 is running but is not published on 127.0.0.1:2358." >&2
+  echo "Ensure docker-compose.judge0.yml contains:" >&2
+  echo '  ports:' >&2
+  echo '    - "127.0.0.1:2358:2358"' >&2
+  docker inspect \
+    -f 'status={{.State.Status}} network={{.HostConfig.NetworkMode}} ports={{json .NetworkSettings.Ports}}' \
+    "$container_id" >&2 || true
+  return 1
+}
+
 ensure_judge0() {
   if [[ ! -f "$judge0_env_file" ]]; then
     install -d -m 755 "$(dirname "$judge0_env_file")"
@@ -165,9 +199,15 @@ EOF
     return 1
   fi
 
+  if ! grep -Fq '"127.0.0.1:2358:2358"' "$app_dir/docker-compose.judge0.yml"; then
+    echo "The Judge0 Compose file does not publish 127.0.0.1:2358." >&2
+    return 1
+  fi
+
   echo "Starting local Judge0 services..."
   judge0_compose up -d --wait judge0-db judge0-redis
   judge0_compose up -d --wait judge0 judge0-worker
+  verify_judge0_port
 
   local deadline=$((SECONDS + judge0_timeout))
   while ((SECONDS < deadline)); do
