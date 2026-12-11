@@ -1989,6 +1989,7 @@ export class QuestionBankService {
           projectId: project.id,
           revision: project.revision,
         }),
+        manualComment: '',
         maxScore: question.points || 10,
         practiceAttemptId: attemptId,
         practiceQuestionId: questionId,
