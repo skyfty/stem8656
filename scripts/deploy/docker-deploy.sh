@@ -199,6 +199,8 @@ ensure_judge0_network() {
 }
 
 ensure_judge0() {
+  local cgroup_type
+
   if [[ ! -f "$judge0_env_file" ]]; then
     install -d -m 755 "$(dirname "$judge0_env_file")"
     install -m 600 deploy/docker/judge0.env.example "$judge0_env_file"
@@ -208,6 +210,13 @@ Created the Judge0 environment template:
 
 Set JUDGE0_POSTGRES_PASSWORD and JUDGE0_REDIS_PASSWORD, then run this script again.
 EOF
+    return 1
+  fi
+
+  cgroup_type="$(stat -fc %T /sys/fs/cgroup 2>/dev/null || true)"
+  if [[ "$cgroup_type" == "cgroup2fs" ]]; then
+    echo "Judge0 1.13.1 requires a cgroup v1 host, but this host uses cgroup v2." >&2
+    echo "Add systemd.unified_cgroup_hierarchy=0 to GRUB, run update-grub, and reboot." >&2
     return 1
   fi
 

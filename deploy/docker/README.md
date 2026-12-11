@@ -83,6 +83,26 @@ environment must contain:
 JUDGE0_URL=http://127.0.0.1:2358
 ```
 
+Judge0 1.13.1 and its bundled isolate sandbox require a cgroup v1 host. On
+Ubuntu 22.04 or newer, cgroup v2 is the default and must be disabled through the
+kernel command line before Judge0 can execute submissions:
+
+```text
+systemd.unified_cgroup_hierarchy=0
+```
+
+Add that option to `GRUB_CMDLINE_LINUX` in `/etc/default/grub`, run
+`sudo update-grub`, and reboot the server. Verify the host with:
+
+```bash
+stat -fc %T /sys/fs/cgroup
+```
+
+The deployment script refuses to manage Judge0 when this reports `cgroup2fs`.
+Without cgroup v1, Judge0 can accept requests but isolate fails with errors such
+as `Failed to create control group /sys/fs/cgroup/memory/box-*` and
+`/box/script.py: No such file or directory`.
+
 The Judge0 stack has separate PostgreSQL, Redis, API server and worker services.
 All four services use `restart: unless-stopped`. Only the Judge0 API is published,
 and only on `127.0.0.1:2358`.
