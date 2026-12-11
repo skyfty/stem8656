@@ -176,6 +176,28 @@ verify_judge0_port() {
   return 1
 }
 
+ensure_judge0_network() {
+  local network_name="stem8656_judge0"
+  local network_internal
+
+  if ! docker network inspect "$network_name" >/dev/null 2>&1; then
+    return 0
+  fi
+
+  network_internal="$(
+    docker network inspect -f '{{.Internal}}' "$network_name"
+  )"
+  if [[ "$network_internal" != "true" ]]; then
+    return 0
+  fi
+
+  echo "Recreating the legacy internal Judge0 network..."
+  judge0_compose down --remove-orphans
+  if docker network inspect "$network_name" >/dev/null 2>&1; then
+    docker network rm "$network_name" >/dev/null
+  fi
+}
+
 ensure_judge0() {
   if [[ ! -f "$judge0_env_file" ]]; then
     install -d -m 755 "$(dirname "$judge0_env_file")"
@@ -208,6 +230,8 @@ EOF
     echo "The Judge0 network must not be internal; Docker will not publish its host port." >&2
     return 1
   fi
+
+  ensure_judge0_network
 
   echo "Starting local Judge0 services..."
   judge0_compose up -d --wait judge0-db judge0-redis

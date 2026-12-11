@@ -97,6 +97,12 @@ created container's host port binding. It recreates the Judge0 API container
 once when a stale container has no binding, then fails with the container's
 network state if `2358` is still not published.
 
+Because Docker does not always update an existing network when only its
+`internal` setting changes, the script also detects a legacy
+`stem8656_judge0` network with `Internal=true`, recreates the Judge0 containers,
+and removes that old network before starting the corrected stack. Named
+PostgreSQL and Redis data volumes are preserved.
+
 The deployment script creates `/opt/stem86/judge0.env` on the first
 `--with-judge0` run and exits so the passwords can be configured:
 
