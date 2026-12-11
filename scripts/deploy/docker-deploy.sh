@@ -9,6 +9,9 @@ upload_volume="${STEM86_UPLOAD_VOLUME:-stem86-uploads}"
 health_timeout="${STEM86_HEALTH_TIMEOUT:-120}"
 auto_pull="${AUTO_PULL:-true}"
 skip_db_init="${SKIP_DB_INIT:-false}"
+manage_judge0="${STEM86_MANAGE_JUDGE0:-false}"
+judge0_env_file="${JUDGE0_ENV_FILE:-/opt/stem86/judge0.env}"
+judge0_timeout="${STEM86_JUDGE0_TIMEOUT:-120}"
 no_cache=false
 
 usage() {
@@ -19,6 +22,9 @@ Options:
   --no-pull      Do not pull the current Git branch before building.
   --no-init      Do not run the database schema initialization container.
   --no-cache     Build the Docker image without using the build cache.
+  --with-judge0  Start and validate the local Judge0 Compose stack.
+  --without-judge0
+                 Do not manage Judge0, even when STEM86_MANAGE_JUDGE0=true.
   -h, --help     Show this help.
 
 Environment:
@@ -29,6 +35,9 @@ Environment:
   STEM86_HEALTH_TIMEOUT Default: 120 seconds
   AUTO_PULL             Default: true
   SKIP_DB_INIT          Default: false
+  STEM86_MANAGE_JUDGE0  Default: false
+  JUDGE0_ENV_FILE       Default: /opt/stem86/judge0.env
+  STEM86_JUDGE0_TIMEOUT Default: 120 seconds
 EOF
 }
 
@@ -42,6 +51,12 @@ while [[ $# -gt 0 ]]; do
       ;;
     --no-cache)
       no_cache=true
+      ;;
+    --with-judge0)
+      manage_judge0=true
+      ;;
+    --without-judge0)
+      manage_judge0=false
       ;;
     -h | --help)
       usage
@@ -68,6 +83,11 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 
+if [[ "$manage_judge0" == "true" ]] && ! docker compose version >/dev/null 2>&1; then
+  echo "Docker Compose v2 is required when using --with-judge0." >&2
+  exit 1
+fi
+
 cd "$app_dir"
 
 if [[ "$auto_pull" == "true" ]] \
@@ -80,12 +100,27 @@ fi
 if [[ ! -f "$env_file" ]]; then
   install -d -m 755 "$(dirname "$env_file")"
   install -m 600 deploy/docker/stem86.env.example "$env_file"
+  if [[ "$manage_judge0" == "true" && ! -f "$judge0_env_file" ]]; then
+    install -m 600 deploy/docker/judge0.env.example "$judge0_env_file"
+  fi
   cat >&2 <<EOF
-Created the environment template:
+Created the environment file:
   $env_file
+EOF
+  if [[ "$manage_judge0" == "true" ]]; then
+    cat >&2 <<EOF
+   Created the Judge0 environment file:
+      $judge0_env_file
+
+Edit DATABASE_URL, JWT_SECRET, SEED_DEMO and the Judge0 passwords, then run
+this script again with --with-judge0.
+EOF
+  else
+    cat >&2 <<EOF
 
 Edit DATABASE_URL, JWT_SECRET and SEED_DEMO, then run this script again.
 EOF
+  fi
   exit 1
 fi
 
@@ -97,6 +132,83 @@ fi
 if ! grep -Eq '^JWT_SECRET=.{24,}$' "$env_file"; then
   echo "JWT_SECRET in $env_file is missing or too short." >&2
   exit 1
+fi
+
+judge0_compose() {
+  docker compose \
+    --project-directory "$app_dir" \
+    --file "$app_dir/docker-compose.judge0.yml" \
+    --env-file "$judge0_env_file" \
+    "$@"
+}
+
+ensure_judge0() {
+  if [[ ! -f "$judge0_env_file" ]]; then
+    install -d -m 755 "$(dirname "$judge0_env_file")"
+    install -m 600 deploy/docker/judge0.env.example "$judge0_env_file"
+    cat >&2 <<EOF
+Created the Judge0 environment template:
+  $judge0_env_file
+
+Set JUDGE0_POSTGRES_PASSWORD and JUDGE0_REDIS_PASSWORD, then run this script again.
+EOF
+    return 1
+  fi
+
+  if grep -Eq 'CHANGE_ME' "$judge0_env_file"; then
+    echo "Replace all CHANGE_ME placeholders in $judge0_env_file." >&2
+    return 1
+  fi
+
+  if ! grep -Eq '^JUDGE0_URL=http://(127\.0\.0\.1|localhost):2358/?$' "$env_file"; then
+    echo "When using --with-judge0, set JUDGE0_URL=http://127.0.0.1:2358 in $env_file." >&2
+    return 1
+  fi
+
+  echo "Starting local Judge0 services..."
+  judge0_compose up -d --wait judge0-db judge0-redis
+  judge0_compose up -d --wait judge0 judge0-worker
+
+  local deadline=$((SECONDS + judge0_timeout))
+  while ((SECONDS < deadline)); do
+    if curl -fsS --max-time 3 http://127.0.0.1:2358/about >/dev/null 2>&1; then
+      break
+    fi
+    sleep 2
+  done
+
+  if ! curl -fsS --max-time 3 http://127.0.0.1:2358/about >/dev/null 2>&1; then
+    echo "Judge0 did not become ready within ${judge0_timeout} seconds." >&2
+    judge0_compose ps >&2 || true
+    judge0_compose logs --tail=120 judge0 judge0-worker >&2 || true
+    return 1
+  fi
+
+  local smoke_response
+  if ! smoke_response="$(
+    curl -fsS --max-time 60 \
+      -X POST 'http://127.0.0.1:2358/submissions?base64_encoded=false&wait=true' \
+      -H 'Content-Type: application/json' \
+      --data '{"language_id":71,"source_code":"print(1)","stdin":""}'
+  )"; then
+    echo "Judge0 rejected its test submission request." >&2
+    judge0_compose ps >&2 || true
+    judge0_compose logs --tail=120 judge0 judge0-worker >&2 || true
+    return 1
+  fi
+  if ! grep -Eq '"description"[[:space:]]*:[[:space:]]*"Accepted"' <<<"$smoke_response"; then
+    echo "Judge0 API is running, but its execution worker did not accept a test submission:" >&2
+    printf '%s\n' "$smoke_response" >&2
+    judge0_compose ps >&2 || true
+    judge0_compose logs --tail=120 judge0 judge0-worker >&2 || true
+    return 1
+  fi
+
+  echo "Judge0 is ready at http://127.0.0.1:2358 and its worker accepted a test submission."
+}
+
+if [[ "$manage_judge0" == "true" ]]; then
+  ensure_judge0
 fi
 
 if docker volume inspect "$upload_volume" >/dev/null 2>&1; then

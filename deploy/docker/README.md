@@ -39,14 +39,19 @@ sudo install -d -o "$USER" -g "$(id -gn)" /opt/stem86
 git clone <REPOSITORY_URL> /opt/stem86/app
 cd /opt/stem86/app
 
-# The first run creates /opt/stem86/stem86.env and exits.
-bash ./scripts/deploy/docker-deploy.sh
+# The first run creates /opt/stem86/stem86.env and /opt/stem86/judge0.env
+# when local Judge0 is requested.
+bash ./scripts/deploy/docker-deploy.sh --with-judge0
 
 sudo nano /opt/stem86/stem86.env
 sudo chmod 600 /opt/stem86/stem86.env
 
-# Run again after filling DATABASE_URL, JWT_SECRET and SEED_DEMO.
-bash ./scripts/deploy/docker-deploy.sh
+sudo nano /opt/stem86/judge0.env
+sudo chmod 600 /opt/stem86/judge0.env
+
+# Run again after filling DATABASE_URL, JWT_SECRET, SEED_DEMO and the Judge0
+# database and Redis passwords.
+bash ./scripts/deploy/docker-deploy.sh --with-judge0
 ```
 
 Run it from any directory inside the repository:
@@ -62,9 +67,52 @@ Useful options:
 bash ./scripts/deploy/docker-deploy.sh --no-pull
 bash ./scripts/deploy/docker-deploy.sh --no-init
 bash ./scripts/deploy/docker-deploy.sh --no-cache
+bash ./scripts/deploy/docker-deploy.sh --with-judge0
 ```
 
 `SEED_DEMO=true` should only remain enabled for the first demo initialization. After the accounts have been created, change it to `false`.
+
+## Local Judge0
+
+`--with-judge0` starts the local Judge0 Compose stack, waits for its health
+checks, and submits a short test program to verify the execution worker. The
+deployment continues only after that check succeeds. The local application
+environment must contain:
+
+```env
+JUDGE0_URL=http://127.0.0.1:2358
+```
+
+The Judge0 stack has separate PostgreSQL, Redis, API server and worker services.
+All four services use `restart: unless-stopped`. Only the Judge0 API is published,
+and only on `127.0.0.1:2358`.
+
+The deployment script creates `/opt/stem86/judge0.env` on the first
+`--with-judge0` run and exits so the passwords can be configured:
+
+```bash
+sudo cp deploy/docker/judge0.env.example /opt/stem86/judge0.env
+sudo nano /opt/stem86/judge0.env
+sudo chmod 600 /opt/stem86/judge0.env
+bash ./scripts/deploy/docker-deploy.sh --with-judge0
+```
+
+The `JUDGE0_POSTGRES_PASSWORD` must match the password used when the existing
+`judge0-db` volume was initialized. Previous project templates used `judge0`;
+keep that value for the first migration rather than deleting the volume.
+
+Verify both the Judge0 API and execution worker:
+
+```bash
+curl -fsS http://127.0.0.1:2358/about
+docker compose --env-file /opt/stem86/judge0.env \
+  -f docker-compose.judge0.yml ps
+docker compose --env-file /opt/stem86/judge0.env \
+  -f docker-compose.judge0.yml logs --tail=100 judge0 judge0-worker
+```
+
+For an externally managed Judge0 instance, omit `--with-judge0` and set
+`JUDGE0_URL` and `JUDGE0_TOKEN` to that instance.
 
 ## Manual build
 
@@ -168,8 +216,11 @@ The recommended update is:
 ```bash
 cd /opt/stem86/app
 git pull --ff-only
-bash ./scripts/deploy/docker-deploy.sh --no-pull
+bash ./scripts/deploy/docker-deploy.sh --no-pull --with-judge0
 ```
+
+For an external Judge0 instance, use
+`bash ./scripts/deploy/docker-deploy.sh --no-pull --without-judge0` instead.
 
 Database schema changes are not applied automatically during normal startup. The deployment script runs the one-shot `init` container unless `--no-init` is specified.
 

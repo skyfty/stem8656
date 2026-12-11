@@ -71,6 +71,7 @@
     "db:push:mysql": "pnpm -F @stem86/api run db:push:mysql",
     "docker:build": "docker build -t stem86:latest .",
     "docker:deploy": "bash scripts/deploy/docker-deploy.sh",
+    "docker:deploy:judge0": "bash scripts/deploy/docker-deploy.sh --with-judge0",
     "publint": "vsh publint",
     "reinstall": "pnpm clean --del-lock && pnpm install",
     "test:unit": "vitest run --dom",
