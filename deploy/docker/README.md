@@ -15,9 +15,11 @@ The optimized runtime image is approximately 1.1 GB when loaded. Build-only depe
 The container uses Linux host networking so MySQL at `127.0.0.1:3306` remains reachable. Inside the host network namespace:
 
 - Static site and API proxy: `127.0.0.1:18080`
-- NestJS API: `127.0.0.1:3000`
+- NestJS API: `127.0.0.1:18081`
 
 Neither service is exposed on a public interface. The host Nginx terminates HTTPS and forwards to port `18080`.
+
+Port `18081` avoids conflicts with other applications that already use `3000`.
 
 ## Automated deployment from Git
 
