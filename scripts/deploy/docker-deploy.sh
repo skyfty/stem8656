@@ -204,6 +204,11 @@ EOF
     return 1
   fi
 
+  if grep -Eq '^[[:space:]]+internal:[[:space:]]+true[[:space:]]*$' "$app_dir/docker-compose.judge0.yml"; then
+    echo "The Judge0 network must not be internal; Docker will not publish its host port." >&2
+    return 1
+  fi
+
   echo "Starting local Judge0 services..."
   judge0_compose up -d --wait judge0-db judge0-redis
   judge0_compose up -d --wait judge0 judge0-worker

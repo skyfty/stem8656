@@ -87,6 +87,11 @@ The Judge0 stack has separate PostgreSQL, Redis, API server and worker services.
 All four services use `restart: unless-stopped`. Only the Judge0 API is published,
 and only on `127.0.0.1:2358`.
 
+The Judge0 Compose network must remain a non-internal bridge network. Docker
+suppresses published ports on networks marked `internal: true`, which makes
+Judge0 reachable inside the container but not from the host. Restricting the
+port to `127.0.0.1` keeps it unavailable from the public network.
+
 The deployment script verifies both the Compose port declaration and the
 created container's host port binding. It recreates the Judge0 API container
 once when a stale container has no binding, then fails with the container's
