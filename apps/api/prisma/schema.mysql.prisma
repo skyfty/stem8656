@@ -1,0 +1,267 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  phone        String   @unique
+  name         String
+  platformRole String   @default("USER")
+  status       String   @default("ACTIVE")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Organization {
+  id             String   @id @default(cuid())
+  name           String
+  slug           String   @unique
+  status         String   @default("ACTIVE")
+  allowedEditors String   @default("scratch,python,cpp")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Membership {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  role      String
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now())
+
+  @@unique([tenantId, userId, role])
+  @@index([userId])
+}
+
+model ClassGroup {
+  id         String   @id @default(cuid())
+  tenantId   String
+  teacherId  String
+  name       String
+  inviteCode String   @unique
+  status     String   @default("ACTIVE")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([tenantId])
+}
+
+model ClassMember {
+  id        String   @id @default(cuid())
+  tenantId  String
+  classId   String
+  studentId String
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now())
+
+  @@unique([classId, studentId])
+  @@index([tenantId, studentId])
+}
+
+model Course {
+  id          String    @id @default(cuid())
+  tenantId    String
+  authorId    String
+  title       String
+  subject     String
+  description String    @default("")
+  visibility  String    @default("PRIVATE")
+  status      String    @default("DRAFT")
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([tenantId, status])
+  @@index([authorId])
+}
+
+model CourseModule {
+  id        String @id @default(cuid())
+  tenantId  String
+  courseId  String
+  title     String
+  sortOrder Int    @default(0)
+}
+
+model CourseLesson {
+  id           String  @id @default(cuid())
+  tenantId     String
+  moduleId     String
+  title        String
+  content      String  @default("")
+  resourceType String  @default("RICH_TEXT")
+  resourceUrl  String?
+  sortOrder    Int     @default(0)
+
+  @@index([moduleId, sortOrder])
+}
+
+model CourseFavorite {
+  id        String   @id @default(cuid())
+  tenantId  String
+  courseId  String
+  userId    String
+  createdAt DateTime @default(now())
+
+  @@unique([courseId, userId])
+}
+
+model CourseProgress {
+  id        String   @id @default(cuid())
+  tenantId  String
+  courseId  String
+  userId    String
+  lessonId  String
+  percent   Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, courseId, lessonId])
+}
+
+model Question {
+  id          String   @id @default(cuid())
+  tenantId    String
+  authorId    String
+  type        String
+  subject     String
+  title       String
+  content     String
+  options     String   @default("[]")
+  answer      String   @default("null")
+  explanation String   @default("")
+  difficulty  String   @default("EASY")
+  status      String   @default("PUBLISHED")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([tenantId, subject])
+}
+
+model Exam {
+  id                 String    @id @default(cuid())
+  tenantId           String
+  authorId           String
+  title              String
+  kind               String    @default("CUSTOM")
+  mode               String    @default("TIMED")
+  instructions       String    @default("")
+  durationMinutes    Int       @default(45)
+  attempts           Int       @default(1)
+  allowAnswerRelease Boolean   @default(false)
+  questionSnapshot   String    @default("[]")
+  questionCount      Int       @default(0)
+  status             String    @default("DRAFT")
+  openAt             DateTime?
+  closeAt            DateTime?
+  publishedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([tenantId, status, mode])
+}
+
+model ExamAssignment {
+  id        String   @id @default(cuid())
+  tenantId  String
+  examId    String
+  classId   String?
+  studentId String?
+  createdAt DateTime @default(now())
+
+  @@index([examId])
+}
+
+model ExamAttempt {
+  id          String    @id @default(cuid())
+  tenantId    String
+  examId      String
+  studentId   String
+  status      String    @default("IN_PROGRESS")
+  answers     String    @default("{}")
+  startedAt   DateTime  @default(now())
+  expiresAt   DateTime?
+  submittedAt DateTime?
+  score       Int?
+
+  @@index([studentId, status])
+  @@index([examId])
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  tenantId  String
+  ownerId   String
+  kind      String
+  name      String
+  content   String
+  revision  Int      @default(1)
+  status    String   @default("ACTIVE")
+  attemptId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerId, status])
+}
+
+model EditorSession {
+  id         String    @id @default(cuid())
+  ticketHash String    @unique
+  userId     String
+  tenantId   String?
+  projectId  String?
+  attemptId  String?
+  kind       String
+  mode       String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([tenantId])
+}
+
+model Submission {
+  id            String   @id @default(cuid())
+  tenantId      String
+  attemptId     String
+  studentId     String
+  questionId    String
+  projectId     String?
+  content       String   @default("{}")
+  status        String   @default("PENDING")
+  autoScore     Int?
+  manualScore   Int?
+  manualComment String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([attemptId])
+  @@index([tenantId, status])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  tenantId   String?
+  action     String
+  targetType String
+  targetId   String
+  detail     String   @default("{}")
+  ip         String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model SystemSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}

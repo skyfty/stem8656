@@ -1,0 +1,39 @@
+services:
+  judge0-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: judge0
+      POSTGRES_USER: judge0
+      POSTGRES_PASSWORD: judge0
+    volumes:
+      - judge0-db:/var/lib/postgresql/data
+    networks: [judge0]
+
+  judge0-redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - judge0-redis:/data
+    networks: [judge0]
+
+  judge0:
+    image: judge0/judge0:1.13.1
+    privileged: true
+    ports:
+      - "127.0.0.1:2358:2358"
+    environment:
+      JUDGE0_DATABASE_URL: postgres://judge0:judge0@judge0-db:5432/judge0
+      JUDGE0_REDIS_HOST: judge0-redis
+      JUDGE0_REDIS_PORT: 6379
+    depends_on:
+      - judge0-db
+      - judge0-redis
+    networks: [judge0]
+
+networks:
+  judge0:
+    internal: true
+
+volumes:
+  judge0-db:
+  judge0-redis:

@@ -1,0 +1,129 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color: #172033;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: #f4f6f9; }
+button, input, select, textarea { font: inherit; }
+.cpp-editor-canvas,
+.cpp-editor-canvas > section,
+.cpp-editor-canvas .monaco-editor {
+  height: 100%;
+  min-height: 0;
+}
+.cpp-editor-loading {
+  align-items: center;
+  background: var(--surface-bg);
+  color: var(--text-muted);
+  display: flex;
+  font-size: 13px;
+  height: 100%;
+  justify-content: center;
+}
+.cpp-output-panel {
+  flex: 1 1 260px;
+}
+.cpp-output-panel .stem-editor-panel-body {
+  background: #0f172a;
+  display: flex;
+}
+.cpp-input-panel {
+  flex: 0 0 190px;
+}
+.cpp-input-panel .stem-editor-panel-body {
+  background: #0f172a;
+  display: flex;
+}
+.cpp-stdin {
+  background: #0f172a !important;
+  border: 0 !important;
+  color: #e2e8f0 !important;
+  flex: 1;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  outline: none;
+  padding: 12px 14px;
+  resize: none;
+  width: 100%;
+}
+.cpp-stdin::placeholder {
+  color: #64748b;
+}
+:root[data-theme="dark"] .cpp-stdin {
+  background: #0f172a !important;
+  border-color: transparent !important;
+  color: #e2e8f0 !important;
+}
+.cpp-run-options {
+  position: relative;
+}
+.cpp-run-options summary {
+  align-items: center;
+  background: var(--surface-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-color);
+  cursor: pointer;
+  display: flex;
+  font-size: 13px;
+  font-weight: 600;
+  height: 36px;
+  list-style: none;
+  padding: 0 12px;
+}
+.cpp-run-options summary::-webkit-details-marker {
+  display: none;
+}
+.cpp-run-options summary:hover {
+  background: var(--surface-muted);
+}
+.cpp-run-options-body {
+  background: var(--surface-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  box-shadow: 0 14px 34px rgb(15 23 42 / 18%);
+  display: grid;
+  gap: 10px;
+  min-width: 360px;
+  padding: 14px;
+  position: absolute;
+  right: 0;
+  top: 42px;
+  z-index: 20;
+}
+.cpp-run-options-body label {
+  display: grid;
+  gap: 5px;
+}
+.cpp-run-options-body label span {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.cpp-run-options-body input {
+  background: var(--surface-muted) !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: 7px;
+  color: var(--text-color) !important;
+  height: 34px;
+  padding: 0 9px;
+}
+@media (max-width: 720px) {
+  .cpp-run-options {
+    flex: 1;
+  }
+  .cpp-run-options summary {
+    justify-content: center;
+  }
+  .cpp-run-options-body {
+    left: 0;
+    min-width: min(92vw, 360px);
+    right: auto;
+  }
+}
