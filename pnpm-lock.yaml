@@ -637,12 +637,18 @@ importers:
       ioredis:
         specifier: ^5.4.1
         version: 5.4.2
+      prisma:
+        specifier: ^6.1.0
+        version: 6.19.3(magicast@0.3.5)(typescript@5.7.2)
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
       rxjs:
         specifier: ^7.8.1
         version: 7.8.2
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.15
     devDependencies:
       '@nestjs/cli':
         specifier: ^10.4.8
@@ -650,12 +656,6 @@ importers:
       '@types/node':
         specifier: ^22.10.2
         version: 22.10.2
-      prisma:
-        specifier: ^6.1.0
-        version: 6.19.3(magicast@0.3.5)(typescript@5.7.2)
-      tsx:
-        specifier: ^4.19.2
-        version: 4.23.15
       typescript:
         specifier: ^5.6.3
         version: 5.7.2
@@ -3952,6 +3952,7 @@ packages:
   '@faker-js/faker@9.3.0':
     resolution: {integrity: sha512-r0tJ3ZOkMd9xsu3VRfqlFR6cz0V/jFYRswAIpC+m/DIfAUXq7g8N7wTAlhSANySXYGKzGryfDXwtwsY8TxEIDw==}
     engines: {node: '>=18.0.0', npm: '>=9.0.0'}
+    deprecated: Please update to a newer version
 
   '@fastify/ajv-compiler@3.6.0':
     resolution: {integrity: sha512-LwdXQJjmMD+GwLOkP7TVC68qa+pSSogeWWmznRJ/coyTcfe9qA05AHFSe1eZFwK6q+xVRpChnvFUkf1iYaSZsQ==}
@@ -4108,20 +4109,20 @@ packages:
     resolution: {integrity: sha512-6GT1BJ852gZ0gItNZN2krX5QAmea+cmdjMvsWohArAZ3GmHdnNANEcF9JjPXAMRtQ6Ux5E269ymamg/+WU6tQA==}
     engines: {node: '>= 16'}
 
-  '@intlify/message-compiler@12.0.0-alpha.19':
-    resolution: {integrity: sha512-M3E9ZSmu8tsaWIUOZ4I7YgGC3tyRr0fo44samR5hVQsmNBGz0gfDttbPUwUfa0tioR8YPX1GL+1BTV2OB955tA==}
+  '@intlify/message-compiler@12.0.0-alpha.20':
+    resolution: {integrity: sha512-EP/ttXjyeb3Xr5/rHdTRU8rmlYw5YHnmhVFXTj0stXVTEuhFqhZamwm4DKWsv5NpdL1WuSzqQplKeW3oydoz7Q==}
     engines: {node: '>= 22'}
 
   '@intlify/shared@10.0.5':
     resolution: {integrity: sha512-bmsP4L2HqBF6i6uaMqJMcFBONVjKt+siGluRq4Ca4C0q7W2eMaVZr8iCgF9dKbcVXutftkC7D6z2SaSMmLiDyA==}
     engines: {node: '>= 16'}
 
-  '@intlify/shared@11.4.28':
-    resolution: {integrity: sha512-Sl1S6zEZlt6xEPfth+JFtNh9IuLwLywtS1wNq8awbj01TNUs4IlGw8ZaBWTjPOP37L4UbLNZ/yksYR00Rt3wzw==}
+  '@intlify/shared@11.4.29':
+    resolution: {integrity: sha512-pEwiLJe6Toh/XL3i+wShojmqFq24y8nSLcMe5pI49vr+oJXu16lnHqyOzBuJQeRwl6iTJ5j0fkluSCV5n/Vtiw==}
     engines: {node: '>= 22'}
 
-  '@intlify/shared@12.0.0-alpha.19':
-    resolution: {integrity: sha512-lYb/Nqi98bimA825bdreamfw309tG+gDlNS9hYccDNx+uwsEFtO83hvXb5csuR4DsiaLZxZhte1d/Iia2Daojg==}
+  '@intlify/shared@12.0.0-alpha.20':
+    resolution: {integrity: sha512-JVFPQJHZEN6WOFLR3TGUgPJg7gTksmqGXdhSEe2JsbCRPsHrDUZjgFYxQxl9NWlEUm9Ejh6NXxFc6FRvaW6B0w==}
     engines: {node: '>= 22'}
 
   '@intlify/unplugin-vue-i18n@6.0.2':
@@ -9260,6 +9261,7 @@ packages:
 
   lodash.get@4.4.2:
     resolution: {integrity: sha512-z+Uw/vLuy6gQe8cfaFWD7p0wVv8fJl3mbzXh33RS+0oW2wvUqiRXiQ69gLWSLpgB5/6sU+r6BlQR0MBILadqTQ==}
+    deprecated: This package is deprecated. Use the optional chaining (?.) operator instead.
 
   lodash.includes@4.3.0:
     resolution: {integrity: sha512-W3Bx6mdkRTGtlJISOvVD/lbqjTlPPUDTMnlXZFnVwi9NKJ6tiAk6LVdlhZMm17VZisqhKcgzpO5Wz91PCt5b0w==}
@@ -9272,6 +9274,7 @@ packages:
 
   lodash.isequal@4.5.0:
     resolution: {integrity: sha512-pDo3lu8Jhfjqls6GkMgpahsF9kCyayhgykjyLMNFTKWrpVdAQtYyB4muAMWozBB4ig/dtWAmsMxLEI8wuz+DYQ==}
+    deprecated: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
 
   lodash.isinteger@4.0.4:
     resolution: {integrity: sha512-DBwtEWN2caHQ9/imiNeEA5ys1JoRtRfY3d7V9wkqtbycnAmTvRRmbHKDV4a0EYc678/dia0jrte4tjYwVBaZUA==}
@@ -11284,6 +11287,7 @@ packages:
   rollup-plugin-visualizer@5.13.1:
     resolution: {integrity: sha512-vMg8i6BprL8aFm9DKvL2c8AwS8324EgymYQo9o6E26wgVvwMhsJxS37aNL6ZsU7X9iAcMYwdME7gItLfG5fwJg==}
     engines: {node: '>=18'}
+    deprecated: Contains unintended breaking changes
     hasBin: true
     peerDependencies:
       rolldown: 1.x
@@ -12911,6 +12915,7 @@ packages:
   whatwg-encoding@3.1.1:
     resolution: {integrity: sha512-6qN4hJdMwfYBtE3YBTTHhoeuUrDBPZmbQaxWAqSALV/MeEnR5z1xd8UKud2RAkFoPkmB+hli1TZSnyi84xz1vQ==}
     engines: {node: '>=18'}
+    deprecated: Use @exodus/bytes instead for a more spec-conformant and faster implementation
 
   whatwg-mimetype@3.0.0:
     resolution: {integrity: sha512-nt+N2dzIutVRxARx1nghPKGv1xHikU7HKdfafKkLNLindmPU/ch3U31NOCGGA/dmPcmb1VlofO0vnKAcsm0o/Q==}
@@ -15401,8 +15406,8 @@ snapshots:
 
   '@intlify/bundle-utils@10.0.0(vue-i18n@10.0.5(vue@3.5.13(typescript@5.7.2)))':
     dependencies:
-      '@intlify/message-compiler': 12.0.0-alpha.19
-      '@intlify/shared': 12.0.0-alpha.19
+      '@intlify/message-compiler': 12.0.0-alpha.20
+      '@intlify/shared': 12.0.0-alpha.20
       acorn: 8.14.0
       escodegen: 2.1.0
       estree-walker: 2.0.2
@@ -15423,23 +15428,23 @@ snapshots:
       '@intlify/shared': 10.0.5
       source-map-js: 1.3.0
 
-  '@intlify/message-compiler@12.0.0-alpha.19':
+  '@intlify/message-compiler@12.0.0-alpha.20':
     dependencies:
-      '@intlify/shared': 12.0.0-alpha.19
+      '@intlify/shared': 12.0.0-alpha.20
       source-map-js: 1.3.0
 
   '@intlify/shared@10.0.5': {}
 
-  '@intlify/shared@11.4.28': {}
+  '@intlify/shared@11.4.29': {}
 
-  '@intlify/shared@12.0.0-alpha.19': {}
+  '@intlify/shared@12.0.0-alpha.20': {}
 
   '@intlify/unplugin-vue-i18n@6.0.2(@vue/compiler-dom@3.5.13)(eslint@9.17.0(jiti@2.4.2))(rollup@4.29.1)(typescript@5.7.2)(vue-i18n@10.0.5(vue@3.5.13(typescript@5.7.2)))(vue@3.5.13(typescript@5.7.2))':
     dependencies:
       '@eslint-community/eslint-utils': 4.4.1(eslint@9.17.0(jiti@2.4.2))
       '@intlify/bundle-utils': 10.0.0(vue-i18n@10.0.5(vue@3.5.13(typescript@5.7.2)))
-      '@intlify/shared': 11.4.28
-      '@intlify/vue-i18n-extensions': 7.0.0(@intlify/shared@11.4.28)(@vue/compiler-dom@3.5.13)(vue-i18n@10.0.5(vue@3.5.13(typescript@5.7.2)))(vue@3.5.13(typescript@5.7.2))
+      '@intlify/shared': 11.4.29
+      '@intlify/vue-i18n-extensions': 7.0.0(@intlify/shared@11.4.29)(@vue/compiler-dom@3.5.13)(vue-i18n@10.0.5(vue@3.5.13(typescript@5.7.2)))(vue@3.5.13(typescript@5.7.2))
       '@rollup/pluginutils': 5.1.4(rollup@4.29.1)
       '@typescript-eslint/scope-manager': 8.18.1
       '@typescript-eslint/typescript-estree': 8.18.1(typescript@5.7.2)
@@ -15461,11 +15466,11 @@ snapshots:
       - supports-color
       - typescript
 
-  '@intlify/vue-i18n-extensions@7.0.0(@intlify/shared@11.4.28)(@vue/compiler-dom@3.5.13)(vue-i18n@10.0.5(vue@3.5.13(typescript@5.7.2)))(vue@3.5.13(typescript@5.7.2))':
+  '@intlify/vue-i18n-extensions@7.0.0(@intlify/shared@11.4.29)(@vue/compiler-dom@3.5.13)(vue-i18n@10.0.5(vue@3.5.13(typescript@5.7.2)))(vue@3.5.13(typescript@5.7.2))':
     dependencies:
       '@babel/parser': 7.29.18
     optionalDependencies:
-      '@intlify/shared': 11.4.28
+      '@intlify/shared': 11.4.29
       '@vue/compiler-dom': 3.5.13
       vue: 3.5.13(typescript@5.7.2)
       vue-i18n: 10.0.5(vue@3.5.13(typescript@5.7.2))

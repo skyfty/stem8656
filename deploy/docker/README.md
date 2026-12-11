@@ -1,32 +1,27 @@
 # Single-image Docker deployment
 
-The image contains both the NestJS API and the static frontends. MySQL stays
-outside the image and is configured through environment variables.
+The image contains both the NestJS API and the static frontends. MySQL stays outside the image and is configured through environment variables.
 
 Requirements:
 
 - Linux server with Docker Engine running
 - Git, Bash and curl
 - MySQL 8 reachable from the host at `127.0.0.1:3306`
-- At least 15 GB free disk space for build cache and the image
+- At least 5 GB free disk space for build cache and the image
 - A user allowed to run `docker` commands
 
-The current image is approximately 4.7 GB when loaded. This includes the
-monorepo build dependencies and the Scratch runtime.
+The optimized runtime image is approximately 1.1 GB when loaded. Build-only dependencies no longer enter the final image; only the compiled frontends, API production dependencies and database initialization tools remain.
 
-The container uses Linux host networking so MySQL at `127.0.0.1:3306` remains
-reachable. Inside the host network namespace:
+The container uses Linux host networking so MySQL at `127.0.0.1:3306` remains reachable. Inside the host network namespace:
 
 - Static site and API proxy: `127.0.0.1:18080`
 - NestJS API: `127.0.0.1:3000`
 
-Neither service is exposed on a public interface. The host Nginx terminates
-HTTPS and forwards to port `18080`.
+Neither service is exposed on a public interface. The host Nginx terminates HTTPS and forwards to port `18080`.
 
 ## Automated deployment from Git
 
-The repository includes a deployment script that performs the complete server
-workflow:
+The repository includes a deployment script that performs the complete server workflow:
 
 1. Pull the current Git branch when an upstream is configured.
 2. Build a versioned image and update `stem86:latest`.
@@ -35,8 +30,7 @@ workflow:
 5. Wait for the Docker health check.
 6. Roll back to the previous image when the new container fails.
 
-The server must run Linux and the command must be executed by a user with
-Docker permission.
+The server must run Linux and the command must be executed by a user with Docker permission.
 
 ```bash
 sudo install -d -o "$USER" -g "$(id -gn)" /opt/stem86
@@ -68,8 +62,7 @@ bash ./scripts/deploy/docker-deploy.sh --no-init
 bash ./scripts/deploy/docker-deploy.sh --no-cache
 ```
 
-`SEED_DEMO=true` should only remain enabled for the first demo initialization.
-After the accounts have been created, change it to `false`.
+`SEED_DEMO=true` should only remain enabled for the first demo initialization. After the accounts have been created, change it to `false`.
 
 ## Manual build
 
@@ -93,8 +86,7 @@ GRANT ALL PRIVILEGES ON stem86.* TO 'stem86'@'127.0.0.1';
 FLUSH PRIVILEGES;
 ```
 
-The automatic script creates `/opt/stem86/stem86.env` from
-`stem86.env.example`. It can also be created manually:
+The automatic script creates `/opt/stem86/stem86.env` from `stem86.env.example`. It can also be created manually:
 
 ```bash
 sudo install -d /opt/stem86
@@ -118,13 +110,11 @@ docker run --rm \
   stem86:latest init
 ```
 
-`SEED_DEMO=true` creates the demo accounts. Omit it when demo data is not
-wanted.
+`SEED_DEMO=true` creates the demo accounts. Omit it when demo data is not wanted.
 
 ## Start
 
-The deployment script performs these steps automatically. The equivalent
-manual command is:
+The deployment script performs these steps automatically. The equivalent manual command is:
 
 ```bash
 docker run -d \
@@ -145,15 +135,13 @@ curl -fsS http://127.0.0.1:18080/api/v1/health
 
 ## Host Nginx
 
-Use `host-nginx.conf.example` as a template and preserve the existing
-certificate paths. The important rule is that the entire site is forwarded to:
+Use `host-nginx.conf.example` as a template and preserve the existing certificate paths. The important rule is that the entire site is forwarded to:
 
 ```text
 http://127.0.0.1:18080
 ```
 
-Nginx checks the HTTP Host and forwarded protocol headers, while the container
-Nginx serves every application path:
+Nginx checks the HTTP Host and forwarded protocol headers, while the container Nginx serves every application path:
 
 - `/`
 - `/teacher/`
@@ -181,9 +169,6 @@ git pull --ff-only
 bash ./scripts/deploy/docker-deploy.sh --no-pull
 ```
 
-Database schema changes are not applied automatically during normal startup.
-The deployment script runs the one-shot `init` container unless `--no-init` is
-specified.
+Database schema changes are not applied automatically during normal startup. The deployment script runs the one-shot `init` container unless `--no-init` is specified.
 
-The fixed OTP mode is intentionally insecure and must not be used for real
-user data or a public production administrator.
+The fixed OTP mode is intentionally insecure and must not be used for real user data or a public production administrator.

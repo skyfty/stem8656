@@ -5,7 +5,7 @@ install -d -o stem86 -g stem86 /var/lib/stem86/uploads
 
 case "${1:-serve}" in
   init)
-    cd /app/apps/api
+    cd /app
     ./node_modules/.bin/prisma db push --schema=prisma/schema.mysql.prisma
     if [ "${SEED_DEMO:-false}" = "true" ]; then
       ./node_modules/.bin/tsx prisma/seed.ts

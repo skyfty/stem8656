@@ -13,6 +13,10 @@
       "path": "apps/cpp-editor",
     },
     {
+      "name": "@stem86/home-web",
+      "path": "apps/home-web",
+    },
+    {
       "name": "@stem86/python-editor",
       "path": "apps/python-editor",
     },

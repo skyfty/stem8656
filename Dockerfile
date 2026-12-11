@@ -27,6 +27,10 @@ RUN pnpm -F @stem86/api run db:generate:mysql \
     && pnpm -F @stem86/python-editor run build \
     && pnpm -F @stem86/cpp-editor run build
 
+RUN pnpm --filter @stem86/api deploy --prod /opt/stem86/api \
+    && cd /opt/stem86/api \
+    && ./node_modules/.bin/prisma generate --schema=prisma/schema.mysql.prisma
+
 FROM node:22-bookworm-slim AS runtime
 
 ENV NODE_ENV=production
@@ -44,8 +48,7 @@ RUN apt-get update \
 
 WORKDIR /app
 
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/apps/api ./apps/api
+COPY --from=builder /opt/stem86/api ./
 
 COPY --from=builder /app/apps/home-web/dist/ /usr/share/nginx/html/
 COPY --from=builder /app/apps/teacher-web/dist/ /usr/share/nginx/html/teacher/

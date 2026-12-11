@@ -32,6 +32,7 @@ apps/api/.env
 *.tsbuildinfo
 data/uploads/
 .eslintcache
+.deploy-api-test*
 
 logs
 *.log
