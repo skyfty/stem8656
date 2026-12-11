@@ -143,7 +143,7 @@ model Question {
   editorKind  String   @default("")
   difficulty  String   @default("EASY")
   points      Int      @default(10)
-  rubric      String   @default("[]") @db.LongText
+  rubric      String   @default(dbgenerated("('[]')")) @db.LongText
   status      String   @default("PUBLISHED")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -286,7 +286,7 @@ model PracticeAttempt {
   workbookId       String
   studentId        String
   status           String    @default("IN_PROGRESS")
-  questionSnapshot String    @default("[]") @db.LongText
+  questionSnapshot String    @default(dbgenerated("('[]')")) @db.LongText
   objectiveCorrect Int       @default(0)
   objectiveCount   Int       @default(0)
   score            Int?
@@ -307,7 +307,7 @@ model PracticeAnswer {
   tenantId     String
   attemptId    String
   questionId   String
-  answer       String    @default("null") @db.LongText
+  answer       String    @default(dbgenerated("('null')")) @db.LongText
   correct      Boolean?
   pointsEarned Int?
   submissionId String?
@@ -378,7 +378,7 @@ model TeacherDevelopmentEvent {
   coverUrl      String?
   location      String    @default("")
   meetingUrl    String    @default("")
-  materials     String    @default("[]") @db.LongText
+  materials     String    @default(dbgenerated("('[]')")) @db.LongText
   startAt       DateTime
   endAt         DateTime
   status        String    @default("PUBLISHED")
