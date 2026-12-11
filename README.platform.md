@@ -2,6 +2,7 @@
 
 This workspace contains the implemented three-portal teaching platform:
 
+- `apps/home-web`: React public home and unified login portal
 - `apps/teacher-web`: React teacher portal
 - `apps/student-web`: React student portal
 - `apps/scratch-editor`: standalone Scratch GUI/VM editor
@@ -23,6 +24,7 @@ configured demo code (`123456` by default).
 ## Local ports
 
 - API: `http://localhost:3000`
+- Home: `http://localhost:5176`
 - Teacher: `http://localhost:5173`
 - Student: `http://localhost:5174`
 - Admin: `http://localhost:5175`
@@ -41,8 +43,15 @@ pnpm db:seed
 pnpm dev:platform
 ```
 
-`dev:platform` starts the API and all three frontends in parallel. For individual
-processes use `dev:api`, `dev:teacher`, `dev:student`, or `dev:admin`.
+`dev:platform` starts the API and all frontends in parallel. For individual
+processes use `dev:api`, `dev:home`, `dev:teacher`, `dev:student`, or
+`dev:admin`.
+
+Production deployment for `https://stem.touchmagic.cn` with one domain and
+separate paths is documented in `deploy/README.md`.
+
+For a single-image deployment with the host Nginx acting only as an HTTPS
+reverse proxy, see `deploy/docker/README.md`.
 
 For a background demo environment that also starts Redis and the project-owned
 Nginx configuration:

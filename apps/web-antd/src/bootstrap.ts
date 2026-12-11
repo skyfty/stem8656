@@ -2,7 +2,7 @@ import { createApp, watchEffect } from 'vue';
 
 import { registerAccessDirective } from '@vben/access';
 import { preferences } from '@vben/preferences';
-import { initStores } from '@vben/stores';
+import { initStores, useAccessStore } from '@vben/stores';
 import '@vben/styles';
 import '@vben/styles/antd';
 
@@ -13,6 +13,7 @@ import { $t, setupI18n } from '#/locales';
 import { initComponentAdapter } from './adapter/component';
 import App from './app.vue';
 import { router } from './router';
+import { readSharedToken, writeSharedToken } from './shared-token';
 
 async function bootstrap(namespace: string) {
   // 初始化组件适配器
@@ -25,6 +26,16 @@ async function bootstrap(namespace: string) {
 
   // 配置 pinia-tore
   await initStores(app, { namespace });
+
+  const accessStore = useAccessStore();
+  if (accessStore.accessToken) {
+    writeSharedToken(accessStore.accessToken);
+  } else {
+    const sharedToken = readSharedToken();
+    if (sharedToken) {
+      accessStore.setAccessToken(sharedToken);
+    }
+  }
 
   // 安装权限指令
   registerAccessDirective(app);

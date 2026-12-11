@@ -30,8 +30,10 @@ async function bootstrap() {
   app.useGlobalInterceptors(new EnvelopeInterceptor());
   app.useGlobalFilters(new ApiExceptionFilter());
 
-  await app.listen(Number(process.env.API_PORT ?? 3000), '0.0.0.0');
-  console.log(`STEM86 API listening on http://localhost:${process.env.API_PORT ?? 3000}/api/v1`);
+  const host = process.env.API_HOST ?? '0.0.0.0';
+  const port = Number(process.env.API_PORT ?? 3000);
+  await app.listen(port, host);
+  console.log(`STEM86 API listening on http://${host}:${port}/api/v1`);
 }
 
 void bootstrap();

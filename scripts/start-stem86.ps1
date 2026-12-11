@@ -49,6 +49,9 @@ if (-not (Test-Port 3000)) {
 if (-not (Test-Port 5173)) {
   Start-Logged 'teacher' $Root @('dev:teacher')
 }
+if (-not (Test-Port 5176)) {
+  Start-Logged 'home' $Root @('dev:home')
+}
 if (-not (Test-Port 5174)) {
   Start-Logged 'student' $Root @('dev:student')
 }
@@ -73,6 +76,7 @@ if (-not (Test-Port 18081)) {
 }
 
 Write-Host 'Teacher  http://localhost:5173'
+Write-Host 'Home     http://localhost:5176'
 Write-Host 'Student  http://localhost:5174'
 Write-Host 'Admin    http://localhost:5175'
 Write-Host 'Scratch  http://localhost:5181'

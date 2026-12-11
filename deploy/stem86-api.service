@@ -1,0 +1,21 @@
+[Unit]
+Description=STEM86 NestJS API
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=stem86
+Group=stem86
+WorkingDirectory=/opt/stem86/app/apps/api
+EnvironmentFile=/etc/stem86/api.env
+ExecStart=/usr/bin/node dist/main.js
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/stem86/uploads
+
+[Install]
+WantedBy=multi-user.target

@@ -11,6 +11,7 @@ import { defineStore } from 'pinia';
 
 import { getAccessCodesApi, getUserInfoApi, loginApi, logoutApi } from '#/api';
 import { $t } from '#/locales';
+import { writeSharedToken } from '#/shared-token';
 
 export const useAuthStore = defineStore('auth', () => {
   const accessStore = useAccessStore();
@@ -36,6 +37,7 @@ export const useAuthStore = defineStore('auth', () => {
 
       // 如果成功获取到 accessToken
       if (accessToken) {
+        writeSharedToken(accessToken);
         accessStore.setAccessToken(accessToken);
 
         // 获取用户信息并存储到 accessStore 中
@@ -81,6 +83,7 @@ export const useAuthStore = defineStore('auth', () => {
       // 不做任何处理
     }
     resetAllStores();
+    writeSharedToken(null);
     accessStore.setLoginExpired(false);
 
     // 回登录页带上当前路由地址

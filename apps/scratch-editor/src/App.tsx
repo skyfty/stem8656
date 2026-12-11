@@ -51,7 +51,8 @@ function normalizeScratchAssetSource(source: string) {
   const marker = '/static/assets/';
   const markerIndex = url.pathname.indexOf(marker);
   if (markerIndex < 0) return source;
-  const normalizedPath = url.pathname.slice(markerIndex);
+  const basePath = import.meta.env.BASE_URL.replace(/\/+$/, '');
+  const normalizedPath = `${basePath}${url.pathname.slice(markerIndex)}`;
   if (url.pathname === normalizedPath) return source;
   return `${url.origin}${normalizedPath}${url.search}${url.hash}`;
 }

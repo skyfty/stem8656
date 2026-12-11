@@ -94,7 +94,7 @@ model CourseLesson {
   tenantId     String
   moduleId     String
   title        String
-  content      String  @default("")
+  content      String  @db.LongText
   resourceType String  @default("RICH_TEXT")
   resourceUrl  String?
   sortOrder    Int     @default(0)
@@ -131,10 +131,10 @@ model Question {
   type        String
   subject     String
   title       String
-  content     String
-  options     String   @default("[]")
-  answer      String   @default("null")
-  explanation String   @default("")
+  content     String   @db.LongText
+  options     String   @db.LongText
+  answer      String   @db.LongText
+  explanation String   @db.LongText
   difficulty  String   @default("EASY")
   status      String   @default("PUBLISHED")
   createdAt   DateTime @default(now())
@@ -150,11 +150,11 @@ model Exam {
   title              String
   kind               String    @default("CUSTOM")
   mode               String    @default("TIMED")
-  instructions       String    @default("")
+  instructions       String    @db.LongText
   durationMinutes    Int       @default(45)
   attempts           Int       @default(1)
   allowAnswerRelease Boolean   @default(false)
-  questionSnapshot   String    @default("[]")
+  questionSnapshot   String    @db.LongText
   questionCount      Int       @default(0)
   status             String    @default("DRAFT")
   openAt             DateTime?
@@ -183,7 +183,7 @@ model ExamAttempt {
   examId      String
   studentId   String
   status      String    @default("IN_PROGRESS")
-  answers     String    @default("{}")
+  answers     String    @db.LongText
   startedAt   DateTime  @default(now())
   expiresAt   DateTime?
   submittedAt DateTime?
@@ -199,7 +199,7 @@ model Project {
   ownerId   String
   kind      String
   name      String
-  content   String
+  content   String @db.LongText
   revision  Int      @default(1)
   status    String   @default("ACTIVE")
   attemptId String?
@@ -232,11 +232,11 @@ model Submission {
   studentId     String
   questionId    String
   projectId     String?
-  content       String   @default("{}")
+  content       String   @db.LongText
   status        String   @default("PENDING")
   autoScore     Int?
   manualScore   Int?
-  manualComment String   @default("")
+  manualComment String   @db.LongText
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -251,7 +251,7 @@ model AuditLog {
   action     String
   targetType String
   targetId   String
-  detail     String   @default("{}")
+  detail     String   @db.LongText
   ip         String   @default("")
   createdAt  DateTime @default(now())
 

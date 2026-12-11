@@ -795,6 +795,7 @@ export class PlatformService {
     if (exam.closeAt && expiresAt > exam.closeAt) expiresAt.setTime(exam.closeAt.getTime());
     const attempt = await this.prisma.examAttempt.create({
       data: {
+        answers: '{}',
         examId,
         expiresAt,
         studentId: user.id,
@@ -871,6 +872,7 @@ export class PlatformService {
           data: {
             attemptId,
             content: JSON.stringify({ answer: answers[question.id] ?? null }),
+            manualComment: '',
             questionId: question.id,
             status: 'PENDING',
             studentId: user.id,
@@ -1183,12 +1185,13 @@ export class PlatformService {
         : input.kind === 'python'
           ? 'http://localhost:5182'
           : 'http://localhost:5183');
+    const normalizedBase = base.replace(/\/+$/, '');
     return {
       editorMode: input.attemptId ? 'EXAM' : 'PRACTICE',
       expiresAt: expiresAt.toISOString(),
       id: session.id,
       kind: input.kind,
-      launchUrl: `${base}/?ticket=${encodeURIComponent(ticket)}&session=${session.id}&locale=zh-cn`,
+      launchUrl: `${normalizedBase}/?ticket=${encodeURIComponent(ticket)}&session=${session.id}&locale=zh-cn`,
       projectId: input.projectId,
       ticket,
     };

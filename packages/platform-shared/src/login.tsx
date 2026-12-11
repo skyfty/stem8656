@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { post, setAccessToken } from './api';
 import { useAuth } from './auth';
+import { appPath } from './paths';
 import { BrandMark, brandName, ThemeToggle } from './theme';
 
 export function LoginPage({ portal }: { portal: 'student' | 'teacher' }) {
@@ -47,7 +48,7 @@ export function LoginPage({ portal }: { portal: 'student' | 'teacher' }) {
       } else {
         await login(phone, code);
       }
-      location.assign('/home');
+      location.assign(appPath('/home'));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : '登录失败');
     } finally {

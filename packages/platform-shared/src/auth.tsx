@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { getAccessToken, post, setAccessToken } from './api';
+import { appPath } from './paths';
 
 interface AuthState {
   isReady: boolean;
@@ -78,7 +79,7 @@ export function AuthProvider({
     setAccessToken(null);
     setUser(null);
     setMembership(null);
-    location.assign('/login');
+    location.assign(appPath('/login'));
   }, []);
 
   const setPhoneRole = useCallback(
