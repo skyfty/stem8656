@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { StudentFilterPills } from '../components/StudentFilterPills';
+
 import './student-courseware.css';
 
 export interface CoursewareCatalog {
@@ -80,7 +81,6 @@ export function StudentCoursewareListPage() {
   });
   return (
     <div className="student-courseware-page">
-
       <div className="student-courseware-toolbar">
         <button
           className={favorite ? '' : 'is-active'}

@@ -250,15 +250,11 @@ function StudentShell({ children }: { children: React.ReactNode }) {
             <small>{brandName}</small>
           </span>
         </NavLink>
-        <nav
-          aria-label="学习导航"
-          className="student-pill-nav"
-          ref={navRef}
-        >
+        <nav aria-label="学习导航" className="student-pill-nav" ref={navRef}>
           <span
             aria-hidden="true"
             className={`student-pill-indicator${
-              navIndicator.ready ? ' is-ready' : ''
+              navIndicator.ready ? 'is-ready' : ''
             }`}
             style={{
               left: navIndicator.left,
@@ -282,7 +278,7 @@ function StudentShell({ children }: { children: React.ReactNode }) {
           <NavLink
             aria-label="打开我的页面"
             className={({ isActive }) =>
-              `student-profile-link${isActive ? ' is-active' : ''}`
+              `student-profile-link${isActive ? 'is-active' : ''}`
             }
             to="/profile"
           >

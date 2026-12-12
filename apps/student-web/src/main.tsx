@@ -1,13 +1,11 @@
+import { initializeTheme, routerBasename } from '@stem86/platform-shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  initializeTheme,
-  routerBasename,
-} from '@stem86/platform-shared';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 
 import { App } from './App';
+
 import './styles.css';
 import './motion.css';
 
@@ -22,7 +20,13 @@ const queryClient = new QueryClient({
   },
 });
 
-createRoot(document.getElementById('root')!).render(
+const rootElement = document.querySelector('#root');
+
+if (!rootElement) {
+  throw new Error('Root element not found');
+}
+
+createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter basename={routerBasename()}>

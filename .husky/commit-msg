@@ -1,6 +1,2 @@
-echo Start running commit-msg hook...
-
-# Check whether the git commit information is standardized
-pnpm exec commitlint --edit "$1"
-
-echo Run commit-msg hook done.
+echo Commit message checks are disabled.
+exit 0

@@ -1,8 +1,4 @@
-import {
-  api,
-  type CoursewareDetail,
-  put,
-} from '@stem86/platform-shared';
+import { api, type CoursewareDetail, put } from '@stem86/platform-shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,

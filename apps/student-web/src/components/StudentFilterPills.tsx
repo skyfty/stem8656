@@ -45,7 +45,7 @@ export function StudentFilterPills({
 
   return (
     <div
-      className={`student-filter-pills${isDragging ? ' is-dragging' : ''}`}
+      className={`student-filter-pills${isDragging ? 'is-dragging' : ''}`}
       onClickCapture={(event) => {
         if (!suppressClickRef.current) return;
         event.preventDefault();

@@ -27,6 +27,15 @@
   }
 }
 
+@keyframes student-candy-icon-wiggle {
+  30% {
+    transform: translateY(-2px) rotate(-8deg) scale(1.08);
+  }
+  65% {
+    transform: translateY(1px) rotate(5deg) scale(1.03);
+  }
+}
+
 @keyframes student-topbar-in {
   from {
     opacity: 0;
@@ -288,92 +297,100 @@
 }
 
 :is(
-  .student-overview,
-  .student-course-grid,
-  .student-courseware-grid,
-  .student-bank-grid,
-  .exam-adventure-grid,
-  .student-project-grid,
-  .student-workbook-grid,
-  .profile-stats,
-  .profile-columns
-) > * {
-  animation: student-reveal var(--student-motion-enter) var(--student-motion-ease)
-    backwards;
+    .student-overview,
+    .student-course-grid,
+    .student-courseware-grid,
+    .student-bank-grid,
+    .exam-adventure-grid,
+    .student-project-grid,
+    .student-workbook-grid,
+    .profile-stats,
+    .profile-columns
+  )
+  > * {
+  animation: student-reveal var(--student-motion-enter)
+    var(--student-motion-ease) backwards;
 }
 
 :is(.student-workbook-grid, .profile-columns) > :nth-child(2),
 :is(
-  .student-overview,
-  .student-course-grid,
-  .student-courseware-grid,
-  .student-bank-grid,
-  .exam-adventure-grid,
-  .student-project-grid,
-  .student-workbook-grid,
-  .profile-stats,
-  .profile-columns
-) > :nth-child(2) {
+    .student-overview,
+    .student-course-grid,
+    .student-courseware-grid,
+    .student-bank-grid,
+    .exam-adventure-grid,
+    .student-project-grid,
+    .student-workbook-grid,
+    .profile-stats,
+    .profile-columns
+  )
+  > :nth-child(2) {
   animation-delay: 55ms;
 }
 
 :is(
-  .student-overview,
-  .student-course-grid,
-  .student-courseware-grid,
-  .student-bank-grid,
-  .exam-adventure-grid,
-  .student-project-grid,
-  .student-workbook-grid,
-  .profile-stats,
-  .profile-columns
-) > :nth-child(3) {
+    .student-overview,
+    .student-course-grid,
+    .student-courseware-grid,
+    .student-bank-grid,
+    .exam-adventure-grid,
+    .student-project-grid,
+    .student-workbook-grid,
+    .profile-stats,
+    .profile-columns
+  )
+  > :nth-child(3) {
   animation-delay: 110ms;
 }
 
 :is(
-  .student-course-grid,
-  .student-courseware-grid,
-  .student-bank-grid,
-  .exam-adventure-grid,
-  .student-project-grid
-) > :nth-child(4) {
+    .student-course-grid,
+    .student-courseware-grid,
+    .student-bank-grid,
+    .exam-adventure-grid,
+    .student-project-grid
+  )
+  > :nth-child(4) {
   animation-delay: 165ms;
 }
 
 :is(
-  .student-courseware-grid,
-  .student-bank-grid,
-  .exam-adventure-grid,
-  .student-project-grid
-) > :nth-child(5) {
+    .student-courseware-grid,
+    .student-bank-grid,
+    .exam-adventure-grid,
+    .student-project-grid
+  )
+  > :nth-child(5) {
   animation-delay: 220ms;
 }
 
 :is(
-  .student-courseware-grid,
-  .student-bank-grid,
-  .exam-adventure-grid,
-  .student-project-grid
-) > :nth-child(6) {
+    .student-courseware-grid,
+    .student-bank-grid,
+    .exam-adventure-grid,
+    .student-project-grid
+  )
+  > :nth-child(6) {
   animation-delay: 275ms;
 }
 
 :is(
-  .student-courseware-grid,
-  .student-bank-grid,
-  .exam-adventure-grid,
-  .student-project-grid
-) > :nth-child(7) {
+    .student-courseware-grid,
+    .student-bank-grid,
+    .exam-adventure-grid,
+    .student-project-grid
+  )
+  > :nth-child(7) {
   animation-delay: 330ms;
 }
 
 :is(
-  .student-courseware-grid,
-  .student-bank-grid,
-  .exam-adventure-grid,
-  .student-project-grid
-) > :nth-child(8) {
+    .student-courseware-grid,
+    .student-bank-grid,
+    .exam-adventure-grid,
+    .student-project-grid
+  )
+  > :nth-child(8) {
   animation-delay: 385ms;
 }
 
@@ -391,8 +408,8 @@
   .student-bank-filter,
   .student-courseware-toolbar
 ) {
-  animation: student-reveal var(--student-motion-enter) var(--student-motion-ease)
-    backwards;
+  animation: student-reveal var(--student-motion-enter)
+    var(--student-motion-ease) backwards;
 }
 
 .student-directory > article:nth-child(2) {
@@ -724,12 +741,12 @@
   }
 
   :is(
-    .student-courseware-card,
-    .student-bank-package,
-    .student-exam-card,
-    .student-project-card,
-    .student-workbook-card
-  ):is(:hover, :focus-within) {
+      .student-courseware-card,
+      .student-bank-package,
+      .student-exam-card,
+      .student-project-card,
+      .student-workbook-card
+    ):is(:hover, :focus-within) {
     transform: translateY(-5px) scale(1.01);
   }
 
@@ -977,12 +994,12 @@
   }
 
   :is(
-    .student-courseware-card,
-    .student-bank-package,
-    .student-exam-card,
-    .student-project-card,
-    .student-workbook-card
-  ):is(:hover, :focus-within),
+      .student-courseware-card,
+      .student-bank-package,
+      .student-exam-card,
+      .student-project-card,
+      .student-workbook-card
+    ):is(:hover, :focus-within),
   .student-filter-pills button:not(:disabled):hover,
   .student-courseware-toolbar > button:not(:disabled):hover {
     transform: none;
@@ -1009,5 +1026,81 @@
   .student-route::after {
     left: 4%;
     top: 240px;
+  }
+}
+
+.student-candy-button {
+  transition:
+    box-shadow 180ms ease,
+    filter 180ms ease,
+    transform 180ms var(--student-motion-spring);
+}
+
+.student-candy-button::after {
+  transition:
+    opacity 160ms ease,
+    transform 640ms var(--student-motion-ease);
+}
+
+.student-candy-button > svg {
+  transition: transform 180ms var(--student-motion-spring);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .student-candy-button:not(:disabled):hover {
+    transform: translateY(-3px) scale(1.015);
+  }
+
+  .student-candy-button.student-candy-primary:not(:disabled):hover {
+    box-shadow:
+      0 6px 0 var(--candy-depth),
+      0 14px 26px var(--candy-glow),
+      inset 0 1px 0 rgb(255 255 255 / 48%);
+  }
+
+  .student-candy-button.student-candy-submit:not(:disabled):hover {
+    box-shadow:
+      0 6px 0 var(--candy-depth),
+      0 14px 26px var(--candy-glow),
+      inset 0 1px 0 rgb(255 255 255 / 52%);
+  }
+
+  .student-candy-button.student-candy-nav:not(:disabled):hover {
+    box-shadow:
+      0 5px 0 var(--candy-depth),
+      0 12px 22px var(--candy-glow),
+      inset 0 1px 0 rgb(255 255 255 / 72%);
+  }
+
+  .student-candy-button:not(:disabled):hover::after {
+    opacity: 0.82;
+    transform: translateX(430%) rotate(14deg);
+  }
+
+  .student-candy-button:not(:disabled):hover > svg {
+    animation: student-candy-icon-wiggle 420ms var(--student-motion-spring);
+  }
+}
+
+.student-candy-button:not(:disabled):active {
+  box-shadow:
+    0 1px 0 var(--candy-depth),
+    0 4px 8px var(--candy-glow),
+    inset 0 2px 3px rgb(0 45 55 / 16%) !important;
+  filter: brightness(0.97);
+  transform: translateY(4px) scale(0.99) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-candy-button,
+  .student-candy-button::after,
+  .student-candy-button > svg {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .student-candy-button:not(:disabled):hover,
+  .student-candy-button:not(:disabled):active {
+    transform: none !important;
   }
 }

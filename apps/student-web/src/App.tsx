@@ -58,13 +58,13 @@ import {
   useParams,
 } from 'react-router-dom';
 
+import { StudentFilterPills } from './components/StudentFilterPills';
 import { StudentCoursewareDetailPage } from './courseware/StudentCoursewareDetailPage';
 import {
   type CoursewareCatalog,
   StudentCourseCard,
   StudentCoursewareListPage,
 } from './courseware/StudentCoursewareListPage';
-import { StudentFilterPills } from './components/StudentFilterPills';
 import { ProjectPreviewDialog } from './ProjectPreview';
 
 type AttemptPayload = {
@@ -73,6 +73,17 @@ type AttemptPayload = {
   id: string;
   questions: Question[];
 };
+
+const PROJECT_KIND_ICONS: Record<ProjectSummary['kind'], string> = {
+  cpp: '⚡',
+  python: '🐍',
+  scratch: '🧩',
+};
+
+function confirmProjectDeletion(project: ProjectSummary) {
+  // eslint-disable-next-line no-alert -- Native confirmation is used for this action.
+  return window.confirm(`要删除作品“${project.name}”吗？`);
+}
 
 function PageTitle({
   children,
@@ -249,11 +260,7 @@ function StudentBankFilterGroup({
   return (
     <div className="student-bank-filter-row">
       <span className="student-bank-filter-label">{label}</span>
-      <StudentFilterPills
-        onChange={onChange}
-        options={options}
-        value={value}
-      />
+      <StudentFilterPills onChange={onChange} options={options} value={value} />
     </div>
   );
 }
@@ -546,8 +553,8 @@ function StudentPackageDetailPage() {
 
 function StudentWorkbookPage() {
   const { workbookId = '' } = useParams();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [activeAttemptId, setActiveAttemptId] = useState<null | string>(null);
   const { data, isLoading } = useQuery({
     queryFn: () =>
       api<PracticeWorkbookDetail>(
@@ -562,10 +569,10 @@ function StudentWorkbookPage() {
         { fresh },
       ),
     onSuccess: async (attempt) => {
+      setActiveAttemptId(attempt.id);
       await queryClient.invalidateQueries({
         queryKey: ['student-workbook', workbookId],
       });
-      navigate(`/question-bank/attempts/${attempt.id}`);
     },
   });
   if (isLoading || !data) return <LoadingPlanet />;
@@ -589,7 +596,7 @@ function StudentWorkbookPage() {
           </div>
         </div>
         <button
-          className="student-primary"
+          className="student-primary student-candy-button student-candy-primary"
           disabled={data.items.length === 0 || start.isPending}
           onClick={() => start.mutate(false)}
           type="button"
@@ -629,21 +636,32 @@ function StudentWorkbookPage() {
                   ? `${item.score ?? 0} 分`
                   : '进行中'}
               </strong>
-              <button
-                onClick={() => navigate(`/question-bank/attempts/${item.id}`)}
-                type="button"
-              >
+              <button onClick={() => setActiveAttemptId(item.id)} type="button">
                 查看
               </button>
             </div>
           ))}
         </section>
       )}
+      {activeAttemptId && (
+        <StudentPracticePage
+          attemptId={activeAttemptId}
+          onClose={() => setActiveAttemptId(null)}
+        />
+      )}
     </>
   );
 }
 
 function StudentPracticeWindow({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
   return (
     <div className="student-practice-overlay">
       <div className="student-practice-window">{children}</div>
@@ -651,8 +669,16 @@ function StudentPracticeWindow({ children }: { children: React.ReactNode }) {
   );
 }
 
-function StudentPracticePage() {
-  const { attemptId = '' } = useParams();
+function StudentPracticePage({
+  attemptId: activeAttemptId,
+  onClose,
+}: {
+  attemptId?: string;
+  onClose?: () => void;
+}) {
+  const { attemptId: routeAttemptId } = useParams();
+  const attemptId = activeAttemptId ?? routeAttemptId ?? '';
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState('');
@@ -737,15 +763,23 @@ function StudentPracticePage() {
     ? data.answers.find((item) => item.questionId === current.id)
     : undefined;
   const answeredCount = data.answers.length;
+  const returnToWorkbook = () => {
+    if (onClose) {
+      onClose();
+      return;
+    }
+    navigate(`/question-bank/workbooks/${data.workbookId}`);
+  };
   if (data.status === 'COMPLETED') {
     return (
       <StudentPracticeWindow>
-        <Link
-          className="student-back"
-          to={`/question-bank/workbooks/${data.workbookId}`}
+        <button
+          className="student-back student-back-button"
+          onClick={returnToWorkbook}
+          type="button"
         >
           <ArrowLeft size={16} /> 返回练习册
-        </Link>
+        </button>
         <section className="student-practice-result">
           <div className="result-medal">
             <Trophy size={58} />
@@ -762,18 +796,20 @@ function StudentPracticePage() {
             </div>
           )}
           <div className="student-practice-result-actions">
-            <Link
+            <button
               className="student-secondary"
-              to={`/question-bank/workbooks/${data.workbookId}`}
+              onClick={returnToWorkbook}
+              type="button"
             >
               返回练习册
-            </Link>
-            <Link
+            </button>
+            <button
               className="student-primary"
-              to={`/question-bank/workbooks/${data.workbookId}`}
+              onClick={returnToWorkbook}
+              type="button"
             >
               再次练习
-            </Link>
+            </button>
           </div>
         </section>
       </StudentPracticeWindow>
@@ -798,12 +834,13 @@ function StudentPracticePage() {
       : undefined);
   return (
     <StudentPracticeWindow>
-      <Link
-        className="student-back"
-        to={`/question-bank/workbooks/${data.workbookId}`}
+      <button
+        className="student-back student-back-button"
+        onClick={returnToWorkbook}
+        type="button"
       >
         <ArrowLeft size={16} /> 暂离练习
-      </Link>
+      </button>
       <section className="student-practice-shell">
         <aside className="student-question-map">
           <span className="student-eyebrow">{workbook?.title}</span>
@@ -824,15 +861,14 @@ function StudentPracticePage() {
               const answered = data.answers.find(
                 (item) => item.questionId === question.id,
               );
+              let answerClass = '';
+              if (answered) {
+                answerClass =
+                  answered.correct === false ? 'is-wrong' : 'is-done';
+              }
               return (
                 <button
-                  className={`${index === questionIndex ? 'is-active' : ''} ${
-                    answered
-                      ? answered.correct === false
-                        ? 'is-wrong'
-                        : 'is-done'
-                      : ''
-                  }`}
+                  className={`${index === questionIndex ? 'is-active' : ''} ${answerClass}`}
                   key={question.id}
                   onClick={() => {
                     setIndex(questionIndex);
@@ -865,7 +901,7 @@ function StudentPracticePage() {
           {current.type === 'SINGLE' && (
             <div className="answer-options">
               {current.options.map((option, optionIndex) => {
-                const value = String.fromCharCode(65 + optionIndex);
+                const value = String.fromCodePoint(65 + optionIndex);
                 return (
                   <label
                     className={answer === value ? 'is-selected' : ''}
@@ -888,7 +924,7 @@ function StudentPracticePage() {
           {current.type === 'MULTIPLE' && (
             <div className="answer-options">
               {current.options.map((option, optionIndex) => {
-                const value = String.fromCharCode(65 + optionIndex);
+                const value = String.fromCodePoint(65 + optionIndex);
                 return (
                   <label
                     className={
@@ -972,7 +1008,7 @@ function StudentPracticePage() {
           )}
           <div className="student-practice-actions">
             <button
-              className="student-secondary"
+              className="student-secondary student-candy-button student-candy-nav"
               disabled={index === 0}
               onClick={() => {
                 setIndex(index - 1);
@@ -985,7 +1021,7 @@ function StudentPracticePage() {
             {current.type === 'PROGRAMMING' && (
               <div className="student-programming-actions">
                 <button
-                  className="student-primary"
+                  className="student-primary student-candy-button student-candy-primary"
                   onClick={async () => {
                     const session = await post<{ launchUrl: string }>(
                       '/editor-sessions',
@@ -1006,7 +1042,7 @@ function StudentPracticePage() {
                   <FolderKanban size={16} /> 打开编程环境
                 </button>
                 <button
-                  className="student-secondary"
+                  className="student-secondary student-candy-button student-candy-submit"
                   disabled={submitProgramming.isPending}
                   onClick={() => submitProgramming.mutate(current.id)}
                   type="button"
@@ -1020,12 +1056,14 @@ function StudentPracticePage() {
                 className="student-primary"
                 disabled={!answer || submit.isPending}
                 onClick={() => {
-                  const value =
-                    current.type === 'MULTIPLE'
-                      ? selectedValues
-                      : current.type === 'JUDGE'
-                        ? answer === 'true'
-                        : answer;
+                  let value: boolean | string | string[];
+                  if (current.type === 'MULTIPLE') {
+                    value = selectedValues;
+                  } else if (current.type === 'JUDGE') {
+                    value = answer === 'true';
+                  } else {
+                    value = answer;
+                  }
                   submit.mutate({ questionId: current.id, value });
                 }}
                 type="button"
@@ -1034,7 +1072,7 @@ function StudentPracticePage() {
               </button>
             )}
             <button
-              className="student-secondary"
+              className="student-secondary student-candy-button student-candy-nav"
               disabled={index === questions.length - 1}
               onClick={() => {
                 setIndex(index + 1);
@@ -1102,7 +1140,7 @@ function ExamCards({ mock }: { mock: boolean }) {
               </span>
             </div>
             <button
-              className="student-primary full"
+              className="student-primary full student-candy-button student-candy-primary"
               disabled={start.isPending}
               onClick={() => start.mutate(exam.id)}
               type="button"
@@ -1169,9 +1207,7 @@ function AttemptPage({
       role="dialog"
     >
       <section className="student-challenge-window">
-        {!data ? (
-          <LoadingPlanet />
-        ) : (
+        {data ? (
           <>
             <div className="attempt-header">
               <div>
@@ -1205,7 +1241,7 @@ function AttemptPage({
                         const value =
                           question.type === 'MULTIPLE'
                             ? option
-                            : String.fromCharCode(65 + optionIndex);
+                            : String.fromCodePoint(65 + optionIndex);
                         const current = answers[question.id] as
                           | string
                           | string[]
@@ -1264,13 +1300,15 @@ function AttemptPage({
               ))}
             </div>
             <button
-              className="student-primary submit-challenge"
+              className="student-primary submit-challenge student-candy-button student-candy-primary"
               onClick={() => submit.mutate()}
               type="button"
             >
               完成挑战 <CheckCircle2 size={18} />
             </button>
           </>
+        ) : (
+          <LoadingPlanet />
         )}
       </section>
     </div>
@@ -1352,7 +1390,7 @@ function ProjectsPage() {
     window.open(session.launchUrl, '_blank', 'noopener,noreferrer');
   }
   async function remove(project: ProjectSummary) {
-    if (!window.confirm(`要删除作品“${project.name}”吗？`)) return;
+    if (!confirmProjectDeletion(project)) return;
     await del(`/projects/${project.id}`);
     await queryClient.invalidateQueries({ queryKey: ['student-projects'] });
   }
@@ -1388,13 +1426,7 @@ function ProjectsPage() {
             key={project.id}
           >
             <div className="student-project-art">
-              <span>
-                {project.kind === 'scratch'
-                  ? '🧩'
-                  : (project.kind === 'python'
-                    ? '🐍'
-                    : '⚡')}
-              </span>
+              <span>{PROJECT_KIND_ICONS[project.kind]}</span>
             </div>
             <div>
               <small>
@@ -1486,7 +1518,7 @@ function StudentEditorsPage() {
   }
 
   async function remove(project: ProjectSummary) {
-    if (!window.confirm(`要删除作品“${project.name}”吗？`)) return;
+    if (!confirmProjectDeletion(project)) return;
     await del(`/projects/${project.id}`);
     await queryClient.invalidateQueries({ queryKey: ['student-projects'] });
   }
@@ -1528,13 +1560,7 @@ function StudentEditorsPage() {
               key={project.id}
             >
               <div className="student-project-art">
-                <span>
-                  {project.kind === 'scratch'
-                    ? '🧩'
-                    : project.kind === 'python'
-                      ? '🐍'
-                      : '⚡'}
-                </span>
+                <span>{PROJECT_KIND_ICONS[project.kind]}</span>
               </div>
               <div>
                 <small>
