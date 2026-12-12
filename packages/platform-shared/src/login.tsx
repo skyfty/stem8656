@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { post, setAccessToken } from './api';
 import { useAuth } from './auth';
+import { StudentCornerScene } from './layout';
 import { appPath } from './paths';
 import { BrandMark, brandName, ThemeToggle } from './theme';
 
@@ -62,6 +63,7 @@ export function LoginPage({ portal }: { portal: 'student' | 'teacher' }) {
         portal === 'student' ? 'login-student' : 'login-teacher'
       }`}
     >
+      {portal === 'student' && <StudentCornerScene />}
       <div className="absolute right-4 top-4">
         <ThemeToggle />
       </div>

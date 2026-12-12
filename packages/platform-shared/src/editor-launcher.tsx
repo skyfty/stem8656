@@ -11,7 +11,7 @@ import { Link } from 'react-router-dom';
 
 import { api } from './api';
 
-const editors = [
+export const editorOptions = [
   {
     description: '积木动画与游戏创作',
     icon: Blocks,
@@ -68,7 +68,7 @@ export function EditorLauncher({
         </div>
       )}
       <div className="editor-compact-list">
-        {editors.map((editor) => (
+        {editorOptions.map((editor) => (
           <article className="editor-compact-item" key={editor.kind}>
             <div className="editor-compact-icon">
               <editor.icon size={21} />

@@ -45,7 +45,7 @@ export function StudentFilterPills({
 
   return (
     <div
-      className={`student-filter-pills${isDragging ? 'is-dragging' : ''}`}
+      className={`student-filter-pills${isDragging ? ' is-dragging' : ''}`}
       onClickCapture={(event) => {
         if (!suppressClickRef.current) return;
         event.preventDefault();
@@ -92,6 +92,7 @@ export function StudentFilterPills({
         container.scrollLeft = dragState.scrollLeft - distance;
       }}
       onPointerUp={(event) => finishDrag(event.pointerId)}
+      onDragStart={(event) => event.preventDefault()}
       ref={pillsRef}
     >
       {options.map((option) => (

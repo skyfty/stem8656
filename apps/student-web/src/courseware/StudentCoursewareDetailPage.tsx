@@ -13,6 +13,8 @@ import {
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
+import { StudentBackRow } from '../components/StudentBackRow';
+
 import './student-courseware.css';
 
 export function StudentCoursewareDetailPage() {
@@ -51,16 +53,22 @@ export function StudentCoursewareDetailPage() {
     return (
       <div className="student-empty">
         <h3>这门课程暂时不可用</h3>
-        <Link to="/courses">返回课程探索站</Link>
+        <StudentBackRow>
+          <Link className="student-back" to="/courses">
+            <ArrowLeft size={16} /> 返回课程探索站
+          </Link>
+        </StudentBackRow>
       </div>
     );
   }
   const slides = data.slides ?? [];
   return (
     <div className="student-courseware-page student-courseware-detail">
-      <Link className="student-back" to="/courses">
-        <ArrowLeft size={16} /> 返回课程探索站
-      </Link>
+      <StudentBackRow>
+        <Link className="student-back" to="/courses">
+          <ArrowLeft size={16} /> 返回课程探索站
+        </Link>
+      </StudentBackRow>
       <section className="student-courseware-hero">
         <div>
           {data.coverUrl ? (
@@ -165,7 +173,12 @@ export function StudentCoursewareDetailPage() {
               {section.courses.map((course, courseIndex) => {
                 const resource = course.resources.find((item) => item.url);
                 return (
-                  <div className="student-course-unit" key={course.id}>
+                  <div
+                    className={`student-course-unit${
+                      course.progress === 100 ? ' is-complete' : ''
+                    }`}
+                    key={course.id}
+                  >
                     <div className="student-course-unit-heading">
                       <span>{courseIndex + 1}</span>
                       <div>
@@ -187,16 +200,17 @@ export function StudentCoursewareDetailPage() {
                         <p>{course.description || '打开本节资源开始学习。'}</p>
                       </div>
                       {course.progress === 100 ? (
-                        <em className="is-complete">
-                          <CheckCircle2 size={15} /> 已完成
+                        <em className="student-course-state is-complete">
+                          <CheckCircle2 size={16} /> 已完成
                         </em>
                       ) : (
                         <button
+                          className="student-course-state student-course-mark-complete"
                           disabled={complete.isPending}
                           onClick={() => complete.mutate(course.id)}
                           type="button"
                         >
-                          标记完成
+                          <CheckCircle2 size={16} /> 标记完成
                         </button>
                       )}
                     </div>

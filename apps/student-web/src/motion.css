@@ -43,6 +43,27 @@
   }
 }
 
+@keyframes student-editor-bubble-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(8px, -8px, 0) scale(0.82) rotate(3deg);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(-2px, 1px, 0) scale(1.035) rotate(-1deg);
+  }
+}
+
+@keyframes student-nav-icon-wiggle {
+  0%,
+  100% {
+    transform: rotate(-5deg) scale(1.08);
+  }
+  50% {
+    transform: translateY(-2px) rotate(4deg) scale(1.12);
+  }
+}
+
 @keyframes student-bottom-nav-in {
   from {
     opacity: 0;
@@ -219,6 +240,15 @@
 .student-pill-nav {
   isolation: isolate;
   position: relative;
+}
+
+.student-editor-bubble {
+  animation: student-editor-bubble-in 320ms var(--student-motion-spring) backwards;
+  transform-origin: top right;
+}
+
+.student-shell .student-pill.is-active > svg {
+  animation: student-nav-icon-wiggle 3.2s ease-in-out infinite;
 }
 
 .student-pill-indicator {
@@ -955,6 +985,55 @@
   box-shadow: 0 7px 18px rgb(45 212 191 / 12%);
 }
 
+:root[data-theme='dark'] .student-editor-menu-trigger {
+  background: linear-gradient(145deg, #3c3521, #173d3b 62%, #172f47);
+  border-color: #2dd4bf;
+  box-shadow:
+    0 4px 0 #0c514d,
+    0 8px 18px rgb(45 212 191 / 12%);
+  color: #99f6e4;
+}
+
+:root[data-theme='dark'] .student-editor-bubble {
+  background:
+    radial-gradient(circle at 12% 18%, rgb(251 191 36 / 13%), transparent 18%),
+    radial-gradient(circle at 94% 4%, rgb(45 212 191 / 16%), transparent 20%),
+    linear-gradient(155deg, #172235, #102c2d 54%, #102338);
+  border-color: #2dd4bf;
+  box-shadow:
+    0 7px 0 #0a4b48,
+    0 22px 48px rgb(2 8 23 / 48%);
+}
+
+:root[data-theme='dark'] .student-editor-bubble::before {
+  background: #172235;
+  border-color: #2dd4bf;
+}
+
+:root[data-theme='dark'] .student-editor-bubble-heading strong {
+  color: #ccfbf1;
+}
+
+:root[data-theme='dark'] .student-editor-bubble-heading small,
+:root[data-theme='dark'] .student-editor-bubble-option small {
+  color: #9eb6c9;
+}
+
+:root[data-theme='dark'] .student-editor-bubble-option {
+  background: rgb(20 38 57 / 96%);
+  border-color: #2b4c55;
+  box-shadow: 0 3px 0 #0b3438;
+  color: #e7f6ff;
+}
+
+:root[data-theme='dark'] .student-editor-bubble-option:hover,
+:root[data-theme='dark'] .student-editor-bubble-option:focus-visible {
+  border-color: #2dd4bf;
+  box-shadow:
+    0 5px 0 #0b3d40,
+    0 10px 20px rgb(45 212 191 / 10%);
+}
+
 :root[data-theme='dark'] .student-pill:hover:not(.is-active) {
   background: rgb(45 212 191 / 9%);
 }
@@ -964,6 +1043,10 @@
   .student-route::before,
   .student-route::after,
   .student-topbar,
+  .student-editor-menu-trigger,
+  .student-editor-bubble,
+  .student-editor-bubble-option,
+  .student-pill.is-active > svg,
   .student-pill-nav,
   .student-bottom-nav,
   .student-pill-indicator,

@@ -1,8 +1,12 @@
 import {
+  ArrowRight,
   BookOpen,
+  Blocks,
   Brain,
+  Braces,
   CheckCircle2,
   ClipboardCheck,
+  Code2,
   Crown,
   FolderKanban,
   GraduationCap,
@@ -10,6 +14,7 @@ import {
   Home,
   LayoutDashboard,
   Library,
+  LoaderCircle,
   LogOut,
   Menu,
   Rocket,
@@ -18,10 +23,12 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 
+import { api } from './api';
 import { useAuth } from './auth';
+import { editorOptions } from './editor-launcher';
 import { BrandMark, brandName, ThemeToggle } from './theme';
 
 import './portal.css';
@@ -62,6 +69,125 @@ const studentNav = [
   { icon: CheckCircle2, label: '考试', to: '/exams' },
   { icon: Rocket, label: '作品', to: '/editors' },
 ];
+
+const editorMenuIcons = {
+  cpp: Code2,
+  python: Braces,
+  scratch: Blocks,
+};
+
+function StudentEditorMenu() {
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState('');
+  const [error, setError] = useState('');
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('mousedown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [open]);
+
+  async function launch(kind: string) {
+    setLoading(kind);
+    setError('');
+    try {
+      const session = await api<{ launchUrl: string }>('/editor-sessions', {
+        body: JSON.stringify({ kind }),
+        headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+      });
+      window.open(session.launchUrl, '_blank', 'noopener,noreferrer');
+      setOpen(false);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '编辑器启动失败');
+    } finally {
+      setLoading('');
+    }
+  }
+
+  return (
+    <div className="student-editor-menu" ref={menuRef}>
+      <button
+        aria-controls="student-editor-menu-panel"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-label="打开编程环境菜单"
+        className={`student-editor-menu-trigger${open ? ' is-open' : ''}`}
+        onClick={() => {
+          setError('');
+          setOpen((value) => !value);
+        }}
+        title="编程环境"
+        type="button"
+      >
+        <Code2 size={21} />
+      </button>
+      {open && (
+        <div
+          aria-label="编程环境"
+          className="student-editor-bubble"
+          id="student-editor-menu-panel"
+          role="menu"
+        >
+          <div className="student-editor-bubble-heading">
+            <span aria-hidden="true">✦</span>
+            <div>
+              <strong>今天想做什么？</strong>
+              <small>挑一个编程环境出发吧</small>
+            </div>
+          </div>
+          <div className="student-editor-bubble-options">
+            {editorOptions.map((editor) => {
+              const Icon = editorMenuIcons[editor.kind as keyof typeof editorMenuIcons];
+              return (
+                <button
+                  aria-label={`进入${editor.label}`}
+                  className={`student-editor-bubble-option editor-${editor.kind}`}
+                  disabled={Boolean(loading)}
+                  key={editor.kind}
+                  onClick={() => void launch(editor.kind)}
+                  role="menuitem"
+                  type="button"
+                >
+                  <span className="student-editor-bubble-icon">
+                    <Icon size={20} />
+                  </span>
+                  <span>
+                    <strong>{editor.label}</strong>
+                    <small>{editor.description}</small>
+                  </span>
+                  {loading === editor.kind ? (
+                    <LoaderCircle className="spin" size={17} />
+                  ) : (
+                    <ArrowRight size={17} />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {error && <p className="student-editor-bubble-error">{error}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function RobotBuddy({ className = '' }: { className?: string }) {
   return (
@@ -126,6 +252,206 @@ export function RobotBuddy({ className = '' }: { className?: string }) {
         strokeWidth="5"
       />
     </svg>
+  );
+}
+
+export function StudentCornerScene() {
+  return (
+    <>
+      <svg
+        aria-hidden="true"
+        className="student-ambient-doodles"
+        fill="none"
+        preserveAspectRatio="xMidYMid slice"
+        viewBox="0 0 1440 900"
+      >
+        <g strokeLinecap="round" strokeLinejoin="round">
+          <path
+            d="M54 181c10-25 39-29 51-8 18-12 43 3 39 25H70c-19 0-26-10-16-17Z"
+            fill="#f8feff"
+            stroke="#b9dedb"
+            strokeWidth="3"
+          />
+          <path
+            d="M112 205c10-17 35-16 43 3M249 736c28-25 64-18 78 13 30-8 52 20 35 45-48 9-85 7-119-2-28-7-23-42 6-56Z"
+            fill="#f9fdff"
+            stroke="#c7e0e8"
+            strokeWidth="3"
+          />
+          <path
+            d="M1261 206 1355 160l-38 78-22-20-34-12Z"
+            fill="#f7fcff"
+            stroke="#bcdbe4"
+            strokeWidth="3"
+          />
+          <path
+            d="m1261 206 34 12-20 20M1329 367c31-19 68-9 84 20"
+            stroke="#c7dce7"
+            strokeDasharray="7 11"
+            strokeWidth="3"
+          />
+          <path
+            d="M46 527c27-28 58-25 79-2 20 22 9 58-21 65-35 9-70-25-58-63Z"
+            fill="#f9feff"
+            stroke="#c6e3e6"
+            strokeWidth="3"
+          />
+          <ellipse
+            cx="85"
+            cy="558"
+            rx="70"
+            ry="17"
+            stroke="#eadba8"
+            strokeWidth="3"
+            transform="rotate(-15 85 558)"
+          />
+          <path
+            d="M191 809c59-25 104 2 139 31M1075 719c58 28 108 19 155-20"
+            stroke="#c9e2e8"
+            strokeDasharray="6 12"
+            strokeWidth="3"
+          />
+        </g>
+        <g fill="#ebd897">
+          <path d="m146 295 4 12 12 4-12 4-4 12-4-12-12-4 12-4 4-12Z" />
+          <path d="m1191 361 3 9 9 3-9 3-3 9-3-9-9-3 9-3 3-9Z" />
+          <path d="m91 95 3 8 8 3-8 3-3 8-3-8-8-3 8-3 3-8Z" />
+        </g>
+        <g fill="#b7ded8">
+          <path d="m1360 586 3 9 9 3-9 3-3 9-3-9-9-3 9-3 3-9Z" />
+          <path d="m311 116 2 7 7 2-7 2-2 7-2-7-7-2 7-2 2-7Z" />
+        </g>
+        <g fill="#d4e2f0">
+          <circle cx="189" cy="242" r="4" />
+          <circle cx="1177" cy="96" r="4" />
+          <circle cx="1298" cy="657" r="4" />
+          <circle cx="376" cy="685" r="4" />
+        </g>
+        <path
+          d="M104 727c22-21 58-21 78 4M499 133c16-13 37-9 45 8"
+          stroke="#badfda"
+          strokeLinecap="round"
+          strokeWidth="3"
+        />
+      </svg>
+      <div aria-hidden="true" className="student-corner-scene">
+        <svg
+          className="student-corner-art"
+          fill="none"
+          viewBox="0 0 340 280"
+        >
+        <defs>
+          <radialGradient id="studentCornerGlow">
+            <stop offset="0" stopColor="#dff8f4" stopOpacity=".78" />
+            <stop offset="1" stopColor="#dff8f4" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="studentCornerPlanet" x1="0" x2="1" y1="0" y2="1">
+            <stop offset="0" stopColor="#f0ffff" />
+            <stop offset="1" stopColor="#c9efeb" />
+          </linearGradient>
+          <linearGradient id="studentCornerRocket" x1="0" x2="1" y1="0" y2="1">
+            <stop offset="0" stopColor="#f8fdff" />
+            <stop offset="1" stopColor="#d9ecf7" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="238" cy="148" fill="url(#studentCornerGlow)" rx="102" ry="94" />
+        <path
+          d="M35 211c68-50 147-90 269-125"
+          stroke="#b7d9df"
+          strokeDasharray="5 9"
+          strokeLinecap="round"
+          strokeWidth="2"
+        />
+        <g>
+          <circle
+            cx="246"
+            cy="145"
+            fill="url(#studentCornerPlanet)"
+            r="55"
+            stroke="#addbd7"
+            strokeWidth="2.5"
+          />
+          <ellipse
+            cx="246"
+            cy="145"
+            rx="82"
+            ry="19"
+            stroke="#ecdba9"
+            strokeWidth="3"
+            transform="rotate(-18 246 145)"
+          />
+          <path
+            d="M216 120c9-9 23-8 31 1M238 167c7-4 14-4 21 0"
+            stroke="#c2e5e1"
+            strokeLinecap="round"
+            strokeWidth="4"
+          />
+        </g>
+        <g strokeLinecap="round" strokeLinejoin="round">
+          <path
+            d="M81 171c20-14 48-17 66 0"
+            fill="#f7fcff"
+            stroke="#b9d9e4"
+            strokeWidth="3"
+          />
+          <path
+            d="M81 171c19-8 47-8 66 0v44c-20-11-47-11-66 0v-44Z"
+            fill="#f8feff"
+            stroke="#b9d9e4"
+            strokeWidth="3"
+          />
+          <path d="M114 164v46" stroke="#c3dfe8" strokeWidth="2.5" />
+          <path
+            d="M92 181h14M122 181h14"
+            stroke="#d6e8ee"
+            strokeWidth="2.5"
+          />
+        </g>
+        <g strokeLinecap="round" strokeLinejoin="round">
+          <path
+            d="M139 77c17-22 38-23 55 0 12 17 12 38 2 56l-28 18-29-18c-11-20-11-40 0-56Z"
+            fill="url(#studentCornerRocket)"
+            stroke="#b9d9e4"
+            strokeWidth="3"
+            transform="rotate(18 168 114)"
+          />
+          <circle
+            cx="168"
+            cy="97"
+            r="10"
+            fill="#e4f8f5"
+            stroke="#a9d8d4"
+            strokeWidth="3"
+            transform="rotate(18 168 114)"
+          />
+          <path
+            d="m142 113-15 17 19-4M190 119l16 16-20-3"
+            fill="#f9ecc4"
+            stroke="#e7d49d"
+            strokeWidth="3"
+            transform="rotate(18 168 114)"
+          />
+          <path
+            d="M158 151c4 15 10 25 11 36 6-10 9-21 8-36"
+            fill="#fff4cf"
+            stroke="#ead59b"
+            strokeWidth="3"
+            transform="rotate(18 168 114)"
+          />
+        </g>
+        <g fill="#f0d98d">
+          <path d="m54 89 3 9 9 3-9 3-3 9-3-9-9-3 9-3 3-9Z" />
+          <path d="m300 69 2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z" />
+        </g>
+        <path
+          d="m65 128 2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Z"
+          fill="#a9ddd7"
+        />
+        <circle cx="55" cy="201" fill="#e8d8a8" r="3" />
+        <circle cx="208" cy="47" fill="#b9dfe4" r="3" />
+        </svg>
+      </div>
+    </>
   );
 }
 
@@ -208,6 +534,9 @@ function StudentShell({ children }: { children: React.ReactNode }) {
     ready: false,
     width: 0,
   });
+  const isExamWorkspace =
+    location.pathname === '/exams' ||
+    /^\/attempts\/[^/]+$/.test(location.pathname);
 
   useLayoutEffect(() => {
     const nav = navRef.current;
@@ -241,8 +570,13 @@ function StudentShell({ children }: { children: React.ReactNode }) {
   }, [location.pathname]);
 
   return (
-    <div className="student-shell">
-      <header className="student-topbar">
+    <div
+      className={`student-shell${
+        isExamWorkspace ? ' is-exam-workspace' : ''
+      }`}
+    >
+      {!isExamWorkspace && (
+        <header className="student-topbar">
         <NavLink className="student-brand" to="/home">
           <BrandMark size={38} />
           <span>
@@ -269,12 +603,13 @@ function StudentShell({ children }: { children: React.ReactNode }) {
               key={item.to}
               to={item.to}
             >
-              <item.icon size={16} />
+              <item.icon size={20} />
               {item.label}
             </NavLink>
           ))}
         </nav>
         <div className="student-user-chip">
+          <StudentEditorMenu />
           <NavLink
             aria-label="打开我的页面"
             className={({ isActive }) =>
@@ -292,9 +627,11 @@ function StudentShell({ children }: { children: React.ReactNode }) {
           </NavLink>
           <ThemeToggle />
         </div>
-      </header>
+        </header>
+      )}
       <main className="student-main">{children}</main>
-      <nav aria-label="移动端学习导航" className="student-bottom-nav">
+      {!isExamWorkspace && (
+        <nav aria-label="移动端学习导航" className="student-bottom-nav">
         {studentNav.slice(0, 2).map((item) => (
           <NavLink
             className={({ isActive }) =>
@@ -326,7 +663,9 @@ function StudentShell({ children }: { children: React.ReactNode }) {
               <span>{item.label}</span>
             </NavLink>
           ))}
-      </nav>
+        </nav>
+      )}
+      <StudentCornerScene />
     </div>
   );
 }

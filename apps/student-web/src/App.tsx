@@ -65,6 +65,7 @@ import {
   StudentCourseCard,
   StudentCoursewareListPage,
 } from './courseware/StudentCoursewareListPage';
+import { StudentBackRow } from './components/StudentBackRow';
 import { ProjectPreviewDialog } from './ProjectPreview';
 
 type AttemptPayload = {
@@ -498,9 +499,11 @@ function StudentPackageDetailPage() {
   }
   return (
     <>
-      <Link className="student-back" to="/question-bank">
-        <ArrowLeft size={16} /> 返回题库
-      </Link>
+      <StudentBackRow>
+        <Link className="student-back" to="/question-bank">
+          <ArrowLeft size={16} /> 返回题库
+        </Link>
+      </StudentBackRow>
       <section className="student-package-hero">
         <div className="student-package-orbit">
           <BookOpen size={38} />
@@ -530,7 +533,7 @@ function StudentPackageDetailPage() {
           <h2>选择一本开始探索</h2>
         </div>
       </div>
-      <div className="student-workbook-grid">
+      <div className="student-workbook-grid student-package-workbooks">
         {data.workbooks.map((workbook, index) => (
           <Link
             className="student-workbook-card"
@@ -577,13 +580,15 @@ function StudentWorkbookPage() {
   });
   if (isLoading || !data) return <LoadingPlanet />;
   return (
-    <>
-      <Link
-        className="student-back"
-        to={`/question-bank/packages/${data.packageId}`}
-      >
-        <ArrowLeft size={16} /> 返回 {data.packageTitle}
-      </Link>
+    <div className="student-workbook-detail">
+      <StudentBackRow>
+        <Link
+          className="student-back"
+          to={`/question-bank/packages/${data.packageId}`}
+        >
+          <ArrowLeft size={16} /> 返回 {data.packageTitle}
+        </Link>
+      </StudentBackRow>
       <section className="student-workbook-hero">
         <div>
           <span className="student-eyebrow">题库练习册</span>
@@ -649,7 +654,7 @@ function StudentWorkbookPage() {
           onClose={() => setActiveAttemptId(null)}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -773,13 +778,15 @@ function StudentPracticePage({
   if (data.status === 'COMPLETED') {
     return (
       <StudentPracticeWindow>
-        <button
-          className="student-back student-back-button"
-          onClick={returnToWorkbook}
-          type="button"
-        >
-          <ArrowLeft size={16} /> 返回练习册
-        </button>
+        <StudentBackRow>
+          <button
+            className="student-back student-back-button"
+            onClick={returnToWorkbook}
+            type="button"
+          >
+            <ArrowLeft size={16} /> 返回练习册
+          </button>
+        </StudentBackRow>
         <section className="student-practice-result">
           <div className="result-medal">
             <Trophy size={58} />
@@ -797,11 +804,11 @@ function StudentPracticePage({
           )}
           <div className="student-practice-result-actions">
             <button
-              className="student-secondary"
+              className="student-back student-back-button student-back-inline"
               onClick={returnToWorkbook}
               type="button"
             >
-              返回练习册
+              <ArrowLeft size={16} /> 返回练习册
             </button>
             <button
               className="student-primary"
@@ -834,13 +841,15 @@ function StudentPracticePage({
       : undefined);
   return (
     <StudentPracticeWindow>
-      <button
-        className="student-back student-back-button"
-        onClick={returnToWorkbook}
-        type="button"
-      >
-        <ArrowLeft size={16} /> 暂离练习
-      </button>
+      <StudentBackRow>
+        <button
+          className="student-back student-back-button"
+          onClick={returnToWorkbook}
+          type="button"
+        >
+          <ArrowLeft size={16} /> 暂离练习
+        </button>
+      </StudentBackRow>
       <section className="student-practice-shell">
         <aside className="student-question-map">
           <span className="student-eyebrow">{workbook?.title}</span>
@@ -1210,17 +1219,17 @@ function AttemptPage({
         {data ? (
           <>
             <div className="attempt-header">
-              <div>
-                <span className="student-eyebrow">正在挑战</span>
-                <h1>一步一步，完成今天的题目</h1>
+              <div className="attempt-header-intro">
+                <RobotBuddy className="attempt-header-robot" />
+                <div className="attempt-header-copy">
+                  <span className="student-eyebrow">正在挑战</span>
+                  <h1>一步一步，完成今天的题目</h1>
+                </div>
               </div>
               <div className="attempt-header-actions">
-                <span className="countdown-chip">
-                  <Clock3 size={16} /> 认真作答
-                </span>
                 {onClose && (
                   <button
-                    className="student-challenge-exit"
+                    className="student-back student-back-button student-back-inline student-challenge-exit"
                     onClick={onClose}
                     type="button"
                   >
@@ -1359,9 +1368,11 @@ function ResultPage() {
           </div>
         </article>
       ))}
-      <Link className="student-primary" to="/exams">
-        返回考试页
-      </Link>
+      <StudentBackRow>
+        <Link className="student-back" to="/exams">
+          <ArrowLeft size={16} /> 返回考试页
+        </Link>
+      </StudentBackRow>
     </>
   );
 }
