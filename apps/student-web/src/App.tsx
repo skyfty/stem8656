@@ -1219,12 +1219,15 @@ function AttemptPage({
         {data ? (
           <>
             <div className="attempt-header">
-              <div className="attempt-header-intro">
-                <RobotBuddy className="attempt-header-robot" />
-                <div className="attempt-header-copy">
-                  <span className="student-eyebrow">正在挑战</span>
-                  <h1>一步一步，完成今天的题目</h1>
-                </div>
+              <RobotBuddy className="attempt-header-robot" />
+              <div className="attempt-header-copy">
+                <span className="student-eyebrow">正在挑战</span>
+                <h1>
+                  <span className="attempt-title-full">
+                    一步一步，完成今天的题目
+                  </span>
+                  <span className="attempt-title-compact">专注答题</span>
+                </h1>
               </div>
               <div className="attempt-header-actions">
                 {onClose && (

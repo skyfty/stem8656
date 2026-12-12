@@ -534,9 +534,6 @@ function StudentShell({ children }: { children: React.ReactNode }) {
     ready: false,
     width: 0,
   });
-  const isExamWorkspace =
-    location.pathname === '/exams' ||
-    /^\/attempts\/[^/]+$/.test(location.pathname);
 
   useLayoutEffect(() => {
     const nav = navRef.current;
@@ -570,13 +567,8 @@ function StudentShell({ children }: { children: React.ReactNode }) {
   }, [location.pathname]);
 
   return (
-    <div
-      className={`student-shell${
-        isExamWorkspace ? ' is-exam-workspace' : ''
-      }`}
-    >
-      {!isExamWorkspace && (
-        <header className="student-topbar">
+    <div className="student-shell">
+      <header className="student-topbar">
         <NavLink className="student-brand" to="/home">
           <BrandMark size={38} />
           <span>
@@ -627,11 +619,9 @@ function StudentShell({ children }: { children: React.ReactNode }) {
           </NavLink>
           <ThemeToggle />
         </div>
-        </header>
-      )}
+      </header>
       <main className="student-main">{children}</main>
-      {!isExamWorkspace && (
-        <nav aria-label="移动端学习导航" className="student-bottom-nav">
+      <nav aria-label="移动端学习导航" className="student-bottom-nav">
         {studentNav.slice(0, 2).map((item) => (
           <NavLink
             className={({ isActive }) =>
@@ -663,8 +653,7 @@ function StudentShell({ children }: { children: React.ReactNode }) {
               <span>{item.label}</span>
             </NavLink>
           ))}
-        </nav>
-      )}
+      </nav>
       <StudentCornerScene />
     </div>
   );

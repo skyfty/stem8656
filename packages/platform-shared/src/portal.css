@@ -650,13 +650,9 @@
   position: relative;
 }
 
-.student-shell.is-exam-workspace {
-  padding-bottom: 0;
-}
-
-.student-shell.is-exam-workspace .student-main {
-  min-height: 100vh;
-  padding: 24px 20px 32px;
+.student-shell:has(.student-challenge-overlay) > .student-topbar,
+.student-shell:has(.student-challenge-overlay) > .student-bottom-nav {
+  display: none;
 }
 
 .student-bottom-nav {
@@ -1075,9 +1071,6 @@
     padding: 24px 14px 96px;
   }
 
-  .student-shell.is-exam-workspace .student-main {
-    padding: 14px 12px 20px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -964,26 +964,41 @@ a {
   border-radius: 23px;
   box-shadow: 0 12px 34px rgb(15 76 92 / 7%);
   padding: 22px;
+  position: relative;
 }
 .attempt-question-number {
-  background: #e3fbf6;
-  border-radius: 11px;
-  color: #0f766e;
+  background: linear-gradient(145deg, #fff2a8, #ffd05d);
+  border: 2px solid rgb(255 255 255 / 96%);
+  border-radius: 12px;
+  box-shadow:
+    0 3px 0 #d59a25,
+    0 7px 14px rgb(245 158 11 / 14%);
+  color: #7e5200;
   display: grid;
   font-family: 'Nunito', sans-serif;
   font-weight: 800;
-  height: 34px;
+  height: 38px;
+  left: 18px;
   place-items: center;
-  width: 34px;
+  position: absolute;
+  top: 18px;
+  transform: rotate(-4deg);
+  width: 38px;
+  z-index: 1;
 }
 .attempt-question h2 {
+  align-items: center;
+  display: flex;
   font-size: calc(17px * var(--student-type-scale));
-  margin: 10px 0 5px;
+  margin: 0;
+  min-height: 38px;
+  padding-left: 50px;
 }
 .attempt-question p {
   color: #60798c;
   font-size: calc(12px * var(--student-type-scale));
   line-height: 1.7;
+  margin: 7px 0 0;
 }
 .submit-challenge {
   display: flex;
@@ -2993,29 +3008,25 @@ a {
 
 .student-shell .student-challenge-window .attempt-header {
   align-items: flex-start;
+  display: grid;
   gap: 18px;
+  grid-template-columns: 94px minmax(0, 1fr) auto;
   position: relative;
-}
-
-.student-shell .student-challenge-window .attempt-header-intro {
-  align-items: center;
-  display: flex;
-  flex: 1;
-  gap: 10px;
-  min-width: 0;
 }
 
 .student-shell .student-challenge-window .attempt-header-robot {
   animation: student-attempt-robot-bob 3.2s ease-in-out infinite;
   filter: drop-shadow(0 10px 12px rgb(13 148 136 / 18%));
-  flex: 0 0 auto;
+  grid-column: 1;
   height: 100px;
-  margin: -17px 0 -15px -5px;
+  margin: -17px 0 -15px;
   transform-origin: center bottom;
   width: 94px;
 }
 
 .student-shell .student-challenge-window .attempt-header-copy {
+  align-self: center;
+  grid-column: 2;
   min-width: 0;
 }
 
@@ -3024,10 +3035,15 @@ a {
   margin-top: 4px;
 }
 
+.student-shell .student-challenge-window .attempt-title-compact {
+  display: none;
+}
+
 .student-shell .student-challenge-window .attempt-header-actions {
   align-items: center;
-  flex: 0 0 auto;
-  margin-left: auto;
+  align-self: center;
+  grid-column: 3;
+  justify-self: end;
   width: auto;
 }
 
@@ -4495,27 +4511,52 @@ a {
 
 @media (max-width: 760px) {
   .student-shell .student-challenge-window .attempt-header {
-    align-items: flex-start;
-    flex-direction: row;
-    gap: 10px;
-  }
-
-  .student-shell .student-challenge-window .attempt-header-intro {
-    align-items: flex-start;
-    flex: 1;
+    column-gap: 8px;
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    margin-bottom: 12px;
+    row-gap: 0;
+    align-items: center;
   }
 
   .student-shell .student-challenge-window .attempt-header-robot {
+    grid-column: 1;
+    grid-row: 1;
     height: 76px;
-    margin: -10px 0 -8px -4px;
+    margin: -10px 0 -8px;
     width: 72px;
+  }
+
+  .student-shell .student-challenge-window .attempt-header-copy {
+    align-self: center;
+    grid-column: 2;
+    grid-row: 1;
   }
 
   .student-shell .student-challenge-window .attempt-header-copy h1 {
     font-size: calc(18px * var(--student-type-scale));
+    line-height: 1.35;
+    margin: 0;
+  }
+
+  .student-shell .student-challenge-window
+    .attempt-header-copy
+    .student-eyebrow {
+    display: none;
+  }
+
+  .student-shell .student-challenge-window .attempt-title-full {
+    display: none;
+  }
+
+  .student-shell .student-challenge-window .attempt-title-compact {
+    display: inline;
+    white-space: nowrap;
   }
 
   .student-shell .student-challenge-window .attempt-header-actions {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
     width: auto;
   }
 
@@ -4523,6 +4564,23 @@ a {
     font-size: calc(12px * var(--student-type-scale));
     min-height: 44px;
     padding: 7px 14px 7px 9px;
+  }
+
+  .student-shell .student-challenge-window .attempt-question {
+    padding: 16px;
+  }
+
+  .student-shell .student-challenge-window .attempt-question-number {
+    height: 32px;
+    left: 13px;
+    top: 13px;
+    width: 32px;
+  }
+
+  .student-shell .student-challenge-window .attempt-question h2 {
+    font-size: calc(16px * var(--student-type-scale));
+    min-height: 32px;
+    padding-left: 42px;
   }
 
   .student-shell .student-editor-menu {
