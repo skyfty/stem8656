@@ -4,10 +4,10 @@ import type {
   PracticeAttemptDetail,
   PracticeWorkbookDetail,
   ProjectSummary,
+  Question,
   QuestionBankMeta,
   QuestionCategoryNode,
   QuestionPackage,
-  Question,
 } from '@stem86/platform-shared';
 
 import {
@@ -58,13 +58,13 @@ import {
   useParams,
 } from 'react-router-dom';
 
-import { ProjectPreviewDialog } from './ProjectPreview';
 import { StudentCoursewareDetailPage } from './courseware/StudentCoursewareDetailPage';
 import {
   type CoursewareCatalog,
   StudentCourseCard,
   StudentCoursewareListPage,
 } from './courseware/StudentCoursewareListPage';
+import { ProjectPreviewDialog } from './ProjectPreview';
 
 type AttemptPayload = {
   answers: Record<string, unknown>;
@@ -90,7 +90,11 @@ function PageTitle({
 }
 
 function LoadingPlanet() {
-  return <div className="student-loading"><Rocket className="float-rocket" size={26} /> 正在点亮学习星球…</div>;
+  return (
+    <div className="student-loading">
+      <Rocket className="float-rocket" size={26} /> 正在点亮学习星球…
+    </div>
+  );
 }
 
 function HomePage() {
@@ -98,7 +102,12 @@ function HomePage() {
   const { data } = useQuery({
     queryFn: () =>
       api<{
-        attempts: Array<{ examId: string; id: string; score: null | number; status: string }>;
+        attempts: Array<{
+          examId: string;
+          id: string;
+          score: null | number;
+          status: string;
+        }>;
         courses: number;
         exams: number;
         organizationName: string;
@@ -107,29 +116,41 @@ function HomePage() {
     queryKey: ['student-dashboard'],
   });
   const { data: catalog } = useQuery({
-    queryFn: () =>
-      api<CoursewareCatalog>('/student/coursewares?pageSize=6'),
+    queryFn: () => api<CoursewareCatalog>('/student/coursewares?pageSize=6'),
     queryKey: ['student-coursewares', 'home'],
   });
   const { data: profile } = useQuery({
-    queryFn: () => api<{ streakDays: number; completedLessons: number }>('/student/profile'),
+    queryFn: () =>
+      api<{ completedLessons: number; streakDays: number }>('/student/profile'),
     queryKey: ['student-profile'],
   });
   const progress = Math.min(
     100,
-    Math.round(((profile?.completedLessons ?? 2) / Math.max(1, data?.courses ?? 5)) * 100),
+    Math.round(
+      ((profile?.completedLessons ?? 2) / Math.max(1, data?.courses ?? 5)) *
+        100,
+    ),
   );
   return (
     <>
       <span className="sparkle-field" />
       <section className="student-hero">
         <div className="student-hero-copy">
-          <span className="welcome-chip"><Sparkles size={14} /> 今天也要发现新大陆</span>
-          <h1>嗨，{user?.name ?? '小探险家'}！<br /><em>准备好继续出发了吗？</em></h1>
+          <span className="welcome-chip">
+            <Sparkles size={14} /> 今天也要发现新大陆
+          </span>
+          <h1>
+            嗨，{user?.name ?? '小探险家'}！<br />
+            <em>准备好继续出发了吗？</em>
+          </h1>
           <p>每一次动手，都会让你的学习星球亮起一颗新星星。</p>
           <div className="student-hero-actions">
-            <Link className="student-primary" to="/courses"><Compass size={18} /> 继续探索</Link>
-            <Link className="student-secondary" to="/question-bank"><Brain size={18} /> 去挑战</Link>
+            <Link className="student-primary" to="/courses">
+              <Compass size={18} /> 继续探索
+            </Link>
+            <Link className="student-secondary" to="/question-bank">
+              <Brain size={18} /> 去挑战
+            </Link>
           </div>
         </div>
         <div className="student-hero-visual">
@@ -142,19 +163,45 @@ function HomePage() {
 
       <div className="student-overview">
         <div className="progress-orbit-card">
-          <div className="progress-ring" style={{ '--progress': `${progress * 3.6}deg` } as React.CSSProperties}>
+          <div
+            className="progress-ring"
+            style={
+              { '--progress': `${progress * 3.6}deg` } as React.CSSProperties
+            }
+          >
             <span>{progress}%</span>
           </div>
-          <div><small>本周探索进度</small><strong>{profile?.completedLessons ?? 2} 个课时完成</strong><p>再完成一个任务，就点亮新徽章！</p></div>
+          <div>
+            <small>本周探索进度</small>
+            <strong>{profile?.completedLessons ?? 2} 个课时完成</strong>
+            <p>再完成一个任务，就点亮新徽章！</p>
+          </div>
         </div>
-        <div className="streak-card"><Flame size={28} /><div><strong>{profile?.streakDays ?? 3} 天</strong><span>连续学习</span></div></div>
-        <div className="star-card"><Star fill="currentColor" size={28} /><div><strong>{data?.projects ?? 0}</strong><span>我的作品</span></div></div>
+        <div className="streak-card">
+          <Flame size={28} />
+          <div>
+            <strong>{profile?.streakDays ?? 3} 天</strong>
+            <span>连续学习</span>
+          </div>
+        </div>
+        <div className="star-card">
+          <Star fill="currentColor" size={28} />
+          <div>
+            <strong>{data?.projects ?? 0}</strong>
+            <span>我的作品</span>
+          </div>
+        </div>
       </div>
 
       <section className="planet-section">
         <div className="student-section-heading">
-          <div><span>继续探索</span><h2>这些课程在等你</h2></div>
-          <Link to="/courses">全部课程 <ArrowRight size={15} /></Link>
+          <div>
+            <span>继续探索</span>
+            <h2>这些课程在等你</h2>
+          </div>
+          <Link to="/courses">
+            全部课程 <ArrowRight size={15} />
+          </Link>
         </div>
         <div className="student-course-grid">
           {(catalog?.items ?? []).slice(0, 3).map((course) => (
@@ -162,7 +209,6 @@ function HomePage() {
           ))}
         </div>
       </section>
-
     </>
   );
 }
@@ -202,11 +248,11 @@ function QuestionBankPage() {
     queryKey: ['student-question-bank-meta'],
   });
   const params = new URLSearchParams({
-    ...(subject !== '全部' ? { subject } : {}),
-    ...(examCategory !== '全部' ? { examCategory } : {}),
-    ...(level !== '全部' ? { levels: level } : {}),
-    ...(year !== '全部' ? { year } : {}),
-    ...(categoryId !== '全部' ? { categoryIds: categoryId } : {}),
+    ...(subject === '全部' ? {} : { subject }),
+    ...(examCategory === '全部' ? {} : { examCategory }),
+    ...(level === '全部' ? {} : { levels: level }),
+    ...(year === '全部' ? {} : { year }),
+    ...(categoryId === '全部' ? {} : { categoryIds: categoryId }),
     ...(keyword ? { keyword } : {}),
     page: String(page),
     pageSize: '12',
@@ -251,9 +297,7 @@ function QuestionBankPage() {
             value={subject}
           >
             <option value="全部">全部科目</option>
-            {meta?.subjects.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
+            {meta?.subjects.map((item) => <option key={item}>{item}</option>)}
           </select>
           <select
             onChange={(event) => setExamCategory(event.target.value)}
@@ -269,9 +313,7 @@ function QuestionBankPage() {
             value={level}
           >
             <option value="全部">全部级别</option>
-            {meta?.levels.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
+            {meta?.levels.map((item) => <option key={item}>{item}</option>)}
           </select>
           <select
             onChange={(event) => setYear(event.target.value)}
@@ -389,9 +431,7 @@ function StudentPackageDetailPage() {
   const { packageId = '' } = useParams();
   const { data, isLoading } = useQuery({
     queryFn: () =>
-      api<QuestionPackage>(
-        `/student/question-bank/packages/${packageId}`,
-      ),
+      api<QuestionPackage>(`/student/question-bank/packages/${packageId}`),
     queryKey: ['student-question-package', packageId],
   });
   if (isLoading || !data) {
@@ -479,7 +519,10 @@ function StudentWorkbookPage() {
   if (isLoading || !data) return <LoadingPlanet />;
   return (
     <>
-      <Link className="student-back" to={`/question-bank/packages/${data.packageId}`}>
+      <Link
+        className="student-back"
+        to={`/question-bank/packages/${data.packageId}`}
+      >
         <ArrowLeft size={16} /> 返回 {data.packageTitle}
       </Link>
       <section className="student-workbook-hero">
@@ -490,14 +533,12 @@ function StudentWorkbookPage() {
           <div className="student-card-tags">
             <span>{data.subject}</span>
             <span>{data.items.length} 道题</span>
-            {data.levels?.map((level) => (
-              <span key={level}>{level}</span>
-            ))}
+            {data.levels?.map((level) => <span key={level}>{level}</span>)}
           </div>
         </div>
         <button
           className="student-primary"
-          disabled={!data.items.length || start.isPending}
+          disabled={data.items.length === 0 || start.isPending}
           onClick={() => start.mutate(false)}
           type="button"
         >
@@ -564,7 +605,7 @@ function StudentPracticePage() {
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState('');
   const [feedback, setFeedback] = useState<
-    Record<string, { correct: null | boolean; explanation: string }>
+    Record<string, { correct: boolean | null; explanation: string }>
   >({});
   const { data, isLoading } = useQuery({
     queryFn: () =>
@@ -585,7 +626,9 @@ function StudentPracticePage() {
     if (!data || data.status === 'COMPLETED') return;
     const first = data.questions?.findIndex(
       (question) =>
-        !data.answers.some((answerItem) => answerItem.questionId === question.id),
+        !data.answers.some(
+          (answerItem) => answerItem.questionId === question.id,
+        ),
     );
     setIndex(first !== undefined && first >= 0 ? first : 0);
   }, [data?.id]);
@@ -625,7 +668,10 @@ function StudentPracticePage() {
   });
   const submitProgramming = useMutation({
     mutationFn: (questionId: string) =>
-      post(`/student/question-bank/attempts/${attemptId}/programming/${questionId}`, {}),
+      post(
+        `/student/question-bank/attempts/${attemptId}/programming/${questionId}`,
+        {},
+      ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ['student-practice-attempt', attemptId],
@@ -655,8 +701,8 @@ function StudentPracticePage() {
           <span className="student-eyebrow">练习完成</span>
           <h1>{data.score ?? 0} 分</h1>
           <p>
-            客观题答对 {data.objectiveCorrect ?? 0} /{' '}
-            {data.objectiveCount ?? 0} 道
+            客观题答对 {data.objectiveCorrect ?? 0} / {data.objectiveCount ?? 0}{' '}
+            道
           </p>
           {data.answers.some((item) => item.correct === null) && (
             <div className="student-pending-grade">
@@ -689,9 +735,7 @@ function StudentPracticePage() {
       </div>
     );
   }
-  const selectedValues = answer
-    ? answer.split('|').filter(Boolean)
-    : [];
+  const selectedValues = answer ? answer.split('|').filter(Boolean) : [];
   const liveFeedback =
     feedback[current.id] ??
     (currentAnswer
@@ -762,7 +806,10 @@ function StudentPracticePage() {
             </div>
           </div>
           <h1>{current.title}</h1>
-          <SafeHtml className="student-practice-content" html={current.content} />
+          <SafeHtml
+            className="student-practice-content"
+            html={current.content}
+          />
           {current.type === 'SINGLE' && (
             <div className="answer-options">
               {current.options.map((option, optionIndex) => {
@@ -792,7 +839,9 @@ function StudentPracticePage() {
                 const value = String.fromCharCode(65 + optionIndex);
                 return (
                   <label
-                    className={selectedValues.includes(value) ? 'is-selected' : ''}
+                    className={
+                      selectedValues.includes(value) ? 'is-selected' : ''
+                    }
                     key={option}
                   >
                     <input
@@ -801,7 +850,9 @@ function StudentPracticePage() {
                       onChange={() =>
                         setAnswer(
                           selectedValues.includes(value)
-                            ? selectedValues.filter((item) => item !== value).join('|')
+                            ? selectedValues
+                                .filter((item) => item !== value)
+                                .join('|')
                             : [...selectedValues, value].join('|'),
                         )
                       }
@@ -851,7 +902,8 @@ function StudentPracticePage() {
               <Rocket size={34} />
               <h3>在代码编辑器中完成作品</h3>
               <p>
-                使用 {current.editorKind?.toUpperCase()} 创作，保存后回到这里提交。
+                使用 {current.editorKind?.toUpperCase()}{' '}
+                创作，保存后回到这里提交。
               </p>
               <button
                 className="student-primary"
@@ -956,11 +1008,13 @@ function StudentPracticePage() {
 function ExamCards({ mock }: { mock: boolean }) {
   const queryClient = useQueryClient();
   const { data = [] } = useQuery({
-    queryFn: () => api<Exam[]>(`/student/exams?mode=${mock ? 'MOCK' : 'TIMED'}`),
+    queryFn: () =>
+      api<Exam[]>(`/student/exams?mode=${mock ? 'MOCK' : 'TIMED'}`),
     queryKey: ['student-exams', mock ? 'mock' : 'timed'],
   });
   const start = useMutation({
-    mutationFn: (id: string) => post<AttemptPayload>(`/student/exams/${id}/start`, {}),
+    mutationFn: (id: string) =>
+      post<AttemptPayload>(`/student/exams/${id}/start`, {}),
     onSuccess: async (attempt) => {
       await queryClient.invalidateQueries({ queryKey: ['student-exams'] });
       location.assign(`/attempts/${attempt.id}`);
@@ -968,20 +1022,56 @@ function ExamCards({ mock }: { mock: boolean }) {
   });
   return (
     <>
-      {mock && <Link className="mock-banner" to="/mock-exams"><Sparkles size={22} /><div><strong>模拟挑战可以多次练习</strong><small>每次提交都会记录你的进步</small></div><Rocket size={28} /></Link>}
+      {mock && (
+        <Link className="mock-banner" to="/mock-exams">
+          <Sparkles size={22} />
+          <div>
+            <strong>模拟挑战可以多次练习</strong>
+            <small>每次提交都会记录你的进步</small>
+          </div>
+          <Rocket size={28} />
+        </Link>
+      )}
       <div className="exam-adventure-grid">
         {data.map((exam, index) => (
           <article className="student-exam-card" key={exam.id}>
-            <div className={`exam-medal medal-${index % 3}`}><Trophy size={28} /></div>
+            <div className={`exam-medal medal-${index % 3}`}>
+              <Trophy size={28} />
+            </div>
             <span className="exam-type">{mock ? '模拟挑战' : '正式挑战'}</span>
             <h2>{exam.title}</h2>
-            <p>{new Date(exam.closeAt ?? Date.now()).toLocaleDateString()} 前完成</p>
-            <div className="exam-facts"><span><Clock3 size={14} /> {exam.durationMinutes} 分钟</span><span><Target size={14} /> {exam.questionCount} 题</span><span><RepeatIcon /> {exam.attempts} 次机会</span></div>
-            <button className="student-primary full" disabled={start.isPending} onClick={() => start.mutate(exam.id)} type="button"><Play size={16} /> 开始挑战</button>
+            <p>
+              {new Date(exam.closeAt ?? Date.now()).toLocaleDateString()} 前完成
+            </p>
+            <div className="exam-facts">
+              <span>
+                <Clock3 size={14} /> {exam.durationMinutes} 分钟
+              </span>
+              <span>
+                <Target size={14} /> {exam.questionCount} 题
+              </span>
+              <span>
+                <RepeatIcon /> {exam.attempts} 次机会
+              </span>
+            </div>
+            <button
+              className="student-primary full"
+              disabled={start.isPending}
+              onClick={() => start.mutate(exam.id)}
+              type="button"
+            >
+              <Play size={16} /> 开始挑战
+            </button>
           </article>
         ))}
       </div>
-      {!data.length && <div className="student-empty"><Trophy size={32} /><h3>暂时没有新的挑战</h3><p>先去课程和题库积攒能量吧。</p></div>}
+      {data.length === 0 && (
+        <div className="student-empty">
+          <Trophy size={32} />
+          <h3>暂时没有新的挑战</h3>
+          <p>先去课程和题库积攒能量吧。</p>
+        </div>
+      )}
     </>
   );
 }
@@ -1006,8 +1096,13 @@ function AttemptPage() {
   return (
     <>
       <div className="attempt-header">
-        <div><span className="student-eyebrow">正在挑战</span><h1>一步一步，完成今天的题目</h1></div>
-        <span className="countdown-chip"><Clock3 size={16} /> 认真作答</span>
+        <div>
+          <span className="student-eyebrow">正在挑战</span>
+          <h1>一步一步，完成今天的题目</h1>
+        </div>
+        <span className="countdown-chip">
+          <Clock3 size={16} /> 认真作答
+        </span>
       </div>
       <div className="attempt-stack">
         {data.questions.map((question, index) => (
@@ -1018,24 +1113,66 @@ function AttemptPage() {
             {question.options?.length > 0 ? (
               <div className="answer-options">
                 {question.options.map((option, optionIndex) => {
-                  const value = question.type === 'MULTIPLE' ? option : String.fromCharCode(65 + optionIndex);
-                  const current = answers[question.id] as string[] | string | undefined;
-                  const selected = Array.isArray(current) ? current.includes(value) : current === value;
-                  return <label className={selected ? 'is-selected' : ''} key={option}><input checked={selected} onChange={() => {
-                    if (question.type === 'MULTIPLE') {
-                      const values = Array.isArray(current) ? current : [];
-                      setAnswers({ ...answers, [question.id]: selected ? values.filter((item) => item !== value) : [...values, value] });
-                    } else setAnswers({ ...answers, [question.id]: value });
-                  }} type={question.type === 'MULTIPLE' ? 'checkbox' : 'radio'} /><span>{option}</span></label>;
+                  const value =
+                    question.type === 'MULTIPLE'
+                      ? option
+                      : String.fromCharCode(65 + optionIndex);
+                  const current = answers[question.id] as
+                    | string
+                    | string[]
+                    | undefined;
+                  const selected = Array.isArray(current)
+                    ? current.includes(value)
+                    : current === value;
+                  return (
+                    <label
+                      className={selected ? 'is-selected' : ''}
+                      key={option}
+                    >
+                      <input
+                        checked={selected}
+                        onChange={() => {
+                          if (question.type === 'MULTIPLE') {
+                            const values = Array.isArray(current)
+                              ? current
+                              : [];
+                            setAnswers({
+                              ...answers,
+                              [question.id]: selected
+                                ? values.filter((item) => item !== value)
+                                : [...values, value],
+                            });
+                          } else
+                            setAnswers({ ...answers, [question.id]: value });
+                        }}
+                        type={
+                          question.type === 'MULTIPLE' ? 'checkbox' : 'radio'
+                        }
+                      />
+                      <span>{option}</span>
+                    </label>
+                  );
                 })}
               </div>
             ) : (
-              <textarea onChange={(event) => setAnswers({ ...answers, [question.id]: event.target.value })} rows={4} value={String(answers[question.id] ?? '')} />
+              <textarea
+                onChange={(event) =>
+                  setAnswers({ ...answers, [question.id]: event.target.value })
+                }
+                rows={4}
+                value={String(answers[question.id] ?? '')}
+              />
             )}
           </article>
         ))}
       </div>
-      <button className="student-primary submit-challenge" onClick={() => submit.mutate()} type="button">完成挑战 <CheckCircle2 size={18} /></button>
+      <button
+        className="student-primary submit-challenge"
+        onClick={() => submit.mutate()}
+        type="button"
+      >
+        完成挑战 <CheckCircle2 size={18} />
+      </button>
     </>
   );
 }
@@ -1044,23 +1181,49 @@ function ResultPage() {
   const { attemptId } = useParams();
   const { data } = useQuery({
     enabled: Boolean(attemptId),
-    queryFn: () => api<{ examTitle: string; questions?: Question[]; releaseAnswers: boolean; score: null | number }>(`/student/attempts/${attemptId}/result`),
+    queryFn: () =>
+      api<{
+        examTitle: string;
+        questions?: Question[];
+        releaseAnswers: boolean;
+        score: null | number;
+      }>(`/student/attempts/${attemptId}/result`),
     queryKey: ['student-result', attemptId],
   });
   if (!data) return <LoadingPlanet />;
   return (
     <>
       <section className="result-banner">
-        <div className="result-medal"><Award size={42} /></div>
-        <div><span className="student-eyebrow">挑战完成</span><h1>{data.examTitle}</h1><p>{data.releaseAnswers ? '看看每道题的知识点，再进步一点。' : '成绩已记录，稍后可以查看解析。'}</p></div>
-        <div className="result-score"><strong>{data.score ?? '--'}</strong><span>分</span></div>
+        <div className="result-medal">
+          <Award size={42} />
+        </div>
+        <div>
+          <span className="student-eyebrow">挑战完成</span>
+          <h1>{data.examTitle}</h1>
+          <p>
+            {data.releaseAnswers
+              ? '看看每道题的知识点，再进步一点。'
+              : '成绩已记录，稍后可以查看解析。'}
+          </p>
+        </div>
+        <div className="result-score">
+          <strong>{data.score ?? '--'}</strong>
+          <span>分</span>
+        </div>
       </section>
       {data.questions?.map((question, index) => (
         <article className="result-question" key={question.id}>
-          <span>{index + 1}</span><div><h2>{question.title}</h2><strong>正确答案：{String(question.answer)}</strong><p>{question.explanation}</p></div>
+          <span>{index + 1}</span>
+          <div>
+            <h2>{question.title}</h2>
+            <strong>正确答案：{String(question.answer)}</strong>
+            <p>{question.explanation}</p>
+          </div>
         </article>
       ))}
-      <Link className="student-primary" to="/exams">返回考试页</Link>
+      <Link className="student-primary" to="/exams">
+        返回考试页
+      </Link>
     </>
   );
 }
@@ -1072,7 +1235,8 @@ function ProjectsPage() {
     null,
   );
   const { data = [] } = useQuery({
-    queryFn: () => api<ProjectSummary[]>(`/projects${kind ? `?kind=${kind}` : ''}`),
+    queryFn: () =>
+      api<ProjectSummary[]>(`/projects${kind ? `?kind=${kind}` : ''}`),
     queryKey: ['student-projects', kind],
   });
   async function open(project: ProjectSummary, action: 'edit' | 'run') {
@@ -1080,7 +1244,11 @@ function ProjectsPage() {
       setPreviewProject(project);
       return;
     }
-    const session = await post<{ launchUrl: string }>('/editor-sessions', { action, kind: project.kind, projectId: project.id });
+    const session = await post<{ launchUrl: string }>('/editor-sessions', {
+      action,
+      kind: project.kind,
+      projectId: project.id,
+    });
     window.open(session.launchUrl, '_blank', 'noopener,noreferrer');
   }
   async function remove(project: ProjectSummary) {
@@ -1093,15 +1261,48 @@ function ProjectsPage() {
       <PageTitle description="这些是你亲手创造的小世界。">我的作品</PageTitle>
       <div className="student-project-toolbar">
         <div className="student-filter-pills">
-          {[['全部', ''], ['Scratch', 'scratch'], ['Python', 'python'], ['C++', 'cpp']].map(([label, value]) => <button className={kind === value ? 'is-active' : ''} key={label} onClick={() => setKind(value)} type="button">{label}</button>)}
+          {[
+            ['全部', ''],
+            ['Scratch', 'scratch'],
+            ['Python', 'python'],
+            ['C++', 'cpp'],
+          ].map(([label, value]) => (
+            <button
+              className={kind === value ? 'is-active' : ''}
+              key={label}
+              onClick={() => setKind(value)}
+              type="button"
+            >
+              {label}
+            </button>
+          ))}
         </div>
-        <Link className="student-primary" to="/editors"><Rocket size={17} /> 新作品</Link>
+        <Link className="student-primary" to="/editors">
+          <Rocket size={17} /> 新作品
+        </Link>
       </div>
       <div className="student-project-grid">
         {data.map((project) => (
-          <article className={`student-project-card project-${project.kind}`} key={project.id}>
-            <div className="student-project-art"><span>{project.kind === 'scratch' ? '🧩' : project.kind === 'python' ? '🐍' : '⚡'}</span></div>
-            <div><small>{project.kind.toUpperCase()} · 修订 {project.revision}</small><h2>{project.name}</h2><p>{new Date(project.updatedAt).toLocaleString()}</p></div>
+          <article
+            className={`student-project-card project-${project.kind}`}
+            key={project.id}
+          >
+            <div className="student-project-art">
+              <span>
+                {project.kind === 'scratch'
+                  ? '🧩'
+                  : (project.kind === 'python'
+                    ? '🐍'
+                    : '⚡')}
+              </span>
+            </div>
+            <div>
+              <small>
+                {project.kind.toUpperCase()} · 修订 {project.revision}
+              </small>
+              <h2>{project.name}</h2>
+              <p>{new Date(project.updatedAt).toLocaleString()}</p>
+            </div>
             <div className="student-project-actions">
               <button
                 aria-label="运行作品"
@@ -1131,7 +1332,13 @@ function ProjectsPage() {
           </article>
         ))}
       </div>
-      {!data.length && <div className="student-empty"><FolderKanban size={32} /><h3>还没有自己的作品</h3><p>打开编程环境，开始创造吧。</p></div>}
+      {data.length === 0 && (
+        <div className="student-empty">
+          <FolderKanban size={32} />
+          <h3>还没有自己的作品</h3>
+          <p>打开编程环境，开始创造吧。</p>
+        </div>
+      )}
       <ProjectPreviewDialog
         onClose={() => setPreviewProject(null)}
         project={previewProject}
@@ -1265,7 +1472,7 @@ function StudentEditorsPage() {
             </article>
           ))}
         </div>
-        {!data.length && (
+        {data.length === 0 && (
           <div className="student-empty">
             <FolderKanban size={32} />
             <h3>还没有自己的作品</h3>
@@ -1286,9 +1493,7 @@ function StudentEditorsPage() {
             </span>
             <button
               disabled={currentPage === pageCount}
-              onClick={() =>
-                setPage((value) => Math.min(pageCount, value + 1))
-              }
+              onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
               type="button"
             >
               下一页 <ChevronRight size={16} />
@@ -1312,7 +1517,12 @@ function ProfilePage() {
         classes: string[];
         completedLessons: number;
         organizationName: string;
-        recentAttempts: Array<{ examTitle: string; id: string; score: null | number; status: string }>;
+        recentAttempts: Array<{
+          examTitle: string;
+          id: string;
+          score: null | number;
+          status: string;
+        }>;
         streakDays: number;
         subjects: string[];
         user: { name: string; phone: string };
@@ -1322,21 +1532,63 @@ function ProfilePage() {
   return (
     <>
       <div className="profile-stats">
-        <div><Flame size={22} /><strong>{data?.streakDays ?? 0} 天</strong><span>连续学习</span></div>
-        <div><BookOpen size={22} /><strong>{data?.completedLessons ?? 0}</strong><span>完成课时</span></div>
-        <div><Star size={22} /><strong>{data?.subjects.length ?? 0}</strong><span>授权科目</span></div>
+        <div>
+          <Flame size={22} />
+          <strong>{data?.streakDays ?? 0} 天</strong>
+          <span>连续学习</span>
+        </div>
+        <div>
+          <BookOpen size={22} />
+          <strong>{data?.completedLessons ?? 0}</strong>
+          <span>完成课时</span>
+        </div>
+        <div>
+          <Star size={22} />
+          <strong>{data?.subjects.length ?? 0}</strong>
+          <span>授权科目</span>
+        </div>
       </div>
       <div className="profile-columns">
         <section className="profile-card">
           <h2>最近的挑战</h2>
-          {(data?.recentAttempts ?? []).map((attempt) => <div className="profile-row" key={attempt.id}><span><Trophy size={17} /></span><div><strong>{attempt.examTitle}</strong><small>{attempt.status}</small></div><b>{attempt.score ?? '--'} 分</b></div>)}
-          {!data?.recentAttempts.length && <p className="student-muted">还没有考试记录。</p>}
+          {(data?.recentAttempts ?? []).map((attempt) => (
+            <div className="profile-row" key={attempt.id}>
+              <span>
+                <Trophy size={17} />
+              </span>
+              <div>
+                <strong>{attempt.examTitle}</strong>
+                <small>{attempt.status}</small>
+              </div>
+              <b>{attempt.score ?? '--'} 分</b>
+            </div>
+          ))}
+          {!data?.recentAttempts.length && (
+            <p className="student-muted">还没有考试记录。</p>
+          )}
         </section>
         <section className="profile-card">
           <h2>我的学习权限</h2>
-          <div className="subject-bubbles">{data?.subjects.map((subject) => <span key={subject}>{subject}</span>)}</div>
-          <div className="profile-links"><Link to="/editors"><FolderKanban size={16} /> 编程与作品</Link><Link to="/mock-exams"><Compass size={16} /> 模拟挑战</Link></div>
-          <button className="student-secondary full" onClick={logout} type="button">退出登录</button>
+          <div className="subject-bubbles">
+            {data?.subjects.map((subject) => (
+              <span key={subject}>{subject}</span>
+            ))}
+          </div>
+          <div className="profile-links">
+            <Link to="/editors">
+              <FolderKanban size={16} /> 编程与作品
+            </Link>
+            <Link to="/mock-exams">
+              <Compass size={16} /> 模拟挑战
+            </Link>
+          </div>
+          <button
+            className="student-secondary full"
+            onClick={logout}
+            type="button"
+          >
+            退出登录
+          </button>
         </section>
       </div>
       <p className="phone-line">账号：{data?.user.phone ?? user?.phone}</p>

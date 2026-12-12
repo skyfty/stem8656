@@ -23,8 +23,9 @@ import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 
 import { useAuth } from './auth';
-import './portal.css';
 import { BrandMark, brandName, ThemeToggle } from './theme';
+
+import './portal.css';
 
 const teacherGroups = [
   {
@@ -51,9 +52,7 @@ const teacherGroups = [
   },
   {
     label: '创作空间',
-    items: [
-      { icon: FolderKanban, label: '作品管理', to: '/projects' },
-    ],
+    items: [{ icon: FolderKanban, label: '作品管理', to: '/projects' }],
   },
 ];
 
@@ -96,7 +95,14 @@ export function RobotBuddy({ className = '' }: { className?: string }) {
         x="28"
         y="42"
       />
-      <rect fill="url(#robotFace)" height="48" rx="17" width="76" x="42" y="55" />
+      <rect
+        fill="url(#robotFace)"
+        height="48"
+        rx="17"
+        width="76"
+        x="42"
+        y="55"
+      />
       <circle cx="64" cy="78" fill="#0f766e" r="6" />
       <circle cx="96" cy="78" fill="#0f766e" r="6" />
       <path
@@ -107,10 +113,20 @@ export function RobotBuddy({ className = '' }: { className?: string }) {
         strokeWidth="5"
       />
       <rect fill="#f59e0b" height="50" rx="18" width="66" x="47" y="113" />
-      <path d="M47 127H27M113 127h20" stroke="#1d4ed8" strokeLinecap="round" strokeWidth="8" />
+      <path
+        d="M47 127H27M113 127h20"
+        stroke="#1d4ed8"
+        strokeLinecap="round"
+        strokeWidth="8"
+      />
       <circle cx="24" cy="127" fill="#fb7185" r="9" />
       <circle cx="136" cy="127" fill="#fb7185" r="9" />
-      <path d="M58 133h14M88 133h14" stroke="#fff7ed" strokeLinecap="round" strokeWidth="5" />
+      <path
+        d="M58 133h14M88 133h14"
+        stroke="#fff7ed"
+        strokeLinecap="round"
+        strokeWidth="5"
+      />
     </svg>
   );
 }
@@ -197,7 +213,7 @@ function StudentShell({ children }: { children: React.ReactNode }) {
             <small>{brandName}</small>
           </span>
         </NavLink>
-        <nav className="student-pill-nav" aria-label="学习导航">
+        <nav aria-label="学习导航" className="student-pill-nav">
           {studentNav.map((item) => (
             <NavLink
               className={({ isActive }) =>
@@ -212,7 +228,9 @@ function StudentShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="student-user-chip">
-          <div className="student-avatar">{user?.name?.slice(0, 1) ?? '星'}</div>
+          <div className="student-avatar">
+            {user?.name?.slice(0, 1) ?? '星'}
+          </div>
           <span>
             <strong>{user?.name}</strong>
             <small>{membership?.organizationName}</small>
@@ -221,7 +239,7 @@ function StudentShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="student-main">{children}</main>
-      <nav className="student-bottom-nav" aria-label="移动端学习导航">
+      <nav aria-label="移动端学习导航" className="student-bottom-nav">
         {studentNav.slice(0, 2).map((item) => (
           <NavLink
             className={({ isActive }) =>
@@ -242,16 +260,16 @@ function StudentShell({ children }: { children: React.ReactNode }) {
           .filter((item) => item.to !== '/editors')
           .slice(2)
           .map((item) => (
-          <NavLink
-            className={({ isActive }) =>
-              `student-bottom-link ${isActive ? 'is-active' : ''}`
-            }
-            key={item.to}
-            to={item.to}
-          >
-            <item.icon size={20} />
-            <span>{item.label}</span>
-          </NavLink>
+            <NavLink
+              className={({ isActive }) =>
+                `student-bottom-link ${isActive ? 'is-active' : ''}`
+              }
+              key={item.to}
+              to={item.to}
+            >
+              <item.icon size={20} />
+              <span>{item.label}</span>
+            </NavLink>
           ))}
       </nav>
     </div>
@@ -259,8 +277,8 @@ function StudentShell({ children }: { children: React.ReactNode }) {
 }
 
 export function AppShell({
-  children,
   portal,
+  children,
 }: {
   children: React.ReactNode;
   portal: 'student' | 'teacher';

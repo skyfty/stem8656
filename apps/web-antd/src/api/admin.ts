@@ -239,10 +239,7 @@ export const setAdminWorkbookQuestions = (
   );
 
 export const createAdminQuestion = (data: Record<string, unknown>) =>
-  requestClient.post<AdminQuestion>(
-    '/v1/admin/question-bank/questions',
-    data,
-  );
+  requestClient.post<AdminQuestion>('/v1/admin/question-bank/questions', data);
 
 export const updateAdminQuestion = (
   id: string,
@@ -261,9 +258,7 @@ export const getAdminQuestionCategories = (includeArchived = false) =>
     `/v1/admin/question-bank/categories?includeArchived=${includeArchived ? '1' : '0'}`,
   );
 
-export const createAdminQuestionCategory = (
-  data: Record<string, unknown>,
-) =>
+export const createAdminQuestionCategory = (data: Record<string, unknown>) =>
   requestClient.post('/v1/admin/question-bank/categories', data);
 
 export const updateAdminQuestionCategory = (

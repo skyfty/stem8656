@@ -1,10 +1,11 @@
-import 'dotenv/config';
-
-import { PrismaClient } from '@prisma/client';
 import type { User } from '@prisma/client';
-import { createHash } from 'node:crypto';
+
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+
+import { PrismaClient } from '@prisma/client';
+
+import 'dotenv/config';
 
 const prisma = new PrismaClient();
 
@@ -12,14 +13,14 @@ const SCRATCH_DEMO_BASE64 =
   'UEsDBBQAAAAIAMCOi10S/C5mmwIAADUFAAAMAAAAcHJvamVjdC5qc29ujVRNa9tAEP0rZc6LkSN/RbcS0lJIKVQ5tAQTRtqRLbLaNbsrx67RofRSSik95lISCumphV4LCf0ziZtb/kJZy5Kdul8XodHuzLyZ955mQBNL0qRKGggO+gws6gFZF8wgVllG0gWzgsE45aT2NUozQk0ynkLQ9hgInJJ+ojlpCLzlrdCiJQhASWCQmtDigCCwOicGkVDxUVVSiTwjCJqex8DSxO6rcEQUD/dQDvJFksyFYDBGnWIkaJkX51qTtDvK2EW+x0Cie4GyFYO4PCrnQGPIPuIQAPfbfrsd+7zV7W51qZn0PJ94J8FWK4kw6gEDrSzaVMkdkpb0cwj8jseAo8UHSmdoIQAzHkDd8frLp6tvZ/OT0x/vX22kP4Og1fMYZLxNE/sfABquduF4oGykIHC9jcolX9IjUlPxEWmFPMZlXLDZatMJCkMMpovN/MqiSSOxYuNOkTV2IEIpHaczkCV0g1Ooak4WzyQlwZeJahQr7vZBY5L28HhIMhE4iEUaHxF3MpCjvOpihsjVcY1zoSdbcW3VaI/GJEqI7jZOVzDKO3UxCHd3QggOIEM7PJR5FpEGttVn8Hg3DO8/3HVnTlnA4Ory7Pr88vbi7fzzx5vv7+Yfzq9ff12n7/biJfSLFZ5qB3+YVCh1ZA4NThOlDcUG1rEvR7szaVHUqpmfnN68uQQGPNUUO8FAsF0v1qQvKles26u5YYRKbaGdOk4BhbiH2ukFfuuSdSn9wSItHjXjjh9FnW3sIkYetpptP0q2Oe91IoyBQZTaDEdPySiRl9Cbf3NIPeuGN5y6N/zmPtZ++Rea2i9rxrjzV+EaBwO3sYqDPoOMLDrtGMrGbq/gN7yGBwzGGQTgNbYWAQ5KEUDBIFMytUovNlf8BFBLAwQUAAAACADAjotd7r+QeaUAAADrAAAAJAAAAGQzNTM1NWMzZDQ3NzI3ZTFmODAzZWQ2ZmE0NGZiYWI4LnN2Z3WPPwvCMBTEv8rjuTevf0haaTq7OAji4FaSpglELW1o6reXUNDJ4eC443dw7bKOsD38c5FoQ5iOjMUYs1hmr3lkBRGxZR0RotPBSmw4IdjBjTZIFAVh186DCn9rMM57iQdtjDAGWdcqNys/gNokipoQ1FtiXhHCLFH8AGN0znkCpj5Y0BLPBDwnuBQVQVXvSsG14bu5iYLgRPfvRi9MqSltpA/dB1BLAwQUAAAACADAjotdM7EIqLEAAAAtAQAAJAAAADRkYjFjNjNiYjI2OWE3YWFiMGE0MTUzYmY5ZGQ4NmJhYy5zdmd90M0OwiAMB/BXaerZgcyPaoZv4MFHUAaDiGxhKPr2ZtmyRA+emn/za5q26p8NvO4+9BJtSt2BsZxzkcuijQ0TnHPWPxuE7OpkJa4ER7DaNTaN4VgpF5XXoF4StxxBvccaJW4EgnHeS1yUdK0NIfviazHywUWJNGtjzA/d0X/aXZKFWuKpJNgRnLcc9gQkYBgcaWiDRuhTbG96GpzScjqO5oZ3QatLJzG2j1APC4YvHD9QSwECFAAUAAAACADAjotd7r+QeaUAAADrAAAAJAAAAAAAAAAAAAAAAADFAgAAZDM1MzU1YzNkNDc3MjdlMWY4MDNlZDZmYTQ0ZmJhYjguc3ZnUEsBAhQAFAAAAAgAwI6LXTOxCKixAAAALQEAACQAAAAAAAAAAAAAAAAArAMAADRkYjFjNjNiYjY5YTdhYWIwYTQxNTNiZjlkZDg2YmFjLnN2Z1BLBQYAAAAAAwADAN4AAACfBAAAAAA=';
 
 function crc32(buffer: Buffer) {
-  let crc = 0xffffffff;
+  let crc = 0xFF_FF_FF_FF;
   for (const byte of buffer) {
     crc ^= byte;
     for (let bit = 0; bit < 8; bit += 1) {
-      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xED_B8_83_20 : 0);
     }
   }
-  return (crc ^ 0xffffffff) >>> 0;
+  return (crc ^ 0xFF_FF_FF_FF) >>> 0;
 }
 
 function createZip(files: Array<{ data: Buffer; name: string }>) {
@@ -30,9 +31,9 @@ function createZip(files: Array<{ data: Buffer; name: string }>) {
     const name = Buffer.from(file.name, 'utf8');
     const checksum = crc32(file.data);
     const local = Buffer.alloc(30);
-    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt32LE(0x04_03_4B_50, 0);
     local.writeUInt16LE(20, 4);
-    local.writeUInt16LE(0x0800, 6);
+    local.writeUInt16LE(0x08_00, 6);
     local.writeUInt32LE(checksum, 14);
     local.writeUInt32LE(file.data.length, 18);
     local.writeUInt32LE(file.data.length, 22);
@@ -40,10 +41,10 @@ function createZip(files: Array<{ data: Buffer; name: string }>) {
     localParts.push(local, name, file.data);
 
     const central = Buffer.alloc(46);
-    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt32LE(0x02_01_4B_50, 0);
     central.writeUInt16LE(20, 4);
     central.writeUInt16LE(20, 6);
-    central.writeUInt16LE(0x0800, 8);
+    central.writeUInt16LE(0x08_00, 8);
     central.writeUInt32LE(checksum, 16);
     central.writeUInt32LE(file.data.length, 20);
     central.writeUInt32LE(file.data.length, 24);
@@ -54,7 +55,7 @@ function createZip(files: Array<{ data: Buffer; name: string }>) {
   }
   const centralDirectory = Buffer.concat(centralParts);
   const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt32LE(0x06_05_4B_50, 0);
   end.writeUInt16LE(files.length, 8);
   end.writeUInt16LE(files.length, 10);
   end.writeUInt32LE(centralDirectory.length, 12);
@@ -117,7 +118,7 @@ function createScratchDemoBase64() {
             format: '',
             md5ext: '83a9787d4cb6f3b7632b4ddfebf74367.wav',
             name: 'pop',
-            rate: 11025,
+            rate: 11_025,
             sampleCount: 258,
           },
         ],
@@ -168,8 +169,8 @@ function createScratchDemoBase64() {
             format: '',
             md5ext: '83c36d806dc92327b9e7049a565c6bff.wav',
             name: 'Meow',
-            rate: 22050,
-            sampleCount: 18688,
+            rate: 22_050,
+            sampleCount: 18_688,
           },
         ],
         variables: {},
@@ -284,8 +285,7 @@ async function main() {
     '吴星河',
   ];
   const students: User[] = [];
-  for (let index = 0; index < studentPhones.length; index += 1) {
-    const phone = studentPhones[index];
+  for (const [index, phone] of studentPhones.entries()) {
     const student = await prisma.user.upsert({
       create: { name: studentNames[index], phone },
       update: { name: studentNames[index], status: 'ACTIVE' },
@@ -310,8 +310,16 @@ async function main() {
   }
 
   const classDefinitions = [
-    { id: 'demo-class-python', inviteCode: 'STEM86-DEMO', name: 'Python 探索班' },
-    { id: 'demo-class-scratch', inviteCode: 'SCRATCH-STAR', name: 'Scratch 星际班' },
+    {
+      id: 'demo-class-python',
+      inviteCode: 'STEM86-DEMO',
+      name: 'Python 探索班',
+    },
+    {
+      id: 'demo-class-scratch',
+      inviteCode: 'SCRATCH-STAR',
+      name: 'Scratch 星际班',
+    },
     { id: 'demo-class-cpp', inviteCode: 'CPP-QUEST', name: 'C++ 算法小队' },
   ];
   for (const definition of classDefinitions) {
@@ -327,8 +335,16 @@ async function main() {
       where: { id: definition.id },
     });
     const members = students.slice(
-      definition.id === 'demo-class-scratch' ? 0 : definition.id === 'demo-class-python' ? 2 : 5,
-      definition.id === 'demo-class-scratch' ? 3 : definition.id === 'demo-class-python' ? 5 : 8,
+      definition.id === 'demo-class-scratch'
+        ? 0
+        : (definition.id === 'demo-class-python'
+          ? 2
+          : 5),
+      definition.id === 'demo-class-scratch'
+        ? 3
+        : (definition.id === 'demo-class-python'
+          ? 5
+          : 8),
     );
     for (const student of members) {
       await prisma.classMember.upsert({
@@ -346,19 +362,107 @@ async function main() {
   }
 
   const courseDefinitions = [
-    ['demo-course-scratch', 'Scratch 创意动画星球', 'Scratch', 'SYSTEM_LESSON', '', '入门', 'PLATFORM'],
-    ['demo-course-python', 'Python 语法探索课', 'Python', 'SYSTEM_LESSON', '', '入门', 'PLATFORM'],
-    ['demo-course-cpp', 'C++ 逻辑启航', 'C++', 'SYSTEM_LESSON', '', '基础', 'PLATFORM'],
-    ['demo-course-ai', 'AI 小侦探启蒙课', 'AI', 'SYSTEM_LESSON', '', '入门', 'PLATFORM'],
-    ['demo-course-level', '蓝桥青少年等级考试真题精讲', 'Scratch', 'EXAM_PAPER', '等级考试', '一级', 'PLATFORM'],
-    ['demo-course-stema', 'STEMA 计算思维挑战卷', '计算思维', 'EXAM_PAPER', 'STEMA考试', '中级', 'PLATFORM'],
-    ['demo-course-python-project', '我的第一个 Python 项目', 'Python', 'SYSTEM_LESSON', '', '进阶', 'ORG'],
-    ['demo-course-lanqiao', '蓝桥杯青少组集训', 'C++', 'EXAM_PAPER', '蓝桥杯大赛青少组', '提高', 'ORG'],
-    ['demo-course-noi', '信息学奥赛入门挑战', 'C++', 'EXAM_PAPER', '信息学奥赛', '进阶', 'ORG'],
-    ['demo-course-scratch-game', 'Scratch 游戏工坊', 'Scratch', 'SYSTEM_LESSON', '', '进阶', 'PRIVATE'],
+    [
+      'demo-course-scratch',
+      'Scratch 创意动画星球',
+      'Scratch',
+      'SYSTEM_LESSON',
+      '',
+      '入门',
+      'PLATFORM',
+    ],
+    [
+      'demo-course-python',
+      'Python 语法探索课',
+      'Python',
+      'SYSTEM_LESSON',
+      '',
+      '入门',
+      'PLATFORM',
+    ],
+    [
+      'demo-course-cpp',
+      'C++ 逻辑启航',
+      'C++',
+      'SYSTEM_LESSON',
+      '',
+      '基础',
+      'PLATFORM',
+    ],
+    [
+      'demo-course-ai',
+      'AI 小侦探启蒙课',
+      'AI',
+      'SYSTEM_LESSON',
+      '',
+      '入门',
+      'PLATFORM',
+    ],
+    [
+      'demo-course-level',
+      '蓝桥青少年等级考试真题精讲',
+      'Scratch',
+      'EXAM_PAPER',
+      '等级考试',
+      '一级',
+      'PLATFORM',
+    ],
+    [
+      'demo-course-stema',
+      'STEMA 计算思维挑战卷',
+      '计算思维',
+      'EXAM_PAPER',
+      'STEMA考试',
+      '中级',
+      'PLATFORM',
+    ],
+    [
+      'demo-course-python-project',
+      '我的第一个 Python 项目',
+      'Python',
+      'SYSTEM_LESSON',
+      '',
+      '进阶',
+      'ORG',
+    ],
+    [
+      'demo-course-lanqiao',
+      '蓝桥杯青少组集训',
+      'C++',
+      'EXAM_PAPER',
+      '蓝桥杯大赛青少组',
+      '提高',
+      'ORG',
+    ],
+    [
+      'demo-course-noi',
+      '信息学奥赛入门挑战',
+      'C++',
+      'EXAM_PAPER',
+      '信息学奥赛',
+      '进阶',
+      'ORG',
+    ],
+    [
+      'demo-course-scratch-game',
+      'Scratch 游戏工坊',
+      'Scratch',
+      'SYSTEM_LESSON',
+      '',
+      '进阶',
+      'PRIVATE',
+    ],
   ] as const;
 
-  for (const [id, title, subject, courseType, examCategory, level, visibility] of courseDefinitions) {
+  for (const [
+    id,
+    title,
+    subject,
+    courseType,
+    examCategory,
+    level,
+    visibility,
+  ] of courseDefinitions) {
     const courseware = await prisma.courseware.upsert({
       create: {
         authorId: teacher.id,
@@ -439,7 +543,10 @@ async function main() {
     }
   }
 
-  for (const favoriteCourseId of ['demo-course-python', 'demo-course-scratch']) {
+  for (const favoriteCourseId of [
+    'demo-course-python',
+    'demo-course-scratch',
+  ]) {
     await prisma.coursewareFavorite.upsert({
       create: {
         coursewareId: favoriteCourseId,
@@ -457,24 +564,200 @@ async function main() {
   }
 
   const questionDefinitions = [
-    ['demo-q1', 'SINGLE', 'print 函数', '哪个函数可以在屏幕上输出文字？', ['input()', 'print()', 'len()', 'range()'], 'B', 'print() 会把内容输出到控制台。', 'EASY', '基础语法', ''],
-    ['demo-q2', 'JUDGE', '循环判断', 'for 循环可以重复执行一段程序。', ['正确', '错误'], true, 'for 是常见的循环结构。', 'EASY', '循环结构', ''],
-    ['demo-q3', 'FILL', 'range 区间', 'range(1, 6) 会得到几个整数？', [], '5', 'range 不包含结束值，共产生 1 到 5。', 'MEDIUM', '循环结构', ''],
-    ['demo-q4', 'PROGRAMMING', '数字火箭', '输出 1 到 10，每行一个数字。', [], null, '使用循环依次输出即可。', 'MEDIUM', '循环结构', 'python'],
-    ['demo-q5', 'SINGLE', '角色与舞台', '哪个区域用来展示动画运行效果？', ['舞台', '积木区', '角色列表', '工具栏'], 'A', '舞台负责展示角色和背景的变化。', 'EASY', '图形化编程', ''],
-    ['demo-q6', 'PROGRAMMING', '让角色动起来', '制作角色左右移动并播放声音的作品。', [], null, '可以组合移动、重复和声音积木。', 'MEDIUM', '事件与运动', 'scratch'],
-    ['demo-q7', 'SINGLE', '变量类型', '保存整数 42 最适合使用哪个类型？', ['string', 'int', 'bool', 'char'], 'B', 'int 用于保存整数。', 'EASY', '基础语法', ''],
-    ['demo-q8', 'PROGRAMMING', '数组求和', '输入 5 个整数并输出它们的和。', [], null, '遍历数组并累加每个元素。', 'MEDIUM', '数组与循环', 'cpp'],
-    ['demo-q9', 'MULTIPLE', '问题拆解', '下列哪些做法有助于拆解复杂问题？', ['找出子任务', '忽略输入条件', '画流程图', '先做小范围验证'], ['A', 'C', 'D'], '把问题拆分并验证是常见方法。', 'MEDIUM', '问题拆解', ''],
-    ['demo-q10', 'SINGLE', '人工智能识别', '让计算机从图片中识别猫和狗属于什么任务？', ['图像分类', '文字排版', '文件压缩', '排序'], 'A', '识别图片类别属于图像分类。', 'EASY', '人工智能', ''],
-    ['demo-q11', 'JUDGE', '传感器判断', '温度传感器可以用来感知环境温度。', ['正确', '错误'], true, '温度传感器会把温度转换为可读取的数据。', 'EASY', '传感器', ''],
-    ['demo-q12', 'SINGLE', '循环次数', 'for (int i = 0; i < 3; i++) 会执行几次循环体？', ['2', '3', '4', '无限次'], 'B', 'i 依次为 0、1、2。', 'EASY', '循环结构', ''],
-    ['demo-q13', 'FILL', '坐标方向', 'Scratch 中角色向右移动通常增加哪个坐标？', [], 'x', '角色水平方向使用 x 坐标。', 'MEDIUM', '事件与运动', ''],
-    ['demo-q14', 'PROGRAMMING', '校园路线规划', '设计从教室到图书馆的最短路线并说明判断依据。', [], null, '分析各条路径长度，比较后给出最短路线。', 'HARD', '算法设计', 'cpp'],
-    ['demo-q15', 'MULTIPLE', '数据类型', '下列哪些是 Python 常见数据类型？', ['int', 'str', 'list', 'folder'], ['A', 'B', 'C'], 'folder 不是 Python 内置数据类型。', 'MEDIUM', '基础语法', ''],
+    [
+      'demo-q1',
+      'SINGLE',
+      'print 函数',
+      '哪个函数可以在屏幕上输出文字？',
+      ['input()', 'print()', 'len()', 'range()'],
+      'B',
+      'print() 会把内容输出到控制台。',
+      'EASY',
+      '基础语法',
+      '',
+    ],
+    [
+      'demo-q2',
+      'JUDGE',
+      '循环判断',
+      'for 循环可以重复执行一段程序。',
+      ['正确', '错误'],
+      true,
+      'for 是常见的循环结构。',
+      'EASY',
+      '循环结构',
+      '',
+    ],
+    [
+      'demo-q3',
+      'FILL',
+      'range 区间',
+      'range(1, 6) 会得到几个整数？',
+      [],
+      '5',
+      'range 不包含结束值，共产生 1 到 5。',
+      'MEDIUM',
+      '循环结构',
+      '',
+    ],
+    [
+      'demo-q4',
+      'PROGRAMMING',
+      '数字火箭',
+      '输出 1 到 10，每行一个数字。',
+      [],
+      null,
+      '使用循环依次输出即可。',
+      'MEDIUM',
+      '循环结构',
+      'python',
+    ],
+    [
+      'demo-q5',
+      'SINGLE',
+      '角色与舞台',
+      '哪个区域用来展示动画运行效果？',
+      ['舞台', '积木区', '角色列表', '工具栏'],
+      'A',
+      '舞台负责展示角色和背景的变化。',
+      'EASY',
+      '图形化编程',
+      '',
+    ],
+    [
+      'demo-q6',
+      'PROGRAMMING',
+      '让角色动起来',
+      '制作角色左右移动并播放声音的作品。',
+      [],
+      null,
+      '可以组合移动、重复和声音积木。',
+      'MEDIUM',
+      '事件与运动',
+      'scratch',
+    ],
+    [
+      'demo-q7',
+      'SINGLE',
+      '变量类型',
+      '保存整数 42 最适合使用哪个类型？',
+      ['string', 'int', 'bool', 'char'],
+      'B',
+      'int 用于保存整数。',
+      'EASY',
+      '基础语法',
+      '',
+    ],
+    [
+      'demo-q8',
+      'PROGRAMMING',
+      '数组求和',
+      '输入 5 个整数并输出它们的和。',
+      [],
+      null,
+      '遍历数组并累加每个元素。',
+      'MEDIUM',
+      '数组与循环',
+      'cpp',
+    ],
+    [
+      'demo-q9',
+      'MULTIPLE',
+      '问题拆解',
+      '下列哪些做法有助于拆解复杂问题？',
+      ['找出子任务', '忽略输入条件', '画流程图', '先做小范围验证'],
+      ['A', 'C', 'D'],
+      '把问题拆分并验证是常见方法。',
+      'MEDIUM',
+      '问题拆解',
+      '',
+    ],
+    [
+      'demo-q10',
+      'SINGLE',
+      '人工智能识别',
+      '让计算机从图片中识别猫和狗属于什么任务？',
+      ['图像分类', '文字排版', '文件压缩', '排序'],
+      'A',
+      '识别图片类别属于图像分类。',
+      'EASY',
+      '人工智能',
+      '',
+    ],
+    [
+      'demo-q11',
+      'JUDGE',
+      '传感器判断',
+      '温度传感器可以用来感知环境温度。',
+      ['正确', '错误'],
+      true,
+      '温度传感器会把温度转换为可读取的数据。',
+      'EASY',
+      '传感器',
+      '',
+    ],
+    [
+      'demo-q12',
+      'SINGLE',
+      '循环次数',
+      'for (int i = 0; i < 3; i++) 会执行几次循环体？',
+      ['2', '3', '4', '无限次'],
+      'B',
+      'i 依次为 0、1、2。',
+      'EASY',
+      '循环结构',
+      '',
+    ],
+    [
+      'demo-q13',
+      'FILL',
+      '坐标方向',
+      'Scratch 中角色向右移动通常增加哪个坐标？',
+      [],
+      'x',
+      '角色水平方向使用 x 坐标。',
+      'MEDIUM',
+      '事件与运动',
+      '',
+    ],
+    [
+      'demo-q14',
+      'PROGRAMMING',
+      '校园路线规划',
+      '设计从教室到图书馆的最短路线并说明判断依据。',
+      [],
+      null,
+      '分析各条路径长度，比较后给出最短路线。',
+      'HARD',
+      '算法设计',
+      'cpp',
+    ],
+    [
+      'demo-q15',
+      'MULTIPLE',
+      '数据类型',
+      '下列哪些是 Python 常见数据类型？',
+      ['int', 'str', 'list', 'folder'],
+      ['A', 'B', 'C'],
+      'folder 不是 Python 内置数据类型。',
+      'MEDIUM',
+      '基础语法',
+      '',
+    ],
   ] as const;
 
-  for (const [id, type, title, content, options, answer, explanation, difficulty, knowledgePoint, editorKind] of questionDefinitions) {
+  for (const [
+    id,
+    type,
+    title,
+    content,
+    options,
+    answer,
+    explanation,
+    difficulty,
+    knowledgePoint,
+    editorKind,
+  ] of questionDefinitions) {
     const rubric =
       type === 'PROGRAMMING'
         ? [
@@ -560,9 +843,22 @@ async function main() {
       subject: 'Python',
       title: 'Python 循环与函数练习包',
       workbooks: [
-        ['demo-workbook-python-core', '循环基础练习册', ['demo-q1', 'demo-q2', 'demo-q3', 'demo-q15']],
-        ['demo-workbook-python-function', '函数与递归练习册', ['demo-q4', 'demo-q1', 'demo-q15']],
-        ['demo-workbook-python-draft', 'Python 综合挑战（草稿）', ['demo-q2', 'demo-q4'], 'DRAFT'],
+        [
+          'demo-workbook-python-core',
+          '循环基础练习册',
+          ['demo-q1', 'demo-q2', 'demo-q3', 'demo-q15'],
+        ],
+        [
+          'demo-workbook-python-function',
+          '函数与递归练习册',
+          ['demo-q4', 'demo-q1', 'demo-q15'],
+        ],
+        [
+          'demo-workbook-python-draft',
+          'Python 综合挑战（草稿）',
+          ['demo-q2', 'demo-q4'],
+          'DRAFT',
+        ],
       ],
       year: 2026,
     },
@@ -575,7 +871,11 @@ async function main() {
       subject: 'Scratch',
       title: 'Scratch 等级考试一级练习包',
       workbooks: [
-        ['demo-workbook-scratch-level', '等级考试真题练习册', ['demo-q5', 'demo-q6', 'demo-q13']],
+        [
+          'demo-workbook-scratch-level',
+          '等级考试真题练习册',
+          ['demo-q5', 'demo-q6', 'demo-q13'],
+        ],
       ],
       year: 2025,
     },
@@ -588,8 +888,16 @@ async function main() {
       subject: 'C++',
       title: 'C++ 算法补充练习包',
       workbooks: [
-        ['demo-workbook-cpp-array', '数组与循环补充练习册', ['demo-q7', 'demo-q8', 'demo-q12']],
-        ['demo-workbook-cpp-algorithm', '算法综合练习册', ['demo-q9', 'demo-q14']],
+        [
+          'demo-workbook-cpp-array',
+          '数组与循环补充练习册',
+          ['demo-q7', 'demo-q8', 'demo-q12'],
+        ],
+        [
+          'demo-workbook-cpp-algorithm',
+          '算法综合练习册',
+          ['demo-q9', 'demo-q14'],
+        ],
       ],
       year: 2026,
     },
@@ -602,7 +910,11 @@ async function main() {
       subject: '计算思维',
       title: '计算思维与科技素养挑战包',
       workbooks: [
-        ['demo-workbook-thinking', '问题拆解进阶练习册', ['demo-q9', 'demo-q10', 'demo-q11', 'demo-q14']],
+        [
+          'demo-workbook-thinking',
+          '问题拆解进阶练习册',
+          ['demo-q9', 'demo-q10', 'demo-q11', 'demo-q14'],
+        ],
       ],
       year: 2026,
     },
@@ -703,7 +1015,12 @@ async function main() {
         },
       },
     });
-    for (const courseId of ['demo-course-python', 'demo-course-scratch', 'demo-course-level', 'demo-course-stema']) {
+    for (const courseId of [
+      'demo-course-python',
+      'demo-course-scratch',
+      'demo-course-level',
+      'demo-course-stema',
+    ]) {
       await prisma.courseGrant.upsert({
         create: {
           courseId: `${courseId}-course-1`,
@@ -825,7 +1142,14 @@ async function main() {
 
   const examDefinitions = [
     ['demo-exam-mock', 'Python 冒险模拟考', 'MOCK', 'PUBLISHED', 99, true],
-    ['demo-exam-formal', 'Scratch 阶段正式挑战', 'TIMED', 'PUBLISHED', 1, false],
+    [
+      'demo-exam-formal',
+      'Scratch 阶段正式挑战',
+      'TIMED',
+      'PUBLISHED',
+      1,
+      false,
+    ],
     ['demo-exam-draft', 'STEMA 计算思维热身卷', 'TIMED', 'DRAFT', 1, false],
   ] as const;
   for (const [id, title, mode, status, attempts, release] of examDefinitions) {
@@ -871,7 +1195,8 @@ async function main() {
     create: {
       content: JSON.stringify({
         activeMode: 'code',
-        sourceCode: 'name = "演示学员"\nprint(f"你好，{name}！")\nfor i in range(3):\n    print("Python 探索", i + 1)',
+        sourceCode:
+          'name = "演示学员"\nprint(f"你好，{name}！")\nfor i in range(3):\n    print("Python 探索", i + 1)',
         workspace: {},
       }),
       id: 'demo-project-student-python',
@@ -886,7 +1211,10 @@ async function main() {
   });
   await prisma.project.upsert({
     create: {
-      content: JSON.stringify({ sb3Base64: createScratchDemoBase64(), schemaVersion: 1 }),
+      content: JSON.stringify({
+        sb3Base64: createScratchDemoBase64(),
+        schemaVersion: 1,
+      }),
       id: 'demo-project-student-scratch',
       kind: 'scratch',
       name: '星芽的欢迎动画',
@@ -898,8 +1226,23 @@ async function main() {
     where: { id: 'demo-project-student-scratch' },
   });
   for (const [id, kind, name, content] of [
-    ['demo-project-teacher-cpp', 'cpp', 'C++ 数字火箭', { code: '#include <iostream>\nusing namespace std;\nint main(){ for(int i=1;i<=10;i++) cout << i << "\\n"; }', compilerArgs: '-O2 -std=c++17', executionArgs: '', stdin: '' }],
-    ['demo-project-teacher-scratch', 'scratch', '教师 Scratch 示范', { sb3Base64: createScratchDemoBase64(), schemaVersion: 1 }],
+    [
+      'demo-project-teacher-cpp',
+      'cpp',
+      'C++ 数字火箭',
+      {
+        code: '#include <iostream>\nusing namespace std;\nint main(){ for(int i=1;i<=10;i++) cout << i << "\\n"; }',
+        compilerArgs: '-O2 -std=c++17',
+        executionArgs: '',
+        stdin: '',
+      },
+    ],
+    [
+      'demo-project-teacher-scratch',
+      'scratch',
+      '教师 Scratch 示范',
+      { sb3Base64: createScratchDemoBase64(), schemaVersion: 1 },
+    ],
   ] as const) {
     await prisma.project.upsert({
       create: {
@@ -934,7 +1277,9 @@ async function main() {
   await prisma.submission.upsert({
     create: {
       attemptId: attempt.id,
-      content: JSON.stringify({ answer: '作品说明：角色左右移动并说出欢迎语。' }),
+      content: JSON.stringify({
+        answer: '作品说明：角色左右移动并说出欢迎语。',
+      }),
       id: 'demo-submission-pending',
       manualComment: '',
       maxScore: 10,
@@ -1011,19 +1356,65 @@ async function main() {
   });
 
   const eventDefinitions = [
-    ['demo-event-training-1', 'TEACHER_TRAINING', '项目式教学课堂设计', '用任务驱动的方式组织编程课堂。', '王老师', 2, 'REGISTERED', 35],
-    ['demo-event-training-2', 'TEACHER_TRAINING', 'Python 教学案例拆解', '从真实案例中学习分层讲解方法。', '李老师', 7, 'COMPLETED', 100],
-    ['demo-event-research-1', 'RESEARCH_ACTIVITY', '计算思维跨学科教研', '分享计算思维与数学课堂的结合实践。', '教研组', 4, 'REGISTERED', 20],
-    ['demo-event-research-2', 'RESEARCH_ACTIVITY', 'Scratch 游戏化教学圆桌', '交流游戏化任务设计与学生激励。', '陈老师', 10, null, 0],
+    [
+      'demo-event-training-1',
+      'TEACHER_TRAINING',
+      '项目式教学课堂设计',
+      '用任务驱动的方式组织编程课堂。',
+      '王老师',
+      2,
+      'REGISTERED',
+      35,
+    ],
+    [
+      'demo-event-training-2',
+      'TEACHER_TRAINING',
+      'Python 教学案例拆解',
+      '从真实案例中学习分层讲解方法。',
+      '李老师',
+      7,
+      'COMPLETED',
+      100,
+    ],
+    [
+      'demo-event-research-1',
+      'RESEARCH_ACTIVITY',
+      '计算思维跨学科教研',
+      '分享计算思维与数学课堂的结合实践。',
+      '教研组',
+      4,
+      'REGISTERED',
+      20,
+    ],
+    [
+      'demo-event-research-2',
+      'RESEARCH_ACTIVITY',
+      'Scratch 游戏化教学圆桌',
+      '交流游戏化任务设计与学生激励。',
+      '陈老师',
+      10,
+      null,
+      0,
+    ],
   ] as const;
-  for (const [id, kind, title, summary, speaker, days, enrollmentStatus, progress] of eventDefinitions) {
+  for (const [
+    id,
+    kind,
+    title,
+    summary,
+    speaker,
+    days,
+    enrollmentStatus,
+    progress,
+  ] of eventDefinitions) {
     const event = await prisma.teacherDevelopmentEvent.upsert({
       create: {
         description: `${summary} 活动包含案例分享、互动讨论和可直接用于课堂的示范资料。`,
         endAt: new Date(Date.now() + (days + 1) * 24 * 60 * 60 * 1000),
         id,
         kind,
-        location: kind === 'RESEARCH_ACTIVITY' ? '线上教研会议室' : '教师成长中心 3F',
+        location:
+          kind === 'RESEARCH_ACTIVITY' ? '线上教研会议室' : '教师成长中心 3F',
         materials: JSON.stringify([
           { label: '活动讲义', url: 'https://example.com/demo-handout' },
           { label: '课堂示例', url: 'https://example.com/demo-demo' },
@@ -1051,7 +1442,9 @@ async function main() {
           tenantId: organization.id,
         },
         update: { progress, status: enrollmentStatus },
-        where: { teacherId_eventId: { eventId: event.id, teacherId: teacher.id } },
+        where: {
+          teacherId_eventId: { eventId: event.id, teacherId: teacher.id },
+        },
       });
     }
   }

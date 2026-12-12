@@ -26,7 +26,8 @@ import { TeacherQuestionBankController } from './question-bank/teacher-question-
     }),
     JwtModule.register({
       global: true,
-      secret: process.env.JWT_SECRET ?? 'stem86-demo-secret-change-before-production',
+      secret:
+        process.env.JWT_SECRET ?? 'stem86-demo-secret-change-before-production',
       signOptions: { expiresIn: '7d' },
     }),
     CoursewareModule,

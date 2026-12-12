@@ -1,6 +1,6 @@
-import 'dotenv/config';
-
 import { PrismaClient } from '@prisma/client';
+
+import 'dotenv/config';
 
 const prisma = new PrismaClient();
 
@@ -29,7 +29,7 @@ async function main() {
         ),
       ),
     ),
-  ].filter((id): id is string => Boolean(id));
+  ].filter(Boolean);
   await prisma.courseware.deleteMany({
     where: { id: { in: coursewareIds } },
   });
@@ -55,7 +55,9 @@ async function main() {
     where: { attemptId: { in: attempts.map((item) => item.id) } },
   });
   await prisma.examAttempt.deleteMany({ where: { examId: { in: examIds } } });
-  await prisma.examAssignment.deleteMany({ where: { examId: { in: examIds } } });
+  await prisma.examAssignment.deleteMany({
+    where: { examId: { in: examIds } },
+  });
   await prisma.exam.deleteMany({ where: { id: { in: examIds } } });
 
   await prisma.project.deleteMany({
