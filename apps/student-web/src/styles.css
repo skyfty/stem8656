@@ -3144,31 +3144,31 @@ a {
   width: 20px;
 }
 
-.student-shell :is(.student-pill, .student-bottom-link)[href='/home'] {
+.student-shell :is(.student-pill, .student-bottom-link)[data-student-nav='home'] {
   --student-nav-icon-bg: linear-gradient(145deg, #48d7c4, #16a3b5);
   --student-nav-icon-depth: #087d7c;
   --student-nav-icon-glow: rgb(13 148 136 / 26%);
 }
 
-.student-shell :is(.student-pill, .student-bottom-link)[href='/courses'] {
+.student-shell :is(.student-pill, .student-bottom-link)[data-student-nav='courses'] {
   --student-nav-icon-bg: linear-gradient(145deg, #65c7ff, #5687f7);
   --student-nav-icon-depth: #3568c5;
   --student-nav-icon-glow: rgb(59 130 246 / 24%);
 }
 
-.student-shell :is(.student-pill, .student-bottom-link)[href='/question-bank'] {
+.student-shell :is(.student-pill, .student-bottom-link)[data-student-nav='question-bank'] {
   --student-nav-icon-bg: linear-gradient(145deg, #ffd45e, #ff9f68);
   --student-nav-icon-depth: #d17b37;
   --student-nav-icon-glow: rgb(251 146 60 / 24%);
 }
 
-.student-shell :is(.student-pill, .student-bottom-link)[href='/exams'] {
+.student-shell :is(.student-pill, .student-bottom-link)[data-student-nav='exams'] {
   --student-nav-icon-bg: linear-gradient(145deg, #b89aff, #7c7cf4);
   --student-nav-icon-depth: #6256c9;
   --student-nav-icon-glow: rgb(129 140 248 / 24%);
 }
 
-.student-shell :is(.student-pill, .student-bottom-link)[href='/editors'] {
+.student-shell :is(.student-pill, .student-bottom-link)[data-student-nav='editors'] {
   --student-nav-icon-bg: linear-gradient(145deg, #ff8f9e, #f36d9f);
   --student-nav-icon-depth: #c94c77;
   --student-nav-icon-glow: rgb(244 114 182 / 24%);

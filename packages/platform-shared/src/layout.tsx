@@ -592,6 +592,7 @@ function StudentShell({ children }: { children: React.ReactNode }) {
               className={({ isActive }) =>
                 `student-pill ${isActive ? 'is-active' : ''}`
               }
+              data-student-nav={item.to.slice(1)}
               key={item.to}
               to={item.to}
             >
@@ -627,6 +628,7 @@ function StudentShell({ children }: { children: React.ReactNode }) {
             className={({ isActive }) =>
               `student-bottom-link ${isActive ? 'is-active' : ''}`
             }
+            data-student-nav={item.to.slice(1)}
             key={item.to}
             to={item.to}
           >
@@ -646,6 +648,7 @@ function StudentShell({ children }: { children: React.ReactNode }) {
               className={({ isActive }) =>
                 `student-bottom-link ${isActive ? 'is-active' : ''}`
               }
+              data-student-nav={item.to.slice(1)}
               key={item.to}
               to={item.to}
             >
