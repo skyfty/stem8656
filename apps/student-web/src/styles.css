@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  --student-type-scale: 1.15;
   color: #17324d;
   font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
   font-synthesis: none;
@@ -32,7 +33,7 @@ a {
 }
 .student-eyebrow {
   color: #0d9488;
-  font-size: 10px;
+  font-size: calc(10px * var(--student-type-scale));
   font-weight: 800;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -45,7 +46,7 @@ a {
 }
 .student-page-title p {
   color: #647a90;
-  font-size: 13px;
+  font-size: calc(13px * var(--student-type-scale));
   margin: 8px 0 0;
 }
 
@@ -54,7 +55,7 @@ a {
   align-items: center;
   border-radius: 999px;
   display: inline-flex;
-  font-size: 14px;
+  font-size: calc(14px * var(--student-type-scale));
   font-weight: 700;
   gap: 7px;
   justify-content: center;
@@ -130,7 +131,7 @@ a {
   border-radius: 999px;
   color: #0f766e;
   display: inline-flex;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
   font-weight: 700;
   gap: 6px;
   padding: 8px 12px;
@@ -149,7 +150,7 @@ a {
 }
 .student-hero-copy > p {
   color: #587288;
-  font-size: 14px;
+  font-size: calc(14px * var(--student-type-scale));
   line-height: 1.8;
   max-width: 530px;
 }
@@ -178,7 +179,7 @@ a {
   border-radius: 18px 18px 18px 4px;
   box-shadow: 0 12px 30px rgb(13 148 136 / 12%);
   color: #176b68;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   font-weight: 700;
   padding: 10px 14px;
   position: absolute;
@@ -188,7 +189,7 @@ a {
 }
 .floating-star {
   color: #fbbf24;
-  font-size: 30px;
+  font-size: calc(30px * var(--student-type-scale));
   position: absolute;
 }
 .star-a {
@@ -200,7 +201,7 @@ a {
   bottom: 12%;
   right: 10%;
   color: #14b8a6;
-  font-size: 20px;
+  font-size: calc(20px * var(--student-type-scale));
   animation: star-drift 3.6s -1s ease-in-out infinite;
 }
 @keyframes buddy-float {
@@ -253,7 +254,7 @@ a {
 .progress-ring span {
   color: #0f766e;
   font-family: 'Nunito', sans-serif;
-  font-size: 17px;
+  font-size: calc(17px * var(--student-type-scale));
   font-weight: 800;
   position: relative;
   z-index: 1;
@@ -266,17 +267,17 @@ a {
 .streak-card span,
 .star-card span {
   color: #7890a4;
-  font-size: 10px;
+  font-size: calc(10px * var(--student-type-scale));
 }
 .progress-orbit-card strong,
 .streak-card strong,
 .star-card strong {
-  font-size: 18px;
+  font-size: calc(18px * var(--student-type-scale));
   margin: 3px 0;
 }
 .progress-orbit-card p {
   color: #8aa0b2;
-  font-size: 10px;
+  font-size: calc(10px * var(--student-type-scale));
   margin: 2px 0 0;
 }
 .streak-card {
@@ -303,19 +304,19 @@ a {
 }
 .student-section-heading span {
   color: #0d9488;
-  font-size: 10px;
+  font-size: calc(10px * var(--student-type-scale));
   font-weight: 800;
   letter-spacing: 0.16em;
 }
 .student-section-heading h2 {
-  font-size: 24px;
+  font-size: calc(24px * var(--student-type-scale));
   margin: 4px 0 0;
 }
 .student-section-heading a {
   align-items: center;
   color: #0f766e;
   display: flex;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   font-weight: 700;
   gap: 4px;
   text-decoration: none;
@@ -356,7 +357,7 @@ a {
 }
 .student-course-cover > span {
   color: #fff;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
   font-weight: 700;
   opacity: 0.82;
 }
@@ -368,7 +369,7 @@ a {
   color: #fff;
   display: flex;
   font-family: 'Nunito', sans-serif;
-  font-size: 25px;
+  font-size: calc(25px * var(--student-type-scale));
   font-weight: 800;
   height: 88px;
   justify-content: center;
@@ -387,16 +388,16 @@ a {
   background: #edf8fa;
   border-radius: 999px;
   color: #0f766e;
-  font-size: 9px;
+  font-size: calc(9px * var(--student-type-scale));
   padding: 4px 8px;
 }
 .student-course-card h2 {
-  font-size: 17px;
+  font-size: calc(17px * var(--student-type-scale));
   margin: 10px 0 7px;
 }
 .student-course-card p {
   color: #70869a;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
   line-height: 1.65;
   min-height: 36px;
 }
@@ -421,7 +422,7 @@ a {
 }
 .student-progress small {
   color: #0f766e;
-  font-size: 9px;
+  font-size: calc(9px * var(--student-type-scale));
   font-weight: 700;
 }
 
@@ -456,7 +457,7 @@ a {
   flex-direction: column;
 }
 .adventure-card small {
-  font-size: 9px;
+  font-size: calc(9px * var(--student-type-scale));
   opacity: 0.7;
 }
 .adventure-mint {
@@ -491,7 +492,7 @@ a {
   border-radius: 999px;
   color: #60788c;
   cursor: pointer;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   font-weight: 700;
   min-height: 42px;
   padding: 9px 17px;
@@ -507,7 +508,7 @@ a {
   align-items: center;
   color: #0f766e;
   display: inline-flex;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   gap: 5px;
   margin-bottom: 16px;
   text-decoration: none;
@@ -543,7 +544,7 @@ a {
   box-shadow: 0 14px 36px rgb(13 148 136 / 14%);
   color: #0d9488;
   display: flex;
-  font-size: 30px;
+  font-size: calc(30px * var(--student-type-scale));
   height: 110px;
   justify-content: center;
   position: relative;
@@ -579,7 +580,7 @@ a {
   color: #0f766e;
   display: grid;
   font-family: 'Nunito', sans-serif;
-  font-size: 18px;
+  font-size: calc(18px * var(--student-type-scale));
   font-weight: 800;
   height: 44px;
   place-items: center;
@@ -587,10 +588,10 @@ a {
 }
 .lesson-planet-heading small {
   color: #0d9488;
-  font-size: 9px;
+  font-size: calc(9px * var(--student-type-scale));
 }
 .lesson-planet-heading h2 {
-  font-size: 18px;
+  font-size: calc(18px * var(--student-type-scale));
   margin: 2px 0;
 }
 .lesson-node {
@@ -605,7 +606,7 @@ a {
   border-radius: 50%;
   color: #6290a2;
   display: flex;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
   height: 30px;
   justify-content: center;
   width: 30px;
@@ -615,12 +616,12 @@ a {
   padding: 0 0 18px 16px;
 }
 .lesson-node-content h3 {
-  font-size: 15px;
+  font-size: calc(15px * var(--student-type-scale));
   margin: 3px 0 10px;
 }
 .lesson-content {
   color: #526b7e;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   line-height: 1.7;
 }
 .lesson-content pre {
@@ -638,7 +639,7 @@ a {
   color: #0f766e;
   cursor: pointer;
   display: inline-flex;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   font-weight: 700;
   gap: 6px;
   margin-top: 10px;
@@ -688,7 +689,7 @@ a {
 .challenge-top > span {
   color: #c3d3db;
   font-family: 'Nunito', sans-serif;
-  font-size: 25px;
+  font-size: calc(25px * var(--student-type-scale));
   font-weight: 800;
 }
 .challenge-top > div {
@@ -698,19 +699,19 @@ a {
 }
 .challenge-top b {
   color: #0f766e;
-  font-size: 10px;
+  font-size: calc(10px * var(--student-type-scale));
 }
 .challenge-top small {
   color: #91a4b2;
-  font-size: 9px;
+  font-size: calc(9px * var(--student-type-scale));
 }
 .challenge-card h2 {
-  font-size: 17px;
+  font-size: calc(17px * var(--student-type-scale));
   margin: 10px 0 6px;
 }
 .challenge-card > p {
   color: #61798c;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   line-height: 1.7;
 }
 .answer-options {
@@ -726,7 +727,7 @@ a {
   cursor: pointer;
   display: flex;
   gap: 10px;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   font-weight: 600;
   min-height: 46px;
   padding: 12px;
@@ -759,10 +760,10 @@ a {
   color: #be123c;
 }
 .answer-feedback strong {
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
 }
 .answer-feedback p {
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
   line-height: 1.65;
 }
 
@@ -784,7 +785,7 @@ a {
   flex-direction: column;
 }
 .mock-banner small {
-  font-size: 10px;
+  font-size: calc(10px * var(--student-type-scale));
   opacity: 0.73;
 }
 .exam-adventure-grid {
@@ -821,23 +822,23 @@ a {
 }
 .exam-type {
   color: #0d9488;
-  font-size: 9px;
+  font-size: calc(9px * var(--student-type-scale));
   font-weight: 800;
   letter-spacing: 0.12em;
 }
 .student-exam-card h2 {
-  font-size: 19px;
+  font-size: calc(19px * var(--student-type-scale));
   margin: 7px 0;
 }
 .student-exam-card > p {
   color: #7a90a1;
-  font-size: 10px;
+  font-size: calc(10px * var(--student-type-scale));
 }
 .exam-facts {
   border-top: 1px dashed #dce9ed;
   display: flex;
   flex-wrap: wrap;
-  font-size: 9px;
+  font-size: calc(9px * var(--student-type-scale));
   gap: 10px;
   margin: 14px 0;
   padding-top: 13px;
@@ -860,7 +861,7 @@ a {
   gap: 10px;
 }
 .attempt-header h1 {
-  font-size: 26px;
+  font-size: calc(26px * var(--student-type-scale));
   margin: 5px 0;
 }
 .countdown-chip {
@@ -869,7 +870,7 @@ a {
   border-radius: 999px;
   color: #a16207;
   display: flex;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
   gap: 6px;
   padding: 9px 13px;
 }
@@ -915,7 +916,7 @@ a {
   color: #526b7e;
   cursor: pointer;
   display: inline-flex;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   font-weight: 700;
   gap: 6px;
   min-height: 40px;
@@ -959,12 +960,12 @@ a {
   width: 34px;
 }
 .attempt-question h2 {
-  font-size: 17px;
+  font-size: calc(17px * var(--student-type-scale));
   margin: 10px 0 5px;
 }
 .attempt-question p {
   color: #60798c;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   line-height: 1.7;
 }
 .submit-challenge {
@@ -993,12 +994,12 @@ a {
   width: 88px;
 }
 .result-banner h1 {
-  font-size: 28px;
+  font-size: calc(28px * var(--student-type-scale));
   margin: 5px 0;
 }
 .result-banner p {
   color: #638094;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
 }
 .result-score {
   align-items: baseline;
@@ -1008,7 +1009,7 @@ a {
 .result-score strong {
   color: #0d9488;
   font-family: 'Nunito', sans-serif;
-  font-size: 56px;
+  font-size: calc(56px * var(--student-type-scale));
 }
 .result-score span {
   color: #7490a2;
@@ -1032,15 +1033,15 @@ a {
   width: 30px;
 }
 .result-question h2 {
-  font-size: 15px;
+  font-size: calc(15px * var(--student-type-scale));
 }
 .result-question strong {
   color: #0f766e;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
 }
 .result-question p {
   color: #708698;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
 }
 
 .student-project-toolbar {
@@ -1058,7 +1059,7 @@ a {
 }
 .works-count {
   color: #7a91a3;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
 }
 .works-pagination {
   align-items: center;
@@ -1075,7 +1076,7 @@ a {
   color: #0f766e;
   cursor: pointer;
   display: inline-flex;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   font-weight: 700;
   gap: 4px;
   min-height: 42px;
@@ -1088,7 +1089,7 @@ a {
 }
 .works-pagination span {
   color: #6e8598;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
 }
 .works-pagination strong {
   color: #0f766e;
@@ -1109,7 +1110,7 @@ a {
   align-items: center;
   background: linear-gradient(135deg, #0d9488, #38bdf8);
   display: flex;
-  font-size: 31px;
+  font-size: calc(31px * var(--student-type-scale));
   height: 82px;
   justify-content: center;
 }
@@ -1124,15 +1125,15 @@ a {
 }
 .student-project-card small {
   color: #0d9488;
-  font-size: 9px;
+  font-size: calc(9px * var(--student-type-scale));
 }
 .student-project-card h2 {
-  font-size: 14px;
+  font-size: calc(14px * var(--student-type-scale));
   margin: 4px 0;
 }
 .student-project-card p {
   color: #8a9baa;
-  font-size: 9px;
+  font-size: calc(9px * var(--student-type-scale));
 }
 .student-project-actions {
   border-top: 1px solid #e4eff2;
@@ -1150,7 +1151,7 @@ a {
   cursor: pointer;
   display: flex;
   flex: 0 0 42px;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   font-weight: 700;
   height: 42px;
   justify-content: center;
@@ -1180,19 +1181,19 @@ a {
   color: #fff;
   display: flex;
   font-family: 'Nunito', sans-serif;
-  font-size: 34px;
+  font-size: calc(34px * var(--student-type-scale));
   font-weight: 800;
   height: 94px;
   justify-content: center;
   width: 94px;
 }
 .profile-banner h1 {
-  font-size: 32px;
+  font-size: calc(32px * var(--student-type-scale));
   margin: 5px 0;
 }
 .profile-banner p {
   color: #6d8799;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
 }
 .profile-robot {
   height: 150px;
@@ -1218,11 +1219,11 @@ a {
   color: #0d9488;
 }
 .profile-stats strong {
-  font-size: 20px;
+  font-size: calc(20px * var(--student-type-scale));
 }
 .profile-stats span {
   color: #8195a5;
-  font-size: 10px;
+  font-size: calc(10px * var(--student-type-scale));
 }
 .profile-columns {
   display: grid;
@@ -1236,7 +1237,7 @@ a {
   padding: 20px;
 }
 .profile-card h2 {
-  font-size: 17px;
+  font-size: calc(17px * var(--student-type-scale));
 }
 .profile-row {
   align-items: center;
@@ -1262,11 +1263,11 @@ a {
 }
 .profile-row small {
   color: #8ba0ae;
-  font-size: 9px;
+  font-size: calc(9px * var(--student-type-scale));
 }
 .profile-row b {
   color: #0f766e;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
 }
 .subject-bubbles {
   display: flex;
@@ -1278,7 +1279,7 @@ a {
   background: #e5fbf7;
   border-radius: 999px;
   color: #0f766e;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
   padding: 8px 12px;
 }
 .profile-links {
@@ -1291,7 +1292,7 @@ a {
   background: #f5fafc;
   border-radius: 12px;
   display: flex;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   font-weight: 700;
   gap: 8px;
   min-height: 44px;
@@ -1300,7 +1301,7 @@ a {
 }
 .phone-line {
   color: #8498a7;
-  font-size: 10px;
+  font-size: calc(10px * var(--student-type-scale));
   text-align: center;
 }
 
@@ -1323,7 +1324,7 @@ a {
   margin: 0;
 }
 .student-empty p {
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   margin: 0;
 }
 .float-rocket {
@@ -1331,7 +1332,7 @@ a {
 }
 .student-muted {
   color: #8b9dab;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
 }
 
 .student-shell button {
@@ -1402,19 +1403,19 @@ a {
 
 .project-preview-dialog > header span {
   color: #0d9488;
-  font-size: 9px;
+  font-size: calc(9px * var(--student-type-scale));
   font-weight: 800;
   letter-spacing: 0.14em;
 }
 
 .project-preview-dialog > header h2 {
-  font-size: 19px;
+  font-size: calc(19px * var(--student-type-scale));
   margin: 3px 0;
 }
 
 .project-preview-dialog > header small {
   color: #8296a7;
-  font-size: 9px;
+  font-size: calc(9px * var(--student-type-scale));
 }
 
 .project-preview-actions {
@@ -1491,7 +1492,7 @@ a {
   border-bottom: 1px solid #263952;
   color: #a8bad0;
   display: flex;
-  font-size: 10px;
+  font-size: calc(10px * var(--student-type-scale));
   font-weight: 700;
   justify-content: space-between;
   letter-spacing: 0.09em;
@@ -1504,7 +1505,7 @@ a {
 .preview-console {
   color: #d7e7f7;
   font-family: 'Cascadia Code', Consolas, monospace;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   line-height: 1.7;
   margin: 0;
   overflow: auto;
@@ -1549,7 +1550,7 @@ a {
 
 .preview-error pre {
   font-family: 'Cascadia Code', Consolas, monospace;
-  font-size: 10px;
+  font-size: calc(10px * var(--student-type-scale));
   margin: 0;
   white-space: pre-wrap;
 }
@@ -1572,7 +1573,7 @@ a {
   color: #fff;
   cursor: pointer;
   display: flex;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   font-weight: 700;
   gap: 6px;
   justify-content: center;
@@ -1612,7 +1613,7 @@ a {
   border-radius: 999px;
   color: #315b74;
   display: flex;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
   gap: 7px;
   left: 50%;
   padding: 9px 13px;
@@ -1635,7 +1636,7 @@ a {
   color: #0f766e;
   cursor: pointer;
   display: inline-flex;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   font-weight: 700;
   gap: 5px;
   min-height: 44px;
@@ -1784,7 +1785,7 @@ a {
     padding: 26px 22px;
   }
   .student-hero h1 {
-    font-size: 38px;
+    font-size: calc(38px * var(--student-type-scale));
   }
   .student-hero-visual {
     min-height: 220px;
@@ -1927,7 +1928,7 @@ a {
   cursor: pointer;
   display: flex;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   font-weight: 700;
   gap: 5px;
   min-height: 40px;
@@ -1952,7 +1953,7 @@ a {
 .student-bank-filter-label {
   color: #688293;
   flex: 0 0 84px;
-  font-size: 14px;
+  font-size: calc(14px * var(--student-type-scale));
   font-weight: 800;
 }
 .student-bank-filter-row .student-filter-pills {
@@ -2062,7 +2063,7 @@ a {
   letter-spacing: 1px;
 }
 .student-bank-cover > strong {
-  font-size: 38px;
+  font-size: calc(38px * var(--student-type-scale));
   letter-spacing: 3px;
 }
 .student-bank-cover svg {
@@ -2073,7 +2074,7 @@ a {
   bottom: 0;
   color: #fff;
   display: -webkit-box;
-  font-size: 19px;
+  font-size: calc(19px * var(--student-type-scale));
   left: 0;
   line-height: 1.4;
   margin: 0;
@@ -2090,7 +2091,7 @@ a {
 }
 .student-bank-body p {
   color: #627b8d;
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
   line-height: 1.6;
   min-height: 38px;
 }
@@ -2102,7 +2103,7 @@ a {
 }
 .student-bank-facts span {
   color: #0f766e;
-  font-size: 10px;
+  font-size: calc(10px * var(--student-type-scale));
 }
 .student-bank-tags {
   display: flex;
@@ -2115,7 +2116,7 @@ a {
   border: 1px solid #c8eee6;
   border-radius: 999px;
   color: #0f766e;
-  font-size: 9px;
+  font-size: calc(9px * var(--student-type-scale));
   padding: 3px 8px;
 }
 .student-package-hero,
@@ -2146,12 +2147,12 @@ a {
 }
 .student-package-orbit span {
   color: #0f766e;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
   margin-top: 8px;
 }
 .student-package-hero h1,
 .student-workbook-hero h1 {
-  font-size: 34px;
+  font-size: calc(34px * var(--student-type-scale));
   margin: 8px 0;
 }
 .student-package-hero p,
@@ -2186,7 +2187,7 @@ a {
   border-radius: 14px;
   color: #0f766e;
   display: flex;
-  font-size: 20px;
+  font-size: calc(20px * var(--student-type-scale));
   font-weight: 800;
   height: 48px;
   justify-content: center;
@@ -2194,15 +2195,15 @@ a {
 }
 .student-workbook-card small {
   color: #0f8f83;
-  font-size: 10px;
+  font-size: calc(10px * var(--student-type-scale));
 }
 .student-workbook-card h2 {
-  font-size: 17px;
+  font-size: calc(17px * var(--student-type-scale));
   margin: 4px 0;
 }
 .student-workbook-card p {
   color: #6c8495;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
   margin: 0;
 }
 .student-workbook-hero {
@@ -2237,15 +2238,15 @@ a {
 }
 .student-workbook-question-list small {
   color: #728b9c;
-  font-size: 9px;
+  font-size: calc(9px * var(--student-type-scale));
 }
 .student-workbook-question-list em {
   color: #b45309;
-  font-size: 10px;
+  font-size: calc(10px * var(--student-type-scale));
   font-style: normal;
 }
 .student-practice-history h2 {
-  font-size: 18px;
+  font-size: calc(18px * var(--student-type-scale));
 }
 .student-practice-history > div {
   align-items: center;
@@ -2257,11 +2258,11 @@ a {
 }
 .student-practice-history span {
   color: #728b9c;
-  font-size: 10px;
+  font-size: calc(10px * var(--student-type-scale));
 }
 .student-practice-history strong {
   color: #0f766e;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
 }
 .student-practice-history button {
   background: transparent;
@@ -2312,7 +2313,7 @@ a {
   top: 10px;
 }
 .student-question-map h2 {
-  font-size: 18px;
+  font-size: calc(18px * var(--student-type-scale));
   margin: 8px 0 12px;
 }
 .student-question-buttons {
@@ -2357,7 +2358,7 @@ a {
 }
 .student-practice-question-head > span {
   color: #0d9488;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
   font-weight: 800;
 }
 .student-practice-question-head div {
@@ -2368,14 +2369,14 @@ a {
 }
 .student-practice-question-head b {
   color: #0284c7;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
 }
 .student-practice-question-head small {
   color: #728b9c;
-  font-size: 9px;
+  font-size: calc(9px * var(--student-type-scale));
 }
 .student-practice-card > h1 {
-  font-size: 25px;
+  font-size: calc(25px * var(--student-type-scale));
   margin: 25px 0 14px;
 }
 .student-practice-content {
@@ -2451,7 +2452,7 @@ a {
 }
 .student-practice-result h1 {
   color: #0d9488;
-  font-size: 58px;
+  font-size: calc(58px * var(--student-type-scale));
   margin: 6px 0;
 }
 .student-practice-result p {
@@ -2556,7 +2557,7 @@ a {
   border-radius: 999px;
   color: #0f766e;
   display: inline-flex;
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
   gap: 4px;
   padding: 8px 14px;
 }
@@ -2585,128 +2586,128 @@ a {
 /* Question bank typography */
 .student-bank-search input,
 .student-bank-clear {
-  font-size: 14px;
+  font-size: calc(14px * var(--student-type-scale));
 }
 .student-bank-package .student-card-tags span,
 .student-bank-tags span {
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
 }
 .student-bank-cover-title {
-  font-size: 20px;
+  font-size: calc(20px * var(--student-type-scale));
 }
 .student-bank-body p {
-  font-size: 14px;
+  font-size: calc(14px * var(--student-type-scale));
   line-height: 1.7;
 }
 .student-bank-facts span {
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
 }
 .student-package-hero .student-eyebrow,
 .student-workbook-hero .student-eyebrow {
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
 }
 .student-package-hero p,
 .student-workbook-hero p {
-  font-size: 15px;
+  font-size: calc(15px * var(--student-type-scale));
   line-height: 1.8;
 }
 .student-package-hero .student-card-tags span,
 .student-workbook-hero .student-card-tags span,
 .student-package-hero .student-bank-tags span,
 .student-workbook-hero .student-bank-tags span {
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
 }
 .student-package-hero .student-package-orbit span {
-  font-size: 13px;
+  font-size: calc(13px * var(--student-type-scale));
 }
 .student-workbook-card small {
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
 }
 .student-workbook-card h2 {
-  font-size: 19px;
+  font-size: calc(19px * var(--student-type-scale));
   line-height: 1.35;
 }
 .student-workbook-card p {
-  font-size: 13px;
+  font-size: calc(13px * var(--student-type-scale));
   line-height: 1.65;
 }
 .student-workbook-question-list .student-section-heading > div > span,
 .student-practice-history > h2 {
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
 }
 .student-workbook-question-list .student-section-heading h2 {
-  font-size: 20px;
+  font-size: calc(20px * var(--student-type-scale));
 }
 .student-workbook-question-list > article > span {
-  font-size: 15px;
+  font-size: calc(15px * var(--student-type-scale));
 }
 .student-workbook-question-list small {
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
 }
 .student-workbook-question-list strong {
-  font-size: 14px;
+  font-size: calc(14px * var(--student-type-scale));
 }
 .student-workbook-question-list em {
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
 }
 .student-practice-history > div span {
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
 }
 .student-practice-history > div strong,
 .student-practice-history > div button {
-  font-size: 13px;
+  font-size: calc(13px * var(--student-type-scale));
 }
 .student-practice-window .student-back {
-  font-size: 13px;
+  font-size: calc(13px * var(--student-type-scale));
 }
 .student-question-map .student-eyebrow {
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
 }
 .student-question-map > h2 {
-  font-size: 20px;
+  font-size: calc(20px * var(--student-type-scale));
 }
 .student-question-buttons button {
-  font-size: 14px;
+  font-size: calc(14px * var(--student-type-scale));
 }
 .student-practice-question-head > span {
-  font-size: 13px;
+  font-size: calc(13px * var(--student-type-scale));
 }
 .student-practice-question-head b {
-  font-size: 13px;
+  font-size: calc(13px * var(--student-type-scale));
 }
 .student-practice-question-head small {
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale));
 }
 .student-practice-card > h1 {
-  font-size: 28px;
+  font-size: calc(28px * var(--student-type-scale));
   line-height: 1.35;
 }
 .student-practice-content {
-  font-size: 15px;
+  font-size: calc(15px * var(--student-type-scale));
   line-height: 1.9;
 }
 .student-practice-card .answer-options label {
-  font-size: 14px;
+  font-size: calc(14px * var(--student-type-scale));
   min-height: 50px;
 }
 .student-practice-card .challenge-input {
-  font-size: 14px;
+  font-size: calc(14px * var(--student-type-scale));
 }
 .student-practice-card .answer-feedback {
-  font-size: 13px;
+  font-size: calc(13px * var(--student-type-scale));
   line-height: 1.7;
 }
 .student-practice-actions button {
-  font-size: 13px;
+  font-size: calc(13px * var(--student-type-scale));
 }
 .student-practice-result .student-eyebrow {
-  font-size: 12px;
+  font-size: calc(12px * var(--student-type-scale));
 }
 .student-practice-result p {
-  font-size: 14px;
+  font-size: calc(14px * var(--student-type-scale));
 }
 .student-pending-grade {
-  font-size: 13px;
+  font-size: calc(13px * var(--student-type-scale));
 }
 
 @media (max-width: 980px) {
@@ -2762,7 +2763,7 @@ a {
   }
   .student-package-hero h1,
   .student-workbook-hero h1 {
-    font-size: 28px;
+    font-size: calc(28px * var(--student-type-scale));
   }
   .student-workbook-card {
     grid-template-columns: 42px 1fr;
@@ -2777,13 +2778,13 @@ a {
     padding: 20px;
   }
   .student-practice-card > h1 {
-    font-size: 24px;
+    font-size: calc(24px * var(--student-type-scale));
   }
   .student-practice-content {
-    font-size: 14px;
+    font-size: calc(14px * var(--student-type-scale));
   }
   .student-practice-card .answer-options label {
-    font-size: 13px;
+    font-size: calc(13px * var(--student-type-scale));
   }
   .student-practice-actions {
     align-items: stretch;
@@ -2816,7 +2817,7 @@ a {
   --candy-glow: rgb(13 148 136 / 16%);
   border: 2px solid rgb(255 255 255 / 94%);
   border-radius: 18px;
-  font-size: 15px;
+  font-size: calc(15px * var(--student-type-scale));
   font-weight: 800;
   gap: 9px;
   isolation: isolate;
@@ -2829,7 +2830,7 @@ a {
   text-shadow: 0 1px 1px rgb(4 47 46 / 14%);
 }
 .student-shell button.student-candy-button {
-  font-size: 15px;
+  font-size: calc(15px * var(--student-type-scale));
   min-height: 54px;
   padding: 0 22px;
 }
@@ -2929,7 +2930,7 @@ a {
 @media (max-width: 760px) {
   .student-shell button.student-candy-button {
     border-radius: 16px;
-    font-size: 14px;
+    font-size: calc(14px * var(--student-type-scale));
     gap: 7px;
     min-height: 50px;
     padding: 0 14px;

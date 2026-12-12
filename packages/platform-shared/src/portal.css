@@ -99,7 +99,7 @@
 .student-brand small,
 .student-user-chip small {
   color: var(--portal-muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--student-type-scale, 1.15));
 }
 
 .teacher-user {
@@ -226,6 +226,7 @@
   min-height: 100vh;
   overflow-x: hidden;
   padding-bottom: 40px;
+  font-size: calc(16px * var(--student-type-scale, 1.15));
 }
 
 :root[data-theme='dark'] .student-shell {
@@ -274,7 +275,7 @@
 
 .student-brand strong {
   font-family: 'Nunito', 'Noto Sans SC', sans-serif;
-  font-size: 18px;
+  font-size: calc(18px * var(--student-type-scale, 1.15));
   font-weight: 800;
 }
 
@@ -290,7 +291,7 @@
   border-radius: 999px;
   color: #5b7188;
   display: inline-flex;
-  font-size: 16px;
+  font-size: calc(16px * var(--student-type-scale, 1.15));
   font-weight: 700;
   gap: 7px;
   min-height: 46px;
@@ -341,7 +342,7 @@
   color: #fff;
   display: grid;
   font-family: 'Nunito', sans-serif;
-  font-size: 16px;
+  font-size: calc(16px * var(--student-type-scale, 1.15));
   font-weight: 800;
   height: 44px;
   place-items: center;
@@ -350,7 +351,27 @@
 
 .student-user-chip strong {
   color: var(--student-ink);
-  font-size: 13px;
+  font-size: calc(13px * var(--student-type-scale, 1.15));
+}
+
+.student-shell .editor-compact-copy h2 {
+  font-size: calc(13px * var(--student-type-scale, 1.15));
+}
+
+.student-shell .editor-compact-copy p {
+  font-size: calc(10px * var(--student-type-scale, 1.15));
+}
+
+.student-shell .text-2xl {
+  font-size: calc(24px * var(--student-type-scale, 1.15));
+}
+
+.student-shell .text-sm {
+  font-size: calc(14px * var(--student-type-scale, 1.15));
+}
+
+.student-shell .text-xs {
+  font-size: calc(12px * var(--student-type-scale, 1.15));
 }
 
 .student-topbar .platform-theme-toggle {
@@ -570,6 +591,23 @@
   padding: 4px 7px;
 }
 
+.login-student .portal-login-card {
+  font-size: calc(16px * var(--student-type-scale, 1.15));
+}
+
+.login-student .portal-login-card .text-sm {
+  font-size: calc(14px * var(--student-type-scale, 1.15));
+}
+
+.login-student .portal-login-card .text-xs {
+  font-size: calc(12px * var(--student-type-scale, 1.15));
+}
+
+.login-student .portal-login-card input,
+.login-student .portal-login-card button {
+  font-size: calc(14px * var(--student-type-scale, 1.15));
+}
+
 .sparkle-field {
   inset: 0;
   overflow: hidden;
@@ -673,7 +711,7 @@
     color: #7890a9;
     display: flex;
     flex-direction: column;
-    font-size: 10px;
+    font-size: calc(10px * var(--student-type-scale, 1.15));
     gap: 2px;
     padding: 6px 2px;
     text-decoration: none;
@@ -694,7 +732,7 @@
     color: #fff;
     display: flex;
     flex-direction: column;
-    font-size: 9px;
+    font-size: calc(9px * var(--student-type-scale, 1.15));
     height: 62px;
     justify-content: center;
     margin-top: -30px;
