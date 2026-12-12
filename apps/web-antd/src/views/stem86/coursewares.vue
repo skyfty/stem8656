@@ -1,35 +1,36 @@
 <script lang="ts" setup>
-import type { AdminCourse } from '#/api';
+import type { AdminCourseware } from '#/api';
 
 import { onMounted, ref } from 'vue';
 
 import { Button, Card, message, Table, Tag } from 'ant-design-vue';
 
-import { getAdminCourses, updateCourseStatus } from '#/api';
+import { getAdminCoursewares, updateCoursewareStatus } from '#/api';
 
-const rows = ref<AdminCourse[]>([]);
+const rows = ref<AdminCourseware[]>([]);
 const loading = ref(false);
 
 async function load() {
   loading.value = true;
   try {
-    rows.value = await getAdminCourses();
+    rows.value = await getAdminCoursewares();
   } finally {
     loading.value = false;
   }
 }
 
 async function setPublished(record: Record<string, any>, published: boolean) {
-  const row = record as AdminCourse;
-  await updateCourseStatus(row.id, published ? 'PUBLISHED' : 'DRAFT');
-  await message.success(published ? '课程已发布' : '课程已转为草稿');
+  const row = record as AdminCourseware;
+  await updateCoursewareStatus(row.id, published ? 'PUBLISHED' : 'DRAFT');
+  await message.success(published ? '课件已发布' : '课件已转为草稿');
   await load();
 }
 
 onMounted(load);
 
 const columns = [
-  { dataIndex: 'title', key: 'title', title: '课程' },
+  { dataIndex: 'title', key: 'title', title: '课件包' },
+  { dataIndex: 'courseCount', key: 'courseCount', title: '课程数' },
   { dataIndex: 'organizationName', key: 'organizationName', title: '机构' },
   { dataIndex: 'subject', key: 'subject', title: '科目' },
   { dataIndex: 'visibility', key: 'visibility', title: '范围' },
@@ -40,7 +41,7 @@ const columns = [
 
 <template>
   <div class="p-5">
-    <Card title="课程审核">
+    <Card title="课件审核">
       <Table :columns="columns" :data-source="rows" :loading="loading" :pagination="false" row-key="id">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'status'">

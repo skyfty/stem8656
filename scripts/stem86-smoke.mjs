@@ -54,10 +54,12 @@ const teacherDashboard = await request('/teacher/dashboard', {
 if (teacherDashboard.courses < 2) throw new Error('teacher course count mismatch');
 pass('teacher dashboard');
 
-const studentCourses = await request('/student/courses', {
+const studentCourses = await request('/student/coursewares', {
   headers: studentHeaders,
 });
-if (studentCourses.length < 2) throw new Error('student course count mismatch');
+if (studentCourses.items.length < 2) {
+  throw new Error('student courseware count mismatch');
+}
 pass('student course catalog');
 
 const joinedClass = await request('/student/classes/join', {
@@ -113,24 +115,72 @@ if (!replayRejected) throw new Error('editor session ticket replay was accepted'
 pass('one-time editor session exchange');
 
 const suffix = Date.now().toString(36);
-const course = await request('/teacher/courses', {
+const courseware = await request('/teacher/coursewares', {
   body: JSON.stringify({
-    content: '<p>Smoke test lesson</p>',
     description: 'Created by automated smoke test',
+    examCategory: '等级考试',
     subject: 'Python',
-    title: `Smoke Course ${suffix}`,
+    title: `Smoke Courseware ${suffix}`,
+    visibility: 'PLATFORM',
   }),
   headers: teacherHeaders,
   method: 'POST',
 });
-await request(`/teacher/courses/${course.id}/publish`, {
+const coursewareDetail = await request(`/teacher/coursewares/${courseware.id}`, {
+  headers: teacherHeaders,
+});
+const smokeCourse = await request(
+  `/teacher/sections/${coursewareDetail.sections[0].id}/courses`,
+  {
+    body: JSON.stringify({
+      description: 'Automated course',
+      title: `Smoke Course ${suffix}`,
+    }),
+    headers: teacherHeaders,
+    method: 'POST',
+  },
+);
+await request(`/teacher/courses/${smokeCourse.id}/resources/link`, {
+  body: JSON.stringify({
+    kind: 'LINK',
+    title: 'Smoke PDF',
+    url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+  }),
+  headers: teacherHeaders,
+  method: 'POST',
+});
+await request(`/teacher/courses/${smokeCourse.id}/authorizations`, {
+  body: JSON.stringify({ studentIds: [student.user.id] }),
+  headers: teacherHeaders,
+  method: 'PUT',
+});
+await request(`/teacher/coursewares/${courseware.id}/favorite`, {
+  body: JSON.stringify({ favorite: true }),
+  headers: teacherHeaders,
+  method: 'PUT',
+});
+await request(`/teacher/coursewares/${courseware.id}/visibility`, {
   body: JSON.stringify({ published: true }),
   headers: teacherHeaders,
   method: 'PATCH',
 });
-pass('teacher course create and publish');
+await request(`/student/coursewares/${courseware.id}/favorite`, {
+  body: JSON.stringify({ favorite: true }),
+  headers: studentHeaders,
+  method: 'PUT',
+});
+const studentCourseware = await request(`/student/coursewares/${courseware.id}`, {
+  headers: studentHeaders,
+});
+if (
+  studentCourseware.sections[0].courses[0].id !== smokeCourse.id ||
+  !studentCourseware.favorite
+) {
+  throw new Error('student courseware access or favorite failed');
+}
+pass('courseware directory, authorization and favorites');
 
-const question = await request('/teacher/question-bank', {
+const question = await request('/teacher/question-bank/questions', {
   body: JSON.stringify({
     answer: 'A',
     content: 'Smoke test question',

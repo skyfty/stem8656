@@ -64,69 +64,139 @@ model ClassMember {
   @@index([tenantId, studentId])
 }
 
-model Course {
-  id          String    @id @default(cuid())
-  tenantId    String
-  authorId    String
-  title       String
-  subject     String
-  description String    @default("")
-  courseType  String    @default("SYSTEM_LESSON")
-  examCategory String   @default("")
-  level       String    @default("基础")
-  coverUrl    String?
-  tags        String    @default("[]")
-  visibility  String    @default("PRIVATE")
-  status      String    @default("DRAFT")
-  publishedAt DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+model Courseware {
+  id           String    @id @default(cuid())
+  tenantId     String
+  authorId     String
+  title        String
+  description  String    @default("") @db.LongText
+  courseType   String    @default("SYSTEM_LESSON")
+  subject      String
+  examCategory String    @default("")
+  level        String    @default("基础")
+  coverFileId  String?
+  tags         String    @default("[]")
+  visibility   String    @default("PRIVATE")
+  status       String    @default("DRAFT")
+  publishedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  slides    CoursewareSlide[]
+  sections  CoursewareSection[]
+  favorites CoursewareFavorite[]
 
   @@index([tenantId, status])
   @@index([authorId])
+  @@index([visibility, status])
 }
 
-model CourseModule {
-  id        String @id @default(cuid())
-  tenantId  String
-  courseId  String
-  title     String
-  sortOrder Int    @default(0)
-}
-
-model CourseLesson {
-  id           String  @id @default(cuid())
+model CoursewareSlide {
+  id           String @id @default(cuid())
   tenantId     String
-  moduleId     String
-  title        String
-  content      String  @db.LongText
-  resourceType String  @default("RICH_TEXT")
-  resourceUrl  String?
-  sortOrder    Int     @default(0)
+  coursewareId String
+  fileId       String
+  altText      String @default("")
+  sortOrder    Int    @default(0)
 
-  @@index([moduleId, sortOrder])
+  courseware Courseware @relation(fields: [coursewareId], references: [id], onDelete: Cascade)
+
+  @@index([coursewareId, sortOrder])
 }
 
-model CourseFavorite {
-  id        String   @id @default(cuid())
-  tenantId  String
-  courseId  String
-  userId    String
-  createdAt DateTime @default(now())
+model CoursewareSection {
+  id           String @id @default(cuid())
+  tenantId     String
+  coursewareId String
+  title        String
+  sortOrder    Int    @default(0)
 
-  @@unique([courseId, userId])
+  courseware Courseware @relation(fields: [coursewareId], references: [id], onDelete: Cascade)
+  courses    Course[]
+
+  @@index([coursewareId, sortOrder])
+}
+
+model Course {
+  id          String    @id @default(cuid())
+  tenantId    String
+  sectionId   String
+  title       String
+  description String    @default("") @db.LongText
+  sortOrder   Int       @default(0)
+  status      String    @default("ACTIVE")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  section   CoursewareSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  resources CourseResource[]
+  grants    CourseGrant[]
+  progress  CourseProgress[]
+
+  @@index([sectionId, sortOrder])
+}
+
+model CourseResource {
+  id           String   @id @default(cuid())
+  tenantId     String
+  courseId     String
+  title        String
+  sourceType   String
+  resourceKind String
+  fileId       String?
+  externalUrl  String?
+  sortOrder    Int      @default(0)
+  status       String   @default("ACTIVE")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, sortOrder])
+}
+
+model CoursewareFavorite {
+  id           String   @id @default(cuid())
+  tenantId     String
+  coursewareId String
+  userId       String
+  createdAt    DateTime @default(now())
+
+  courseware Courseware @relation(fields: [coursewareId], references: [id], onDelete: Cascade)
+
+  @@unique([coursewareId, userId])
+  @@index([userId, createdAt])
+}
+
+model CourseGrant {
+  id        String    @id @default(cuid())
+  tenantId  String
+  teacherId String
+  studentId String
+  courseId  String
+  status    String    @default("ACTIVE")
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([teacherId, studentId, courseId])
+  @@index([tenantId, studentId, status])
 }
 
 model CourseProgress {
-  id        String   @id @default(cuid())
-  tenantId  String
-  courseId  String
-  userId    String
-  lessonId  String
-  percent   Int      @default(0)
-  updatedAt DateTime @updatedAt
+  id          String    @id @default(cuid())
+  tenantId    String
+  courseId    String
+  userId      String
+  percent     Int       @default(0)
+  completedAt DateTime?
+  updatedAt   DateTime  @updatedAt
 
-  @@unique([userId, courseId, lessonId])
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
 }
 
 model Question {
@@ -322,21 +392,6 @@ model PracticeAnswer {
   @@index([questionId, correct])
 }
 
-model CourseAuthorization {
-  id        String    @id @default(cuid())
-  tenantId  String
-  teacherId String
-  studentId String
-  courseId  String
-  status    String    @default("ACTIVE")
-  expiresAt DateTime?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-
-  @@unique([teacherId, studentId, courseId])
-  @@index([tenantId, studentId, status])
-}
-
 model StudentInvitation {
   id           String    @id @default(cuid())
   tenantId     String
@@ -357,14 +412,16 @@ model StoredFile {
   id           String   @id @default(cuid())
   tenantId     String
   ownerId      String
-  storageKey   String   @unique
+  storageKey   String
   originalName String
   mimeType     String
   size         Int
+  scope        String   @default("GENERAL")
   status       String   @default("ACTIVE")
   createdAt    DateTime @default(now())
 
   @@index([tenantId, ownerId])
+  @@index([storageKey])
 }
 
 model TeacherDevelopmentEvent {

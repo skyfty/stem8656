@@ -214,7 +214,7 @@ async function main() {
     prisma.questionCategory.deleteMany(),
     prisma.storedFile.deleteMany(),
     prisma.studentInvitation.deleteMany(),
-    prisma.courseAuthorization.deleteMany(),
+    prisma.courseGrant.deleteMany(),
     prisma.submission.deleteMany(),
     prisma.examAttempt.deleteMany(),
     prisma.examAssignment.deleteMany(),
@@ -222,10 +222,12 @@ async function main() {
     prisma.project.deleteMany(),
     prisma.editorSession.deleteMany(),
     prisma.courseProgress.deleteMany(),
-    prisma.courseFavorite.deleteMany(),
-    prisma.courseLesson.deleteMany(),
-    prisma.courseModule.deleteMany(),
+    prisma.courseResource.deleteMany(),
     prisma.course.deleteMany(),
+    prisma.coursewareSlide.deleteMany(),
+    prisma.coursewareSection.deleteMany(),
+    prisma.coursewareFavorite.deleteMany(),
+    prisma.courseware.deleteMany(),
     prisma.question.deleteMany(),
     prisma.classMember.deleteMany(),
     prisma.classGroup.deleteMany(),
@@ -357,7 +359,7 @@ async function main() {
   ] as const;
 
   for (const [id, title, subject, courseType, examCategory, level, visibility] of courseDefinitions) {
-    const course = await prisma.course.upsert({
+    const courseware = await prisma.courseware.upsert({
       create: {
         authorId: teacher.id,
         courseType,
@@ -387,45 +389,69 @@ async function main() {
       },
       where: { id },
     });
-    const module = await prisma.courseModule.upsert({
+    const section = await prisma.coursewareSection.upsert({
       create: {
-        courseId: course.id,
-        id: `${id}-module`,
+        coursewareId: courseware.id,
+        id: `${id}-section`,
         sortOrder: 0,
         tenantId: organization.id,
         title: '第一章 · 开启探索',
       },
       update: {},
-      where: { id: `${id}-module` },
+      where: { id: `${id}-section` },
     });
-    for (let lessonIndex = 0; lessonIndex < 2; lessonIndex += 1) {
-      const lessonId = `${id}-lesson-${lessonIndex + 1}`;
-      await prisma.courseLesson.upsert({
+    for (let courseIndex = 0; courseIndex < 3; courseIndex += 1) {
+      const courseId = `${id}-course-${courseIndex + 1}`;
+      const course = await prisma.course.upsert({
         create: {
-          content: `<h2>${lessonIndex + 1}. ${title}课堂任务</h2><p>观察案例、动手练习并记录自己的发现。</p><pre>学习提示：先理解目标，再逐步拆解问题。</pre>`,
-          id: lessonId,
-          moduleId: module.id,
-          resourceType: 'RICH_TEXT',
-          sortOrder: lessonIndex,
+          description: `围绕“${title}”完成的第 ${courseIndex + 1} 节课堂任务。`,
+          id: courseId,
+          sectionId: section.id,
+          sortOrder: courseIndex,
           tenantId: organization.id,
-          title: lessonIndex === 0 ? '认识任务与目标' : '动手完成挑战',
+          title:
+            courseIndex === 0
+              ? '认识任务与目标'
+              : courseIndex === 1
+                ? '核心知识讲解'
+                : '动手完成挑战',
         },
         update: {},
-        where: { id: lessonId },
+        where: { id: courseId },
+      });
+      await prisma.courseResource.upsert({
+        create: {
+          courseId: course.id,
+          externalUrl:
+            courseIndex === 0
+              ? 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf'
+              : 'https://scratch.mit.edu/',
+          id: `${courseId}-resource-1`,
+          resourceKind: courseIndex === 0 ? 'DOCUMENT' : 'LINK',
+          sortOrder: 0,
+          sourceType: 'LINK',
+          tenantId: organization.id,
+          title: courseIndex === 0 ? '课堂讲义 PDF' : '在线学习资源',
+        },
+        update: {},
+        where: { id: `${courseId}-resource-1` },
       });
     }
   }
 
   for (const favoriteCourseId of ['demo-course-python', 'demo-course-scratch']) {
-    await prisma.courseFavorite.upsert({
+    await prisma.coursewareFavorite.upsert({
       create: {
-        courseId: favoriteCourseId,
+        coursewareId: favoriteCourseId,
         tenantId: organization.id,
         userId: teacher.id,
       },
       update: {},
       where: {
-        courseId_userId: { courseId: favoriteCourseId, userId: teacher.id },
+        coursewareId_userId: {
+          coursewareId: favoriteCourseId,
+          userId: teacher.id,
+        },
       },
     });
   }
@@ -678,9 +704,9 @@ async function main() {
       },
     });
     for (const courseId of ['demo-course-python', 'demo-course-scratch', 'demo-course-level', 'demo-course-stema']) {
-      await prisma.courseAuthorization.upsert({
+      await prisma.courseGrant.upsert({
         create: {
-          courseId,
+          courseId: `${courseId}-course-1`,
           studentId: student.id,
           teacherId: teacher.id,
           tenantId: organization.id,
@@ -688,7 +714,7 @@ async function main() {
         update: { status: 'ACTIVE' },
         where: {
           teacherId_studentId_courseId: {
-            courseId,
+            courseId: `${courseId}-course-1`,
             studentId: student.id,
             teacherId: teacher.id,
           },
@@ -1030,16 +1056,16 @@ async function main() {
     }
   }
 
-  for (const [id, courseId, lessonId] of [
-    ['demo-progress-1', 'demo-course-python', 'demo-course-python-lesson-1'],
-    ['demo-progress-2', 'demo-course-scratch', 'demo-course-scratch-lesson-1'],
+  for (const [id, courseId] of [
+    ['demo-progress-1', 'demo-course-python-course-1'],
+    ['demo-progress-2', 'demo-course-scratch-course-1'],
   ]) {
     await prisma.courseProgress.upsert({
       create: {
         courseId,
         id,
-        lessonId,
         percent: 100,
+        completedAt: new Date(),
         tenantId: organization.id,
         userId: demoStudent.id,
       },

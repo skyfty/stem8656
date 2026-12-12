@@ -31,7 +31,8 @@ export interface AdminUser {
   status: string;
 }
 
-export interface AdminCourse {
+export interface AdminCourseware {
+  courseCount: number;
   id: string;
   organizationName?: string;
   published: boolean;
@@ -161,11 +162,11 @@ export const updateUserStatus = (id: string, status: string) =>
     method: 'PATCH',
   });
 
-export const getAdminCourses = () =>
-  requestClient.get<AdminCourse[]>('/v1/admin/courses');
+export const getAdminCoursewares = () =>
+  requestClient.get<AdminCourseware[]>('/v1/admin/coursewares');
 
-export const updateCourseStatus = (id: string, status: string) =>
-  requestClient.request(`/v1/admin/courses/${id}/status`, {
+export const updateCoursewareStatus = (id: string, status: string) =>
+  requestClient.request(`/v1/admin/coursewares/${id}/status`, {
     data: { status },
     method: 'PATCH',
   });

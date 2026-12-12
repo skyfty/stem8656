@@ -1,6 +1,7 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
+import multipart from '@fastify/multipart';
 
 import { AppModule } from './app.module';
 import { ApiExceptionFilter } from './common/api-exception.filter';
@@ -15,6 +16,12 @@ async function bootstrap() {
     adapter,
     { bufferLogs: true },
   );
+  await app.register(multipart, {
+    limits: {
+      fileSize: 500 * 1024 * 1024,
+      files: 1,
+    },
+  });
 
   app.setGlobalPrefix('api/v1');
   app.enableCors({

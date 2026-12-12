@@ -1,6 +1,4 @@
 import type {
-  Course,
-  CourseDetailModule,
   Exam,
   PracticeAttempt,
   PracticeAttemptDetail,
@@ -19,9 +17,7 @@ import {
   del,
   EditorLauncher,
   LoginPage,
-  patch,
   post,
-  put,
   RobotBuddy,
   SafeHtml,
   useAuth,
@@ -33,19 +29,14 @@ import {
   Award,
   BookOpen,
   Brain,
-  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock3,
   Compass,
-  ExternalLink,
   Flame,
   FolderKanban,
-  GraduationCap,
-  Heart,
   Lightbulb,
-  LockKeyhole,
   Pencil,
   Play,
   Rocket,
@@ -68,8 +59,12 @@ import {
 } from 'react-router-dom';
 
 import { ProjectPreviewDialog } from './ProjectPreview';
-
-type StudentCourse = Course & { progress: number };
+import { StudentCoursewareDetailPage } from './courseware/StudentCoursewareDetailPage';
+import {
+  type CoursewareCatalog,
+  StudentCourseCard,
+  StudentCoursewareListPage,
+} from './courseware/StudentCoursewareListPage';
 
 type AttemptPayload = {
   answers: Record<string, unknown>;
@@ -98,26 +93,6 @@ function LoadingPlanet() {
   return <div className="student-loading"><Rocket className="float-rocket" size={26} /> 正在点亮学习星球…</div>;
 }
 
-function CourseCard({ course }: { course: StudentCourse }) {
-  return (
-    <Link className="student-course-card" to={`/courses/${course.id}`}>
-      <div className="student-course-cover">
-        <span>{course.subject}</span>
-        <div className="course-planet">{course.subject === 'Python' ? 'Py' : course.subject === 'C++' ? 'C++' : '✦'}</div>
-      </div>
-      <div className="student-course-body">
-        <div className="student-card-tags"><span>{course.level}</span><span>{course.lessonCount} 课时</span></div>
-        <h2>{course.title}</h2>
-        <p>{course.description}</p>
-        <div className="student-progress">
-          <div><span style={{ width: `${course.progress ?? 0}%` }} /></div>
-          <small>{course.progress ?? 0}%</small>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
 function HomePage() {
   const { user } = useAuth();
   const { data } = useQuery({
@@ -131,9 +106,10 @@ function HomePage() {
       }>('/student/dashboard'),
     queryKey: ['student-dashboard'],
   });
-  const { data: courses = [] } = useQuery({
-    queryFn: () => api<StudentCourse[]>('/student/courses'),
-    queryKey: ['student-courses'],
+  const { data: catalog } = useQuery({
+    queryFn: () =>
+      api<CoursewareCatalog>('/student/coursewares?pageSize=6'),
+    queryKey: ['student-coursewares', 'home'],
   });
   const { data: profile } = useQuery({
     queryFn: () => api<{ streakDays: number; completedLessons: number }>('/student/profile'),
@@ -181,88 +157,12 @@ function HomePage() {
           <Link to="/courses">全部课程 <ArrowRight size={15} /></Link>
         </div>
         <div className="student-course-grid">
-          {courses.slice(0, 3).map((course) => <CourseCard course={course} key={course.id} />)}
+          {(catalog?.items ?? []).slice(0, 3).map((course) => (
+            <StudentCourseCard item={course} key={course.id} />
+          ))}
         </div>
       </section>
 
-    </>
-  );
-}
-
-function CoursesPage() {
-  const [subject, setSubject] = useState('全部');
-  const { data = [] } = useQuery({
-    queryFn: () => api<StudentCourse[]>('/student/courses'),
-    queryKey: ['student-courses'],
-  });
-  const filtered = subject === '全部' ? data : data.filter((course) => course.subject === subject);
-  return (
-    <>
-      <div className="student-filter-pills">
-        {['全部', 'Scratch', 'Python', 'C++', '计算思维'].map((item) => (
-          <button className={subject === item ? 'is-active' : ''} key={item} onClick={() => setSubject(item)} type="button">{item}</button>
-        ))}
-      </div>
-      <div className="student-course-grid">
-        {filtered.map((course) => <CourseCard course={course} key={course.id} />)}
-      </div>
-      {!filtered.length && <div className="student-empty"><BookOpen size={32} /><h3>这个星球还没有课程</h3><p>换一个科目看看吧。</p></div>}
-    </>
-  );
-}
-
-function CourseDetailPage() {
-  const { courseId } = useParams();
-  const queryClient = useQueryClient();
-  const [completed, setCompleted] = useState<string[]>([]);
-  const { data: courses = [] } = useQuery({
-    queryFn: () => api<StudentCourse[]>('/student/courses'),
-    queryKey: ['student-courses'],
-  });
-  const { data: modules = [] } = useQuery({
-    enabled: Boolean(courseId),
-    queryFn: () => api<CourseDetailModule[]>(`/student/courses/${courseId}`),
-    queryKey: ['student-course', courseId],
-  });
-  const course = courses.find((item) => item.id === courseId);
-  const complete = useMutation({
-    mutationFn: (lessonId: string) => put('/student/progress', { courseId, lessonId, percent: 100 }),
-    onSuccess: async (_, lessonId) => {
-      setCompleted((value) => [...new Set([...value, lessonId])]);
-      await queryClient.invalidateQueries({ queryKey: ['student-courses'] });
-    },
-  });
-  return (
-    <>
-      <Link className="student-back" to="/courses"><ArrowLeft size={16} /> 返回课程</Link>
-      <section className="course-detail-banner">
-        <div>
-          <span className="student-card-tags"><span>{course?.subject ?? '探索'}</span><span>{course?.level ?? '基础'}</span></span>
-          <h1>{course?.title ?? '正在探索课程'}</h1>
-          <p>{course?.description}</p>
-        </div>
-        <div className="course-detail-orbit"><BookOpen size={38} /><span>✦</span></div>
-      </section>
-      <div className="lesson-path">
-        {modules.map((module, moduleIndex) => (
-          <section className="lesson-planet" key={module.id}>
-            <div className="lesson-planet-heading"><span>{moduleIndex + 1}</span><div><small>探索章节</small><h2>{module.title}</h2></div></div>
-            {module.lessons.map((lesson, lessonIndex) => (
-              <article className="lesson-node" key={lesson.id}>
-                <div className="lesson-dot">{completed.includes(lesson.id) ? <Check size={16} /> : lessonIndex + 1}</div>
-                <div className="lesson-node-content">
-                  <h3>{lesson.title}</h3>
-                  <SafeHtml className="lesson-content" html={lesson.content} />
-                  {lesson.resourceUrl && <a href={lesson.resourceUrl} rel="noreferrer" target="_blank">打开学习资源 <ExternalLink size={14} /></a>}
-                  <button disabled={completed.includes(lesson.id)} onClick={() => complete.mutate(lesson.id)} type="button">
-                    {completed.includes(lesson.id) ? <><CheckCircle2 size={16} /> 已完成</> : <><Star size={16} /> 标记完成</>}
-                  </button>
-                </div>
-              </article>
-            ))}
-          </section>
-        ))}
-      </div>
     </>
   );
 }
@@ -1453,8 +1353,11 @@ function ProtectedApp() {
     <AppShell portal="student">
       <Routes>
         <Route element={<HomePage />} path="/home" />
-        <Route element={<CoursesPage />} path="/courses" />
-        <Route element={<CourseDetailPage />} path="/courses/:courseId" />
+        <Route element={<StudentCoursewareListPage />} path="/courses" />
+        <Route
+          element={<StudentCoursewareDetailPage />}
+          path="/courses/:courseId"
+        />
         <Route element={<QuestionBankPage />} path="/question-bank" />
         <Route
           element={<StudentPackageDetailPage />}

@@ -1,3 +1,12 @@
+export type ContentStatus = 'ARCHIVED' | 'DRAFT' | 'PUBLISHED';
+export type ProjectKind = 'cpp' | 'python' | 'scratch';
+
+export interface QuestionRubricItem {
+  id: string;
+  label: string;
+  points: number;
+}
+
 export type PortalRole =
   | 'ORG_ADMIN'
   | 'ORG_OWNER'
@@ -24,36 +33,75 @@ export interface LoginResult {
   user: SessionUser;
 }
 
-export interface Course {
-  authorName?: string;
-  description: string;
-  courseType: 'EXAM_PAPER' | 'SYSTEM_LESSON';
-  coverUrl?: null | string;
-  examCategory: string;
+export type CoursewareType = 'EXAM_PAPER' | 'SYSTEM_LESSON';
+export type CoursewareVisibility = 'ORG' | 'PLATFORM' | 'PRIVATE';
+export type ResourceKind = 'AUDIO' | 'DOCUMENT' | 'IMAGE' | 'LINK' | 'VIDEO';
+export type ResourceSource = 'LINK' | 'UPLOAD';
+
+export interface CoursewareSlide {
+  altText: string;
   id: string;
-  lessonCount: number;
+  order: number;
+  url: string;
+}
+
+export interface CourseResource {
+  externalUrl?: null | string;
+  id: string;
+  kind: ResourceKind;
+  mimeType?: null | string;
+  name: string;
+  order: number;
+  size?: null | number;
+  source: ResourceSource;
+  updatedAt: string;
+  url?: null | string;
+}
+
+export interface Course {
+  authorizedStudentCount: number;
+  description: string;
+  id: string;
+  order: number;
+  progress?: number;
+  resources: CourseResource[];
+  title: string;
+  visibleToStudent: boolean;
+}
+
+export interface CoursewareSection {
+  courses: Course[];
+  id: string;
+  order: number;
+  title: string;
+}
+
+export interface Courseware {
+  authorName?: string;
+  canEdit: boolean;
+  courseCount: number;
+  courseType: CoursewareType;
+  coverUrl?: null | string;
+  createdAt?: string;
+  description: string;
+  examCategory: string;
+  favorite: boolean;
+  favoriteCount?: number;
+  id: string;
   level: string;
   published: boolean;
+  resourceCount: number;
+  slides?: CoursewareSlide[];
   subject: string;
   tags: string[];
   title: string;
   updatedAt?: string;
-  visibility: 'ORG' | 'PLATFORM' | 'PRIVATE';
+  visibility: CoursewareVisibility;
+  visibleToStudent?: boolean;
 }
 
-export interface CourseDetailModule {
-  id: string;
-  lessons: CourseLesson[];
-  title: string;
-}
-
-export interface CourseLesson {
-  content: string;
-  id: string;
-  order: number;
-  resourceType: string;
-  resourceUrl?: null | string;
-  title: string;
+export interface CoursewareDetail extends Courseware {
+  sections: CoursewareSection[];
 }
 
 export interface Question {
@@ -75,15 +123,6 @@ export interface Question {
   title: string;
   type: 'FILL' | 'JUDGE' | 'MULTIPLE' | 'PROGRAMMING' | 'SINGLE';
 }
-
-export interface QuestionRubricItem {
-  id: string;
-  label: string;
-  points: number;
-}
-
-export type ContentStatus = 'ARCHIVED' | 'DRAFT' | 'PUBLISHED';
-export type ProjectKind = 'cpp' | 'python' | 'scratch';
 
 export interface QuestionCategoryNode {
   children: QuestionCategoryNode[];
@@ -154,7 +193,7 @@ export interface PracticeAttempt {
 export interface PracticeAnswer {
   answer: unknown;
   completedAt: string;
-  correct: null | boolean;
+  correct: boolean | null;
   explanation?: string;
   pointsEarned: null | number;
   questionId: string;
@@ -203,12 +242,12 @@ export interface QuestionBankMeta {
 export interface Exam {
   allowAnswerRelease: boolean;
   attempts: number;
+  closeAt?: null | string;
   durationMinutes: number;
   id: string;
   kind: string;
   mode: 'MOCK' | 'TIMED';
   openAt?: null | string;
-  closeAt?: null | string;
   published: boolean;
   questionCount: number;
   title: string;
@@ -265,16 +304,6 @@ export interface StudentInvitation {
   usedCount: number;
 }
 
-export interface AuthorizationRow {
-  courseCount: number;
-  id: string;
-  name: string;
-  phone: string;
-  questionPackageCount: number;
-  questionPackages: Array<{ id: string; title: string }>;
-  status: string;
-}
-
 export interface TrainingEvent {
   description: string;
   endAt: string;
@@ -301,8 +330,8 @@ export interface GradingSubmission {
   manualScore: null | number;
   maxScore: number;
   project?: null | ProjectSummary;
-  questionTitle?: string;
   questionSnapshot: Question | Record<string, unknown>;
+  questionTitle?: string;
   rubrics: QuestionRubricItem[];
   status: string;
   studentName: string;

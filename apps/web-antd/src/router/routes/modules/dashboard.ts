@@ -37,10 +37,10 @@ const routes: RouteRecordRaw[] = [
         path: '/users',
       },
       {
-        component: () => import('#/views/stem86/courses.vue'),
-        meta: { icon: 'lucide:book-open', title: '课程审核' },
-        name: 'PlatformCourses',
-        path: '/courses',
+        component: () => import('#/views/stem86/coursewares.vue'),
+        meta: { icon: 'lucide:book-open', title: '课件审核' },
+        name: 'PlatformCoursewares',
+        path: '/coursewares',
       },
       {
         component: () => import('#/views/stem86/questions.vue'),

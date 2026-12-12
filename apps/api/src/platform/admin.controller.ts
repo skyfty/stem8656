@@ -41,20 +41,6 @@ export class AdminController {
     return this.platform.updateUserStatus(user, id, body.status);
   }
 
-  @Get('courses')
-  courses(@CurrentUser() user: AuthenticatedUser) {
-    return this.platform.adminCourses(user);
-  }
-
-  @Patch('courses/:id/status')
-  courseStatus(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-    @Body() body: { status: string },
-  ) {
-    return this.platform.updateCourseStatus(user, id, body.status);
-  }
-
   @Get('exams')
   exams(@CurrentUser() user: AuthenticatedUser) {
     return this.platform.adminExams(user);

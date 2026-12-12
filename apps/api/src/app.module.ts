@@ -6,6 +6,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { AuthController, SessionController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
 import { AuthGuard } from './common/auth.guard';
+import { CoursewareModule } from './courseware/courseware.module';
 import { AdminController } from './platform/admin.controller';
 import { PlatformService } from './platform/platform.service';
 import { SharedController } from './platform/shared.controller';
@@ -28,6 +29,7 @@ import { TeacherQuestionBankController } from './question-bank/teacher-question-
       secret: process.env.JWT_SECRET ?? 'stem86-demo-secret-change-before-production',
       signOptions: { expiresIn: '7d' },
     }),
+    CoursewareModule,
   ],
   controllers: [
     AdminController,

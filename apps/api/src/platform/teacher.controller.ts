@@ -22,115 +22,6 @@ export class TeacherController {
     return this.platform.teacherDashboard(user);
   }
 
-  @Get('courses')
-  courses(@CurrentUser() user: AuthenticatedUser) {
-    return this.platform.listTeacherCourses(user);
-  }
-
-  @Get('resources')
-  resources(
-    @CurrentUser() user: AuthenticatedUser,
-    @Query()
-    query: {
-      competition?: string;
-      favorite?: string;
-      keyword?: string;
-      page?: string;
-      pageSize?: string;
-      scope?: string;
-      subject?: string;
-      type?: string;
-      visibility?: string;
-    },
-  ) {
-    return this.platform.listTeacherResources(user, query);
-  }
-
-  @Get('resources/:id')
-  resource(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-  ) {
-    return this.platform.teacherResourceDetail(user, id);
-  }
-
-  @Patch('resources/:id')
-  updateResource(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-    @Body()
-    body: {
-      courseType?: string;
-      description?: string;
-      examCategory?: string;
-      level?: string;
-      subject?: string;
-      tags?: string[];
-      title?: string;
-    },
-  ) {
-    return this.platform.updateTeacherResource(user, id, body);
-  }
-
-  @Delete('resources/:id')
-  deleteResource(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-  ) {
-    return this.platform.deleteTeacherResource(user, id);
-  }
-
-  @Patch('resources/:id/favorite')
-  favorite(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-  ) {
-    return this.platform.toggleCourseFavorite(user, id);
-  }
-
-  @Post('courses')
-  createCourse(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body()
-    body: {
-      content?: string;
-      courseType?: string;
-      description?: string;
-      examCategory?: string;
-      level?: string;
-      tags?: string[];
-      subject: string;
-      title: string;
-      visibility?: string;
-    },
-  ) {
-    return this.platform.createCourse(user, body);
-  }
-
-  @Patch('courses/:id/publish')
-  publishCourse(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-    @Body() body: { published: boolean },
-  ) {
-    return this.platform.publishCourse(user, id, body.published);
-  }
-
-  @Post('courses/:id/lessons')
-  addLesson(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-    @Body()
-    body: {
-      content?: string;
-      resourceType?: string;
-      resourceUrl?: string;
-      title: string;
-    },
-  ) {
-    return this.platform.addLesson(user, id, body);
-  }
-
   @Get('exams')
   exams(@CurrentUser() user: AuthenticatedUser) {
     return this.platform.listTeacherExams(user);
@@ -176,6 +67,14 @@ export class TeacherController {
     return this.platform.listClasses(user);
   }
 
+  @Post('classes')
+  createClass(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: { name: string },
+  ) {
+    return this.platform.createClass(user, body);
+  }
+
   @Get('students')
   students(@CurrentUser() user: AuthenticatedUser) {
     return this.platform.listStudents(user);
@@ -216,14 +115,6 @@ export class TeacherController {
     return this.platform.revokeInvitation(user, id);
   }
 
-  @Post('classes')
-  createClass(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() body: { name: string },
-  ) {
-    return this.platform.createClass(user, body);
-  }
-
   @Get('grading')
   grading(@CurrentUser() user: AuthenticatedUser) {
     return this.platform.gradingQueue(user);
@@ -233,30 +124,9 @@ export class TeacherController {
   grade(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Body() body: { comment?: string; score: number },
+    @Body() body: { comment?: string; rubricIds?: string[]; score: number },
   ) {
-    return this.platform.gradeSubmission(user, id, {
-      comment: body.comment,
-      rubricIds: (body as { rubricIds?: string[] }).rubricIds,
-      score: body.score,
-    });
-  }
-
-  @Get('authorizations')
-  authorizations(@CurrentUser() user: AuthenticatedUser) {
-    return this.platform.listAuthorizations(user);
-  }
-
-  @Post('authorizations')
-  authorize(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body()
-    body: {
-      courseIds?: string[];
-      studentIds: string[];
-    },
-  ) {
-    return this.platform.grantAuthorizations(user, body);
+    return this.platform.gradeSubmission(user, id, body);
   }
 
   @Get('training')

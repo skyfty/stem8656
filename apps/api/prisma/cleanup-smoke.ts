@@ -5,18 +5,37 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
 async function main() {
-  const courses = await prisma.course.findMany({
-    where: { title: { startsWith: 'Smoke Course ' } },
+  const coursewares = await prisma.courseware.findMany({
+    where: { title: { startsWith: 'Smoke Courseware ' } },
+    include: {
+      sections: {
+        include: {
+          courses: {
+            include: { resources: true },
+          },
+        },
+      },
+      slides: true,
+    },
   });
-  const courseIds = courses.map((item) => item.id);
-  const modules = await prisma.courseModule.findMany({
-    where: { courseId: { in: courseIds } },
+  const coursewareIds = coursewares.map((item) => item.id);
+  const coursewareFileIds = [
+    ...coursewares.map((item) => item.coverFileId).filter(Boolean),
+    ...coursewares.flatMap((item) => item.slides.map((slide) => slide.fileId)),
+    ...coursewares.flatMap((item) =>
+      item.sections.flatMap((section) =>
+        section.courses.flatMap((course) =>
+          course.resources.map((resource) => resource.fileId),
+        ),
+      ),
+    ),
+  ].filter((id): id is string => Boolean(id));
+  await prisma.courseware.deleteMany({
+    where: { id: { in: coursewareIds } },
   });
-  await prisma.courseLesson.deleteMany({
-    where: { moduleId: { in: modules.map((item) => item.id) } },
+  await prisma.storedFile.deleteMany({
+    where: { id: { in: coursewareFileIds } },
   });
-  await prisma.courseModule.deleteMany({ where: { courseId: { in: courseIds } } });
-  await prisma.course.deleteMany({ where: { id: { in: courseIds } } });
 
   const questions = await prisma.question.findMany({
     where: { title: { startsWith: 'Smoke Question ' } },
@@ -43,7 +62,11 @@ async function main() {
     where: { name: { startsWith: 'Smoke Project ' } },
   });
 
-  const targetIds = [...courseIds, ...examIds, ...questions.map((item) => item.id)];
+  const targetIds = [
+    ...coursewareIds,
+    ...examIds,
+    ...questions.map((item) => item.id),
+  ];
   await prisma.auditLog.deleteMany({ where: { targetId: { in: targetIds } } });
 
   console.log('Smoke-test data removed.');

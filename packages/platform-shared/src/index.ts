@@ -1,5 +1,6 @@
 export * from './api';
 export * from './auth';
+export * from './courseware';
 export * from './editor-launcher';
 export * from './editor-ui';
 export * from './layout';

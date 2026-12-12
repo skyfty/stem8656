@@ -86,12 +86,16 @@
 }
 
 .brand-lockup strong {
-  font-size: 16px;
+  font-size: 18px;
   letter-spacing: 0.02em;
 }
 
 .brand-lockup small,
-.teacher-user small,
+.teacher-user small {
+  color: var(--portal-muted);
+  font-size: 12px;
+}
+
 .student-brand small,
 .student-user-chip small {
   color: var(--portal-muted);
@@ -156,11 +160,11 @@
 }
 
 .teacher-sidebar-note strong {
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .teacher-sidebar-note small {
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .nav-group {
@@ -169,7 +173,7 @@
 
 .nav-group h2 {
   color: var(--portal-muted);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.13em;
   margin: 0 10px 8px;
   text-transform: uppercase;
@@ -185,7 +189,7 @@
   border-radius: 12px;
   color: #52627c;
   display: flex;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
   gap: 10px;
   padding: 10px 12px;

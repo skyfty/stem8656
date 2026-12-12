@@ -21,24 +21,6 @@ export class StudentController {
     return this.platform.joinClass(user, body.inviteCode ?? '');
   }
 
-  @Get('courses')
-  courses(@CurrentUser() user: AuthenticatedUser) {
-    return this.platform.studentCourses(user);
-  }
-
-  @Get('courses/:id')
-  course(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
-    return this.platform.studentCourse(user, id);
-  }
-
-  @Put('progress')
-  progress(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() body: { courseId: string; lessonId: string; percent: number },
-  ) {
-    return this.platform.updateProgress(user, body);
-  }
-
   @Get('exams')
   exams(
     @CurrentUser() user: AuthenticatedUser,

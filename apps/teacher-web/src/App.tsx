@@ -1,14 +1,13 @@
+/* eslint-disable no-alert, unicorn/no-nested-ternary */
+
 import type {
-  AuthorizationRow,
-  Course,
-  CourseDetailModule,
   Exam,
   GradingSubmission,
   PracticeWorkbookDetail,
   ProjectSummary,
+  Question,
   QuestionBankMeta,
   QuestionCategoryNode,
-  Question,
   QuestionPackage,
   QuestionPackageGrant,
   StudentInvitation,
@@ -26,12 +25,13 @@ import {
   patch,
   post,
   put,
-  SafeHtml,
   useAuth,
 } from '@stem86/platform-shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
   Blocks,
   BookOpen,
   Braces,
@@ -40,24 +40,23 @@ import {
   Clock3,
   Code2,
   ExternalLink,
-  FileText,
+  Eye,
   FolderKanban,
   GraduationCap,
-  Heart,
   ListChecks,
   LoaderCircle,
-  Play,
   Pencil,
+  Play,
   Plus,
   Search,
   ShieldCheck,
-  Sparkles,
-  Star,
   Trash2,
+  Undo2,
   UserPlus,
   Users,
+  X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   Link,
   Navigate,
@@ -65,54 +64,29 @@ import {
   Routes,
   useLocation,
   useParams,
-  useSearchParams,
 } from 'react-router-dom';
 
-const subjects = [
-  '全部',
-  'Scratch',
-  'Python',
-  'C++',
-  'AI',
-  '计算思维',
-  '科技素养',
-  '积木',
-  'EV3',
-  'Arduino',
-  'Micro:bit',
-  'Spike',
-  '玛塔',
-  '其他',
-];
-const competitions = [
-  '全部',
-  '等级考试',
-  'STEMA考试',
-  '蓝桥杯大赛青少组',
-  '信息学奥赛',
-];
-const courseTypes = [
-  { label: '全部', value: '全部' },
-  { label: '系统教学', value: 'SYSTEM_LESSON' },
-  { label: '考试真题', value: 'EXAM_PAPER' },
-];
+import {
+  DEFAULT_PAGE_SIZE,
+  ListPagination,
+  paginateItems,
+} from './components/ListPagination';
+import { CoursewareCreatePage } from './courseware/CoursewareCreatePage';
+import { CoursewareDetailPage } from './courseware/CoursewareDetailPage';
+import { CoursewareListPage } from './courseware/CoursewareListPage';
 
 function PageTitle({
   action,
-  children,
-  description,
+  floating = false,
 }: {
   action?: React.ReactNode;
   children: React.ReactNode;
   description?: string;
+  floating?: boolean;
 }) {
+  if (!action) return null;
   return (
-    <div className="page-heading">
-      <div>
-        <div className="eyebrow">教师工作台</div>
-        <h1>{children}</h1>
-        {description && <p>{description}</p>}
-      </div>
+    <div className={floating ? 'floating-page-action' : 'compact-page-actions'}>
       {action}
     </div>
   );
@@ -124,7 +98,7 @@ function StatCard({
   label,
   value,
 }: {
-  color: 'blue' | 'mint' | 'sun' | 'coral';
+  color: 'blue' | 'coral' | 'mint' | 'sun';
   icon: typeof BookOpen;
   label: string;
   value: number | string;
@@ -139,15 +113,6 @@ function StatCard({
         <strong>{value}</strong>
       </div>
     </article>
-  );
-}
-
-function LoadingCard() {
-  return (
-    <div className="loading-card">
-      <LoaderCircle className="spin" size={20} />
-      正在准备内容…
-    </div>
   );
 }
 
@@ -167,12 +132,31 @@ function Dashboard() {
   });
   return (
     <>
-
       <div className="stats-grid">
-        <StatCard color="blue" icon={BookOpen} label="课件资源" value={data?.courses ?? 0} />
-        <StatCard color="mint" icon={ListChecks} label="题目储备" value={data?.questions ?? 0} />
-        <StatCard color="sun" icon={CheckCircle2} label="评测考试" value={data?.exams ?? 0} />
-        <StatCard color="coral" icon={Users} label="学生 / 班级" value={`${data?.students ?? 0} / ${data?.classes ?? 0}`} />
+        <StatCard
+          color="blue"
+          icon={BookOpen}
+          label="课件资源"
+          value={data?.courses ?? 0}
+        />
+        <StatCard
+          color="mint"
+          icon={ListChecks}
+          label="题目储备"
+          value={data?.questions ?? 0}
+        />
+        <StatCard
+          color="sun"
+          icon={CheckCircle2}
+          label="评测考试"
+          value={data?.exams ?? 0}
+        />
+        <StatCard
+          color="coral"
+          icon={Users}
+          label="学生 / 班级"
+          value={`${data?.students ?? 0} / ${data?.classes ?? 0}`}
+        />
       </div>
       <div className="dashboard-columns">
         <section className="surface-card action-panel">
@@ -183,18 +167,33 @@ function Dashboard() {
             </div>
           </div>
           <Link className="task-row" to="/grading">
-            <span className="task-icon coral"><CheckCircle2 size={18} /></span>
-            <span><strong>人工判题</strong><small>查看学生 Scratch 与编程题作品</small></span>
+            <span className="task-icon coral">
+              <CheckCircle2 size={18} />
+            </span>
+            <span>
+              <strong>人工判题</strong>
+              <small>查看学生 Scratch 与编程题作品</small>
+            </span>
             <b>{data?.pendingGrading ?? 0}</b>
           </Link>
-          <Link className="task-row" to="/authorizations">
-            <span className="task-icon mint"><ShieldCheck size={18} /></span>
-            <span><strong>授权管理</strong><small>按科目开放课件与题库</small></span>
+          <Link className="task-row" to="/resources/all">
+            <span className="task-icon mint">
+              <ShieldCheck size={18} />
+            </span>
+            <span>
+              <strong>课程资源</strong>
+              <small>管理课件并以课程为单位授权</small>
+            </span>
             <ExternalLink size={16} />
           </Link>
           <Link className="task-row" to="/training/activities">
-            <span className="task-icon sun"><GraduationCap size={18} /></span>
-            <span><strong>教研活动</strong><small>本周有新的教师成长活动</small></span>
+            <span className="task-icon sun">
+              <GraduationCap size={18} />
+            </span>
+            <span>
+              <strong>教研活动</strong>
+              <small>本周有新的教师成长活动</small>
+            </span>
             <ExternalLink size={16} />
           </Link>
         </section>
@@ -224,260 +223,6 @@ function Dashboard() {
   );
 }
 
-function ResourceFilters({
-  params,
-  setParams,
-}: {
-  params: URLSearchParams;
-  setParams: (value: URLSearchParams) => void;
-}) {
-  function update(key: string, value: string) {
-    const next = new URLSearchParams(params);
-    if (!value || value === '全部') next.delete(key);
-    else next.set(key, value);
-    next.delete('page');
-    setParams(next);
-  }
-
-  return (
-    <div className="resource-filter-shell">
-      <div className="resource-quick-tabs">
-        {[
-          ['全部资源', {}],
-          ['平台精选', { visibility: 'platform' }],
-          ['已授权', { favorite: 'authorized' }],
-          ['收藏', { favorite: 'true' }],
-        ].map(([label, values]) => {
-          const active =
-            JSON.stringify(Object.fromEntries(params.entries()).favorite) ===
-              JSON.stringify((values as Record<string, string>).favorite) &&
-            (params.get('visibility') ?? '') ===
-              ((values as Record<string, string>).visibility ?? '');
-          return (
-            <button
-              className={active ? 'is-active' : ''}
-              key={String(label)}
-              onClick={() => {
-                const next = new URLSearchParams(params);
-                next.delete('favorite');
-                next.delete('visibility');
-                Object.entries(values as Record<string, string>).forEach(([key, value]) =>
-                  next.set(key, value),
-                );
-                setParams(next);
-              }}
-              type="button"
-            >
-              {String(label)}
-            </button>
-          );
-        })}
-      </div>
-      <div className="filter-toolbar">
-        <label className="search-box">
-          <Search size={17} />
-          <input
-            onChange={(event) => update('keyword', event.target.value)}
-            placeholder="搜索课件标题或内容"
-            value={params.get('keyword') ?? ''}
-          />
-        </label>
-        <select onChange={(event) => update('type', event.target.value)} value={params.get('type') ?? '全部'}>
-          {courseTypes.map((item) => <option key={item.value} value={item.value}>类型：{item.label}</option>)}
-        </select>
-        <select onChange={(event) => update('subject', event.target.value)} value={params.get('subject') ?? '全部'}>
-          {subjects.map((item) => <option key={item}>{item === '全部' ? '科目：全部' : item}</option>)}
-        </select>
-        <select onChange={(event) => update('competition', event.target.value)} value={params.get('competition') ?? '全部'}>
-          {competitions.map((item) => <option key={item}>{item === '全部' ? '考试/比赛：全部' : item}</option>)}
-        </select>
-        <button className="text-button" onClick={() => setParams(new URLSearchParams())} type="button">
-          重置
-        </button>
-      </div>
-      <div className="active-filter-chips">
-        {[...params.entries()]
-          .filter(([key]) => ['keyword', 'type', 'subject', 'competition', 'favorite', 'visibility'].includes(key))
-          .map(([key, value]) => (
-            <button key={key} onClick={() => update(key, '')} type="button">
-              {key === 'keyword' ? `搜索：${value}` : value} <span>×</span>
-            </button>
-          ))}
-      </div>
-    </div>
-  );
-}
-
-function ResourceCard({ course }: { course: ResourceWithFavorite }) {
-  const queryClient = useQueryClient();
-  const favorite = useMutation({
-    mutationFn: () => patch(`/teacher/resources/${course.id}/favorite`, {}),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['teacher-resources'] }),
-  });
-  return (
-    <article className={`course-card subject-${course.subject.toLowerCase().replace(/[^a-z]/g, '') || 'other'}`}>
-      <div className="course-cover">
-        <span>{course.subject}</span>
-        <b>{course.courseType === 'EXAM_PAPER' ? '真题挑战' : '系统课程'}</b>
-        <i>{course.level}</i>
-      </div>
-      <div className="course-card-body">
-        <div className="course-meta">
-          <span>{course.courseType === 'EXAM_PAPER' ? '考试真题' : '系统教学'}</span>
-          {course.examCategory && <span>{course.examCategory}</span>}
-        </div>
-        <h2><Link to={`/resources/${course.id}`}>{course.title}</Link></h2>
-        <p>{course.description}</p>
-        <div className="course-footer">
-          <span><FileText size={14} /> {course.lessonCount} 个课时</span>
-          <button
-            aria-label={course.favorite ? '取消收藏' : '收藏'}
-            className={course.favorite ? 'favorite active' : 'favorite'}
-            onClick={() => favorite.mutate()}
-            type="button"
-          >
-            <Heart fill={course.favorite ? 'currentColor' : 'none'} size={17} />
-          </button>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-type ResourceWithFavorite = Course & { favorite?: boolean };
-
-function ResourcesPage({ scope }: { scope: 'all' | 'mine' }) {
-  const [params, setParams] = useSearchParams();
-  const query = new URLSearchParams(params);
-  query.set('scope', scope);
-  const { data, isLoading } = useQuery({
-    queryFn: () =>
-      api<{ items: ResourceWithFavorite[]; total: number }>(
-        `/teacher/resources?${query.toString()}`,
-      ),
-    queryKey: ['teacher-resources', scope, params.toString()],
-  });
-  return (
-    <>
-      <PageTitle
-        action={
-          scope === 'mine' ? (
-            <Link className="primary-button" to="/resources/new">
-              <Plus size={17} /> 新建课件
-            </Link>
-          ) : undefined
-        }
-        description={scope === 'all' ? '按类型、科目和考试比赛快速找到课堂所需内容。' : '你创建的课件与收藏内容。'}
-      >
-        {scope === 'all' ? '全部课件' : '我的课件'}
-      </PageTitle>
-      <ResourceFilters params={params} setParams={setParams} />
-      {isLoading ? (
-        <LoadingCard />
-      ) : (
-        <>
-          <div className="result-summary">共找到 <strong>{data?.total ?? 0}</strong> 个课件</div>
-          <div className="course-grid">
-            {(data?.items ?? []).map((course) => <ResourceCard course={course} key={course.id} />)}
-          </div>
-          {(data?.items ?? []).length === 0 && (
-            <div className="empty-state"><Search size={32} /><h3>没有找到匹配课件</h3><p>试试更换筛选条件。</p></div>
-          )}
-        </>
-      )}
-    </>
-  );
-}
-
-function ResourceDetailPage() {
-  const { id } = useParams();
-  const { data } = useQuery({
-    queryFn: () =>
-      api<{
-        courseType: string;
-        description: string;
-        examCategory: string;
-        level: string;
-        modules: CourseDetailModule[];
-        subject: string;
-        tags: string[];
-        title: string;
-      }>(`/teacher/resources/${id}`),
-    queryKey: ['teacher-resource', id],
-  });
-  if (!data) return <LoadingCard />;
-  return (
-    <>
-      <Link className="back-link" to="/resources/all"><ArrowLeft size={16} /> 返回全部课件</Link>
-      <section className="resource-detail-hero">
-        <div>
-          <span className="subject-chip">{data.subject}</span>
-          <span className="subject-chip soft">{data.level}</span>
-          <h1>{data.title}</h1>
-          <p>{data.description}</p>
-          <div className="resource-tags">{data.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
-        </div>
-        <div className="resource-detail-mark"><BookOpen size={46} /></div>
-      </section>
-      <div className="module-list">
-        {data.modules.map((module, moduleIndex) => (
-          <section className="surface-card" key={module.id}>
-            <div className="module-heading"><span>{moduleIndex + 1}</span><h2>{module.title}</h2></div>
-            {module.lessons.map((lesson, lessonIndex) => (
-              <details className="lesson-row" key={lesson.id}>
-                <summary>
-                  <span>{lessonIndex + 1}</span>
-                  <strong>{lesson.title}</strong>
-                  <small>{lesson.resourceType === 'RICH_TEXT' ? '图文课时' : lesson.resourceType}</small>
-                </summary>
-                <SafeHtml className="prose-demo lesson-content" html={lesson.content} />
-                {lesson.resourceUrl && <a href={lesson.resourceUrl} rel="noreferrer" target="_blank">打开资源 <ExternalLink size={14} /></a>}
-              </details>
-            ))}
-          </section>
-        ))}
-      </div>
-    </>
-  );
-}
-
-function CreateResourcePage() {
-  const navigate = useLocation();
-  const queryClient = useQueryClient();
-  const [form, setForm] = useState({
-    courseType: 'SYSTEM_LESSON',
-    description: '',
-    examCategory: '',
-    level: '基础',
-    subject: 'Python',
-    title: '',
-  });
-  const create = useMutation({
-    mutationFn: () => post('/teacher/courses', { ...form, visibility: 'ORG' }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['teacher-resources'] });
-      history.back();
-    },
-  });
-  return (
-    <>
-      <button className="back-link" onClick={() => history.back()} type="button"><ArrowLeft size={16} /> 返回</button>
-      <PageTitle description="填写基本信息后即可继续添加课时。">新建课件</PageTitle>
-      <form className="surface-card form-card" onSubmit={(event) => { event.preventDefault(); create.mutate(); }}>
-        <label><span>课件名称</span><input onChange={(event) => setForm({ ...form, title: event.target.value })} value={form.title} /></label>
-        <div className="form-grid">
-          <label><span>类型</span><select onChange={(event) => setForm({ ...form, courseType: event.target.value })} value={form.courseType}><option value="SYSTEM_LESSON">系统教学</option><option value="EXAM_PAPER">考试真题</option></select></label>
-          <label><span>科目</span><select onChange={(event) => setForm({ ...form, subject: event.target.value })} value={form.subject}>{subjects.slice(1).map((item) => <option key={item}>{item}</option>)}</select></label>
-          <label><span>级别</span><input onChange={(event) => setForm({ ...form, level: event.target.value })} value={form.level} /></label>
-          <label><span>考试/比赛</span><select onChange={(event) => setForm({ ...form, examCategory: event.target.value })} value={form.examCategory}><option value="">不适用</option>{competitions.slice(1).map((item) => <option key={item}>{item}</option>)}</select></label>
-        </div>
-        <label><span>课程简介</span><textarea onChange={(event) => setForm({ ...form, description: event.target.value })} rows={4} value={form.description} /></label>
-        <button className="primary-button" disabled={!form.title.trim() || create.isPending} type="submit"><Plus size={17} /> 创建课件</button>
-      </form>
-    </>
-  );
-}
-
 function flattenCategories(
   rows: QuestionCategoryNode[],
 ): QuestionCategoryNode[] {
@@ -502,6 +247,22 @@ function statusLabel(status?: string) {
     : status === 'ARCHIVED'
       ? '已归档'
       : '草稿';
+}
+
+function projectKindLabel(kind: string) {
+  if (kind === 'scratch') return '积木';
+  if (kind === 'python') return 'PY';
+  return 'C++';
+}
+
+function packageTagValues(item: QuestionPackage) {
+  return [
+    item.subject,
+    item.examCategory,
+    `${item.year}年`,
+    ...item.levels,
+    ...item.categories.map((category) => category.name),
+  ].filter(Boolean);
 }
 
 type BankFilters = {
@@ -534,6 +295,13 @@ function BankFilterPanel({
   onSearch: () => void;
 }) {
   const categories = flattenCategories(meta?.categories ?? []);
+  const hasFilters =
+    filters.categoryIds.length > 0 ||
+    filters.examCategory !== '全部' ||
+    filters.keyword.length > 0 ||
+    filters.levels.length > 0 ||
+    filters.subject !== '全部' ||
+    filters.year !== '全部';
   function toggleList(key: 'categoryIds' | 'levels', value: string) {
     const values = filters[key];
     onChange({
@@ -546,7 +314,7 @@ function BankFilterPanel({
   return (
     <section className="surface-card bank-filter-panel">
       <div className="bank-search-row">
-        <label className="bank-search">
+        <div className="bank-search">
           <Search size={17} />
           <input
             onChange={(event) =>
@@ -558,19 +326,22 @@ function BankFilterPanel({
             placeholder="搜索练习包名称或简介"
             value={filters.keyword}
           />
-        </label>
+          <button
+            aria-label="清除筛选条件"
+            className="filter-clear-button"
+            data-tooltip="清除筛选条件"
+            disabled={!hasFilters}
+            onClick={() => {
+              onChange(emptyBankFilters);
+              onSearch();
+            }}
+            type="button"
+          >
+            <X size={15} />
+          </button>
+        </div>
         <button className="primary-button" onClick={onSearch} type="button">
           <Search size={16} /> 搜索
-        </button>
-        <button
-          className="text-button"
-          onClick={() => {
-            onChange(emptyBankFilters);
-            onSearch();
-          }}
-          type="button"
-        >
-          清除所有筛选条件
         </button>
       </div>
       <div className="bank-filter-row">
@@ -607,7 +378,7 @@ function BankFilterPanel({
         <strong>级别</strong>
         <div className="bank-filter-options">
           <button
-            className={!filters.levels.length ? 'is-active' : ''}
+            className={filters.levels.length === 0 ? 'is-active' : ''}
             onClick={() => onChange({ ...filters, levels: [] })}
             type="button"
           >
@@ -644,7 +415,7 @@ function BankFilterPanel({
         <strong>知识分类</strong>
         <div className="bank-filter-options">
           <button
-            className={!filters.categoryIds.length ? 'is-active' : ''}
+            className={filters.categoryIds.length === 0 ? 'is-active' : ''}
             onClick={() => onChange({ ...filters, categoryIds: [] })}
             type="button"
           >
@@ -718,11 +489,19 @@ function PackageEditorDialog({
       <section className="surface-card bank-modal">
         <div className="section-title">
           <div>
-            <span className="eyebrow">{item ? '编辑练习包' : '新建练习包'}</span>
+            <span className="eyebrow">
+              {item ? '编辑练习包' : '新建练习包'}
+            </span>
             <h2>{item ? item.title : '建立新的题库层级'}</h2>
           </div>
-          <button className="text-button" onClick={onClose} type="button">
-            关闭
+          <button
+            aria-label="关闭练习包编辑"
+            className="icon-action"
+            data-tooltip="关闭练习包编辑"
+            onClick={onClose}
+            type="button"
+          >
+            <X size={18} />
           </button>
         </div>
         <form
@@ -833,9 +612,7 @@ function PackageEditorDialog({
                     setForm({
                       ...form,
                       categoryIds: form.categoryIds.includes(category.id)
-                        ? form.categoryIds.filter(
-                            (id) => id !== category.id,
-                          )
+                        ? form.categoryIds.filter((id) => id !== category.id)
                         : [...form.categoryIds, category.id],
                     })
                   }
@@ -902,7 +679,7 @@ function QuestionEditorDialog({
               .map((value) => value.trim())
               .filter(Boolean)
           : form.type === 'JUDGE'
-            ? ['true', '正确', '对'].includes(form.answer.trim())
+            ? ['true', '对', '正确'].includes(form.answer.trim())
             : form.type === 'PROGRAMMING'
               ? null
               : form.answer;
@@ -933,8 +710,14 @@ function QuestionEditorDialog({
             </span>
             <h2>{item ? item.title : '新建题目'}</h2>
           </div>
-          <button className="text-button" onClick={onClose} type="button">
-            关闭
+          <button
+            aria-label="关闭题目编辑"
+            className="icon-action"
+            data-tooltip="关闭题目编辑"
+            onClick={onClose}
+            type="button"
+          >
+            <X size={18} />
           </button>
         </div>
         <form
@@ -1018,7 +801,7 @@ function QuestionEditorDialog({
               value={form.content}
             />
           </label>
-          {['SINGLE', 'MULTIPLE', 'JUDGE'].includes(form.type) && (
+          {['JUDGE', 'MULTIPLE', 'SINGLE'].includes(form.type) && (
             <label>
               <span>选项（每行一个）</span>
               <textarea
@@ -1103,26 +886,24 @@ function QuestionBankPackagesPage() {
   const [filters, setFilters] = useState<BankFilters>(emptyBankFilters);
   const [page, setPage] = useState(1);
   const [searchVersion, setSearchVersion] = useState(0);
-  const [editor, setEditor] = useState<
-    QuestionPackage | 'new' | undefined
-  >();
+  const [editor, setEditor] = useState<'new' | QuestionPackage | undefined>();
   const { data: meta } = useQuery({
     queryFn: () => api<QuestionBankMeta>('/teacher/question-bank/meta'),
     queryKey: ['question-bank-meta'],
   });
   const params = new URLSearchParams({
-    ...(filters.categoryIds.length
+    ...(filters.categoryIds.length > 0
       ? { categoryIds: filters.categoryIds.join(',') }
       : {}),
-    ...(filters.examCategory !== '全部'
-      ? { examCategory: filters.examCategory }
-      : {}),
+    ...(filters.examCategory === '全部'
+      ? {}
+      : { examCategory: filters.examCategory }),
     ...(filters.keyword ? { keyword: filters.keyword } : {}),
-    ...(filters.levels.length ? { levels: filters.levels.join(',') } : {}),
-    ...(filters.subject !== '全部' ? { subject: filters.subject } : {}),
-    ...(filters.year !== '全部' ? { year: filters.year } : {}),
+    ...(filters.levels.length > 0 ? { levels: filters.levels.join(',') } : {}),
+    ...(filters.subject === '全部' ? {} : { subject: filters.subject }),
+    ...(filters.year === '全部' ? {} : { year: filters.year }),
     page: String(page),
-    pageSize: '20',
+    pageSize: String(DEFAULT_PAGE_SIZE),
   });
   const { data, isLoading } = useQuery({
     queryFn: () =>
@@ -1136,14 +917,17 @@ function QuestionBankPackagesPage() {
       <PageTitle
         action={
           <button
-            className="primary-button"
+            aria-label="新建练习包"
+            className="floating-action-button primary-button"
+            data-tooltip="新建练习包"
             onClick={() => setEditor('new')}
             type="button"
           >
-            <Plus size={17} /> 新建练习包
+            <Plus size={24} />
           </button>
         }
         description="练习包统一维护科目、级别、年份、考试类型和知识分类，开箱组练习册。"
+        floating
       >
         我的题库
       </PageTitle>
@@ -1152,12 +936,14 @@ function QuestionBankPackagesPage() {
           练习包
         </Link>
         <Link to="/question-bank/questions">全部题目</Link>
-        <Link to="/authorizations">授权管理</Link>
       </div>
       <BankFilterPanel
         filters={filters}
         meta={meta}
-        onChange={setFilters}
+        onChange={(next) => {
+          setFilters(next);
+          setPage(1);
+        }}
         onSearch={() => {
           setPage(1);
           setSearchVersion((value) => value + 1);
@@ -1189,42 +975,44 @@ function QuestionBankPackagesPage() {
                     <small>{item.year}</small>
                   </div>
                 )}
+                <b className="bank-package-cover-title">{item.title}</b>
                 <em>{statusLabel(item.status)}</em>
               </Link>
               <div className="bank-package-body">
                 <p>{item.description || '系统化练习包'}</p>
-                <Link to={`/question-bank/packages/${item.id}`}>
-                  <h2>{item.title}</h2>
-                </Link>
                 <p className="bank-package-summary">
                   {item.workbookCount} 本练习册 · {item.questionCount} 道题
                 </p>
                 <div className="bank-package-tags">
-                  <span>{item.subject}</span>
-                  <span>{item.examCategory}</span>
-                  <span>{item.year}年</span>
-                  {item.levels.slice(0, 3).map((level) => (
-                    <span key={level}>{level}</span>
-                  ))}
-                </div>
-                {!!item.categories.length && (
-                  <div className="bank-category-line">
-                    {item.categories.map((category) => (
-                      <span key={category.id}>{category.name}</span>
+                  {packageTagValues(item)
+                    .slice(0, 4)
+                    .map((tag, tagIndex) => (
+                      <span key={`${tag}-${tagIndex}`}>{tag}</span>
                     ))}
-                  </div>
-                )}
+                  {packageTagValues(item).length > 4 && (
+                    <span>+{packageTagValues(item).length - 4}</span>
+                  )}
+                </div>
                 <div className="bank-card-actions">
                   {item.canEdit && (
                     <button
-                      className="text-button"
+                      aria-label="编辑练习包"
+                      className="icon-action"
+                      data-tooltip="编辑练习包"
                       onClick={() => setEditor(item)}
                       type="button"
                     >
-                      编辑
+                      <Pencil size={16} />
                     </button>
                   )}
-                  <Link to={`/question-bank/packages/${item.id}`}>查看详情</Link>
+                  <Link
+                    aria-label="查看练习包详情"
+                    className="icon-action"
+                    data-tooltip="查看练习包详情"
+                    to={`/question-bank/packages/${item.id}`}
+                  >
+                    <Eye size={16} />
+                  </Link>
                 </div>
               </div>
             </article>
@@ -1238,27 +1026,12 @@ function QuestionBankPackagesPage() {
           )}
         </div>
       )}
-      {(data?.total ?? 0) > 20 && (
-        <div className="bank-pagination">
-          <button
-            disabled={page <= 1}
-            onClick={() => setPage((value) => Math.max(1, value - 1))}
-            type="button"
-          >
-            上一页
-          </button>
-          <span>
-            {page} / {Math.ceil((data?.total ?? 0) / 20)}
-          </span>
-          <button
-            disabled={page >= Math.ceil((data?.total ?? 0) / 20)}
-            onClick={() => setPage((value) => value + 1)}
-            type="button"
-          >
-            下一页
-          </button>
-        </div>
-      )}
+      <ListPagination
+        onChange={setPage}
+        page={page}
+        pageSize={DEFAULT_PAGE_SIZE}
+        total={data?.total ?? 0}
+      />
       {editor && (
         <PackageEditorDialog
           item={editor === 'new' ? undefined : editor}
@@ -1278,6 +1051,8 @@ function QuestionBankPackagesPage() {
 function QuestionPackageDetailPage() {
   const { packageId = '' } = useParams();
   const queryClient = useQueryClient();
+  const [grantPage, setGrantPage] = useState(1);
+  const [workbookPage, setWorkbookPage] = useState(1);
   const [creatingWorkbook, setCreatingWorkbook] = useState(false);
   const [workbookTitle, setWorkbookTitle] = useState('');
   const [grantForm, setGrantForm] = useState({
@@ -1288,9 +1063,7 @@ function QuestionPackageDetailPage() {
   });
   const { data, isLoading } = useQuery({
     queryFn: () =>
-      api<QuestionPackage>(
-        `/teacher/question-bank/packages/${packageId}`,
-      ),
+      api<QuestionPackage>(`/teacher/question-bank/packages/${packageId}`),
     queryKey: ['question-package', packageId],
   });
   const { data: students = [] } = useQuery({
@@ -1298,13 +1071,11 @@ function QuestionPackageDetailPage() {
     queryKey: ['teacher-students'],
   });
   const { data: classes = [] } = useQuery({
-    queryFn: () =>
-      api<Array<{ id: string; name: string }>>('/teacher/classes'),
+    queryFn: () => api<Array<{ id: string; name: string }>>('/teacher/classes'),
     queryKey: ['teacher-classes'],
   });
   const { data: grants = [] } = useQuery({
-    queryFn: () =>
-      api<QuestionPackageGrant[]>('/teacher/question-bank/grants'),
+    queryFn: () => api<QuestionPackageGrant[]>('/teacher/question-bank/grants'),
     queryKey: ['question-package-grants'],
   });
   const createWorkbook = useMutation({
@@ -1348,8 +1119,7 @@ function QuestionPackageDetailPage() {
       }),
   });
   const revoke = useMutation({
-    mutationFn: (id: string) =>
-      del(`/teacher/question-bank/grants/${id}`),
+    mutationFn: (id: string) => del(`/teacher/question-bank/grants/${id}`),
     onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: ['question-package-grants'],
@@ -1364,6 +1134,8 @@ function QuestionPackageDetailPage() {
     );
   }
   const packageGrants = grants.filter((item) => item.packageId === packageId);
+  const pagedWorkbooks = paginateItems(data.workbooks, workbookPage, 6);
+  const pagedGrants = paginateItems(packageGrants, grantPage, 6);
   const targetOptions =
     grantForm.targetType === 'STUDENT'
       ? students.map((student) => ({
@@ -1377,7 +1149,9 @@ function QuestionPackageDetailPage() {
         <ArrowLeft size={16} /> 返回练习包
       </Link>
       <section className="surface-card bank-package-hero">
-        <div className={`bank-package-cover large cover-${data.subject.length % 4}`}>
+        <div
+          className={`bank-package-cover large cover-${data.subject.length % 4}`}
+        >
           <div>
             <span>{data.subject}</span>
             <strong>{data.title.slice(0, 2)}</strong>
@@ -1449,23 +1223,23 @@ function QuestionPackageDetailPage() {
                 创建
               </button>
               <button
-                className="text-button"
+                aria-label="取消新建练习册"
+                className="icon-action"
+                data-tooltip="取消新建练习册"
                 onClick={() => setCreatingWorkbook(false)}
                 type="button"
               >
-                取消
+                <X size={16} />
               </button>
             </form>
           )}
           <div className="workbook-card-list">
-            {data.workbooks.map((workbook, index) => (
+            {pagedWorkbooks.map((workbook, index) => (
               <article className="workbook-card" key={workbook.id}>
                 <span className="workbook-index">{index + 1}</span>
                 <div>
                   <div className="workbook-title-line">
-                    <Link
-                      to={`/question-bank/workbooks/${workbook.id}`}
-                    >
+                    <Link to={`/question-bank/workbooks/${workbook.id}`}>
                       {workbook.title}
                     </Link>
                     <em className={`status ${workbook.status.toLowerCase()}`}>
@@ -1477,14 +1251,26 @@ function QuestionPackageDetailPage() {
                 </div>
                 <div className="workbook-actions">
                   <Link
-                    className="secondary-button"
+                    aria-label="编辑练习册"
+                    className="icon-action"
+                    data-tooltip="编辑练习册"
                     to={`/question-bank/workbooks/${workbook.id}`}
                   >
-                    编辑
+                    <Pencil size={16} />
                   </Link>
                   {data.canEdit && (
                     <button
-                      className="text-button"
+                      aria-label={
+                        workbook.status === 'PUBLISHED'
+                          ? '撤回练习册发布'
+                          : '发布练习册'
+                      }
+                      className="icon-action"
+                      data-tooltip={
+                        workbook.status === 'PUBLISHED'
+                          ? '撤回练习册发布'
+                          : '发布练习册'
+                      }
                       onClick={() =>
                         updateWorkbook.mutate({
                           id: workbook.id,
@@ -1496,13 +1282,23 @@ function QuestionPackageDetailPage() {
                       }
                       type="button"
                     >
-                      {workbook.status === 'PUBLISHED' ? '撤回发布' : '发布'}
+                      {workbook.status === 'PUBLISHED' ? (
+                        <Undo2 size={16} />
+                      ) : (
+                        <CheckCircle2 size={16} />
+                      )}
                     </button>
                   )}
                 </div>
               </article>
             ))}
           </div>
+          <ListPagination
+            onChange={setWorkbookPage}
+            page={workbookPage}
+            pageSize={6}
+            total={data.workbooks.length}
+          />
         </section>
         <aside className="surface-card bank-grant-panel">
           <div className="section-title">
@@ -1549,9 +1345,7 @@ function QuestionPackageDetailPage() {
                     setGrantForm({
                       ...grantForm,
                       targetIds: grantForm.targetIds.includes(target.id)
-                        ? grantForm.targetIds.filter(
-                            (id) => id !== target.id,
-                          )
+                        ? grantForm.targetIds.filter((id) => id !== target.id)
                         : [...grantForm.targetIds, target.id],
                     })
                   }
@@ -1592,14 +1386,14 @@ function QuestionPackageDetailPage() {
           </label>
           <button
             className="primary-button full"
-            disabled={!grantForm.targetIds.length || grant.isPending}
+            disabled={grantForm.targetIds.length === 0 || grant.isPending}
             onClick={() => grant.mutate()}
             type="button"
           >
             <ShieldCheck size={16} /> 保存授权
           </button>
           <div className="bank-grant-list">
-            {packageGrants.map((item) => (
+            {pagedGrants.map((item) => (
               <div key={item.id}>
                 <span>
                   <strong>{item.targetName || item.targetId}</strong>
@@ -1609,15 +1403,23 @@ function QuestionPackageDetailPage() {
                   </small>
                 </span>
                 <button
-                  className="text-button danger-text"
+                  aria-label="撤销授权"
+                  className="icon-action danger-text"
+                  data-tooltip="撤销授权"
                   onClick={() => revoke.mutate(item.id)}
                   type="button"
                 >
-                  撤销
+                  <Trash2 size={16} />
                 </button>
               </div>
             ))}
           </div>
+          <ListPagination
+            onChange={setGrantPage}
+            page={grantPage}
+            pageSize={6}
+            total={packageGrants.length}
+          />
         </aside>
       </div>
     </>
@@ -1629,9 +1431,9 @@ function WorkbookQuestionPicker({
   onClose,
   onSaved,
 }: {
-  workbook: PracticeWorkbookDetail;
   onClose: () => void;
   onSaved: () => void;
+  workbook: PracticeWorkbookDetail;
 }) {
   const { data: questionPage } = useQuery({
     queryFn: () =>
@@ -1671,8 +1473,14 @@ function WorkbookQuestionPicker({
             <span className="eyebrow">练习册题目</span>
             <h2>{workbook.title}</h2>
           </div>
-          <button className="text-button" onClick={onClose} type="button">
-            关闭
+          <button
+            aria-label="关闭题目选择"
+            className="icon-action"
+            data-tooltip="关闭题目选择"
+            onClick={onClose}
+            type="button"
+          >
+            <X size={18} />
           </button>
         </div>
         <div className="question-picker-columns">
@@ -1715,29 +1523,33 @@ function WorkbookQuestionPicker({
                   <span>{index + 1}</span>
                   <strong>{question?.title ?? '题目'}</strong>
                   <button
+                    aria-label="上移题目"
+                    data-tooltip="上移题目"
                     disabled={index === 0}
                     onClick={() => move(index, -1)}
                     type="button"
                   >
-                    ↑
+                    <ArrowUp size={14} />
                   </button>
                   <button
+                    aria-label="下移题目"
+                    data-tooltip="下移题目"
                     disabled={index === selectedIds.length - 1}
                     onClick={() => move(index, 1)}
                     type="button"
                   >
-                    ↓
+                    <ArrowDown size={14} />
                   </button>
                   <button
+                    aria-label="移出练习册"
                     className="danger-text"
+                    data-tooltip="移出练习册"
                     onClick={() =>
-                      setSelectedIds(
-                        selectedIds.filter((item) => item !== id),
-                      )
+                      setSelectedIds(selectedIds.filter((item) => item !== id))
                     }
                     type="button"
                   >
-                    ×
+                    <X size={14} />
                   </button>
                 </div>
               );
@@ -1766,8 +1578,9 @@ function QuestionWorkbookPage() {
   const { workbookId = '' } = useParams();
   const queryClient = useQueryClient();
   const [picking, setPicking] = useState(false);
+  const [page, setPage] = useState(1);
   const [questionEditor, setQuestionEditor] = useState<
-    Question | 'new' | undefined
+    'new' | Question | undefined
   >();
   const { data, isLoading } = useQuery({
     queryFn: () =>
@@ -1777,8 +1590,11 @@ function QuestionWorkbookPage() {
     queryKey: ['question-workbook', workbookId],
   });
   const update = useMutation({
-    mutationFn: (body: { description?: string; status?: string; title?: string }) =>
-      patch(`/teacher/question-bank/workbooks/${workbookId}`, body),
+    mutationFn: (body: {
+      description?: string;
+      status?: string;
+      title?: string;
+    }) => patch(`/teacher/question-bank/workbooks/${workbookId}`, body),
     onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: ['question-workbook', workbookId],
@@ -1792,6 +1608,7 @@ function QuestionWorkbookPage() {
       </div>
     );
   }
+  const pagedItems = paginateItems(data.items, page, 12);
   return (
     <>
       <Link
@@ -1809,9 +1626,7 @@ function QuestionWorkbookPage() {
             <span>{data.subject}</span>
             <span>{data.examCategory}</span>
             <span>{data.year}年</span>
-            {data.levels?.map((level) => (
-              <span key={level}>{level}</span>
-            ))}
+            {data.levels?.map((level) => <span key={level}>{level}</span>)}
           </div>
         </div>
         {data.canEdit && (
@@ -1827,8 +1642,7 @@ function QuestionWorkbookPage() {
               className="secondary-button"
               onClick={() =>
                 update.mutate({
-                  status:
-                    data.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED',
+                  status: data.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED',
                 })
               }
               type="button"
@@ -1869,9 +1683,9 @@ function QuestionWorkbookPage() {
               </tr>
             </thead>
             <tbody>
-              {data.items.map((question, index) => (
+              {pagedItems.map((question, index) => (
                 <tr key={question.id}>
-                  <td>{index + 1}</td>
+                  <td>{(page - 1) * 12 + index + 1}</td>
                   <td>
                     <em
                       className={`status ${(question.status ?? 'DRAFT').toLowerCase()}`}
@@ -1894,11 +1708,13 @@ function QuestionWorkbookPage() {
                   <td>
                     {question.canEdit && (
                       <button
-                        className="text-button"
+                        aria-label="编辑题目"
+                        className="icon-action"
+                        data-tooltip="编辑题目"
                         onClick={() => setQuestionEditor(question)}
                         type="button"
                       >
-                        编辑
+                        <Pencil size={15} />
                       </button>
                     )}
                   </td>
@@ -1907,6 +1723,12 @@ function QuestionWorkbookPage() {
             </tbody>
           </table>
         </div>
+        <ListPagination
+          onChange={setPage}
+          page={page}
+          pageSize={12}
+          total={data.items.length}
+        />
       </section>
       {picking && (
         <WorkbookQuestionPicker
@@ -1921,9 +1743,7 @@ function QuestionWorkbookPage() {
       )}
       {questionEditor && (
         <QuestionEditorDialog
-          item={
-            questionEditor === 'new' ? undefined : questionEditor
-          }
+          item={questionEditor === 'new' ? undefined : questionEditor}
           onClose={() => setQuestionEditor(undefined)}
           onSaved={() =>
             queryClient.invalidateQueries({
@@ -1939,14 +1759,15 @@ function QuestionWorkbookPage() {
 function AllQuestionsPage() {
   const queryClient = useQueryClient();
   const [keyword, setKeyword] = useState('');
+  const [page, setPage] = useState(1);
   const [searchVersion, setSearchVersion] = useState(0);
-  const [editor, setEditor] = useState<Question | 'new' | undefined>();
+  const [editor, setEditor] = useState<'new' | Question | undefined>();
   const { data } = useQuery({
     queryFn: () =>
       api<{ items: Question[]; total: number }>(
-        `/teacher/question-bank/questions?pageSize=60&keyword=${encodeURIComponent(keyword)}`,
+        `/teacher/question-bank/questions?page=${page}&pageSize=${DEFAULT_PAGE_SIZE}&keyword=${encodeURIComponent(keyword)}`,
       ),
-    queryKey: ['teacher-bank-questions', searchVersion],
+    queryKey: ['teacher-bank-questions', searchVersion, page],
   });
   return (
     <>
@@ -1969,12 +1790,12 @@ function AllQuestionsPage() {
         <Link className="is-active" to="/question-bank/questions">
           全部题目
         </Link>
-        <Link to="/authorizations">授权管理</Link>
       </div>
       <form
         className="filter-toolbar bank-question-toolbar"
         onSubmit={(event) => {
           event.preventDefault();
+          setPage(1);
           setSearchVersion((value) => value + 1);
         }}
       >
@@ -2010,11 +1831,13 @@ function AllQuestionsPage() {
               {question.canEdit && (
                 <div className="bank-card-actions">
                   <button
-                    className="text-button"
+                    aria-label="编辑题目"
+                    className="icon-action"
+                    data-tooltip="编辑题目"
                     onClick={() => setEditor(question)}
                     type="button"
                   >
-                    编辑题目
+                    <Pencil size={16} />
                   </button>
                 </div>
               )}
@@ -2022,6 +1845,12 @@ function AllQuestionsPage() {
           </article>
         ))}
       </div>
+      <ListPagination
+        onChange={setPage}
+        page={page}
+        pageSize={DEFAULT_PAGE_SIZE}
+        total={data?.total ?? 0}
+      />
       {editor && (
         <QuestionEditorDialog
           item={editor === 'new' ? undefined : editor}
@@ -2037,227 +1866,9 @@ function AllQuestionsPage() {
   );
 }
 
-function AuthorizationPage() {
-  const queryClient = useQueryClient();
-  const [selectedStudents, setSelectedStudents] = useState<string[]>([]);
-  const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
-  const [selectedPackage, setSelectedPackage] = useState('');
-  const [targetType, setTargetType] = useState<'CLASS' | 'STUDENT'>('STUDENT');
-  const [selectedTargets, setSelectedTargets] = useState<string[]>([]);
-  const [allowExplanation, setAllowExplanation] = useState(true);
-  const { data: rows = [] } = useQuery({
-    queryFn: () => api<AuthorizationRow[]>('/teacher/authorizations'),
-    queryKey: ['authorizations'],
-  });
-  const { data: packages } = useQuery({
-    queryFn: () =>
-      api<{ items: QuestionPackage[] }>(
-        '/teacher/question-bank/packages?status=PUBLISHED&pageSize=60',
-      ),
-    queryKey: ['authorization-packages'],
-  });
-  const { data: classes = [] } = useQuery({
-    queryFn: () =>
-      api<Array<{ id: string; name: string }>>('/teacher/classes'),
-    queryKey: ['teacher-classes'],
-  });
-  const { data: resources } = useQuery({
-    queryFn: () => api<{ items: Course[] }>('/teacher/resources?pageSize=60'),
-    queryKey: ['teacher-resources', 'auth'],
-  });
-  const grant = useMutation({
-    mutationFn: () =>
-      post('/teacher/authorizations', {
-        courseIds: selectedCourses,
-        studentIds: selectedStudents,
-      }),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ['authorizations'] }),
-  });
-  const grantPackage = useMutation({
-    mutationFn: () =>
-      post('/teacher/question-bank/grants', {
-        allowExplanation,
-        packageId: selectedPackage,
-        targetIds: selectedTargets,
-        targetType,
-      }),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ['authorizations'] }),
-  });
-  const packageTargets =
-    targetType === 'STUDENT'
-      ? rows.map((student) => ({
-          id: student.id,
-          name: `${student.name} · ${student.phone}`,
-        }))
-      : classes.map((item) => ({ id: item.id, name: item.name }));
-  return (
-    <>
-      <PageTitle description="按练习包开放题库，按学生或班级精确授权；课件授权保持独立。">
-        <ShieldCheck size={26} /> 授权管理
-      </PageTitle>
-      <div className="authorization-grid">
-        <section className="surface-card">
-          <div className="section-title">
-            <div>
-              <span className="eyebrow">当前权限</span>
-              <h2>学生与练习包</h2>
-            </div>
-          </div>
-          {rows.map((student) => (
-            <label
-              className={`select-row ${
-                selectedStudents.includes(student.id) ? 'is-checked' : ''
-              }`}
-              key={student.id}
-            >
-              <input
-                checked={selectedStudents.includes(student.id)}
-                onChange={() =>
-                  setSelectedStudents((value) =>
-                    value.includes(student.id)
-                      ? value.filter((id) => id !== student.id)
-                      : [...value, student.id],
-                  )
-                }
-                type="checkbox"
-              />
-              <span className="mini-avatar">{student.name.slice(0, 1)}</span>
-              <span>
-                <strong>{student.name}</strong>
-                <small>
-                  {student.phone} · {student.status}
-                </small>
-              </span>
-              <em>
-                {student.questionPackages
-                  .slice(0, 2)
-                  .map((item) => item.title)
-                  .join('、') ||
-                  (student.questionPackageCount
-                    ? `${student.questionPackageCount} 个练习包`
-                    : '暂无题库授权')}
-              </em>
-            </label>
-          ))}
-        </section>
-        <section className="surface-card auth-config">
-          <div className="section-title">
-            <div>
-              <span className="eyebrow">练习包授权</span>
-              <h2>选择学生或班级</h2>
-            </div>
-          </div>
-          <label className="bank-date-field">
-            <span>已发布练习包</span>
-            <select
-              onChange={(event) => setSelectedPackage(event.target.value)}
-              value={selectedPackage}
-            >
-              <option value="">请选择练习包</option>
-              {(packages?.items ?? []).map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.title} · {item.subject}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="segmented-tabs compact">
-            <button
-              className={targetType === 'STUDENT' ? 'is-active' : ''}
-              onClick={() => {
-                setTargetType('STUDENT');
-                setSelectedTargets([]);
-              }}
-              type="button"
-            >
-              学生
-            </button>
-            <button
-              className={targetType === 'CLASS' ? 'is-active' : ''}
-              onClick={() => {
-                setTargetType('CLASS');
-                setSelectedTargets([]);
-              }}
-              type="button"
-            >
-              班级
-            </button>
-          </div>
-          <div className="bank-target-list">
-            {packageTargets.map((target) => (
-              <label key={target.id}>
-                <input
-                  checked={selectedTargets.includes(target.id)}
-                  onChange={() =>
-                    setSelectedTargets((value) =>
-                      value.includes(target.id)
-                        ? value.filter((id) => id !== target.id)
-                        : [...value, target.id],
-                    )
-                  }
-                  type="checkbox"
-                />
-                <span>{target.name}</span>
-              </label>
-            ))}
-          </div>
-          <label className="switch-row">
-            <input
-              checked={allowExplanation}
-              onChange={(event) => setAllowExplanation(event.target.checked)}
-              type="checkbox"
-            />
-            <span>
-              <strong>允许学生查看答案解析</strong>
-              <small>关闭后答题只返回对错。</small>
-            </span>
-          </label>
-          <button
-            className="primary-button full"
-            disabled={
-              !selectedPackage ||
-              !selectedTargets.length ||
-              grantPackage.isPending
-            }
-            onClick={() => grantPackage.mutate()}
-            type="button"
-          >
-            <ShieldCheck size={17} /> 保存练习包授权
-          </button>
-          <div className="auth-divider" />
-          <div className="section-title">
-            <div>
-              <span className="eyebrow">课件授权</span>
-              <h2>独立选择学生与课件</h2>
-            </div>
-          </div>
-          <div className="course-check-list">
-            {(resources?.items ?? []).slice(0, 8).map((course) => (
-              <label key={course.id}><input checked={selectedCourses.includes(course.id)} onChange={() => setSelectedCourses((value) => value.includes(course.id) ? value.filter((id) => id !== course.id) : [...value, course.id])} type="checkbox" /><span>{course.title}</span><small>{course.subject}</small></label>
-            ))}
-          </div>
-          <button
-            className="secondary-button full"
-            disabled={
-              !selectedStudents.length ||
-              !selectedCourses.length ||
-              grant.isPending
-            }
-            onClick={() => grant.mutate()}
-            type="button"
-          >
-            保存课件授权
-          </button>
-        </section>
-      </div>
-    </>
-  );
-}
-
 function GradingPage() {
   const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [comments, setComments] = useState<Record<string, string>>({});
   const { data = [] } = useQuery({
@@ -2265,51 +1876,133 @@ function GradingPage() {
     queryKey: ['teacher-grading'],
   });
   const grade = useMutation({
-    mutationFn: ({ id, score }: { id: string; score: number }) => patch(`/teacher/grading/${id}`, { comment: comments[id] ?? '', score }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['teacher-grading'] }),
+    mutationFn: ({ id, score }: { id: string; score: number }) =>
+      patch(`/teacher/grading/${id}`, { comment: comments[id] ?? '', score }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['teacher-grading'] }),
   });
   async function runProject(project: ProjectSummary) {
-    const session = await post<{ launchUrl: string }>('/editor-sessions', { action: 'run', kind: project.kind, projectId: project.id });
+    const session = await post<{ launchUrl: string }>('/editor-sessions', {
+      action: 'run',
+      kind: project.kind,
+      projectId: project.id,
+    });
     window.open(session.launchUrl, '_blank', 'noopener,noreferrer');
   }
+  const pagedData = paginateItems(data, page, 6);
   return (
     <>
-      <PageTitle description="查看学生提交内容、给分点并直接完成评分。"><CheckCircle2 size={26} /> 人工判题</PageTitle>
+      <PageTitle description="查看学生提交内容、给分点并直接完成评分。">
+        <CheckCircle2 size={26} /> 人工判题
+      </PageTitle>
       <div className="grading-list">
-        {data.map((item) => (
+        {pagedData.map((item) => (
           <article className="surface-card grading-card" key={item.id}>
             <div className="grading-head">
-              <div><strong>{item.studentName}</strong><small>{item.questionTitle} · {new Date(item.createdAt).toLocaleString()}</small></div>
-              <span className={`status ${item.status === 'GRADED' ? 'published' : 'pending'}`}>{item.status === 'GRADED' ? '已完成' : '待判题'}</span>
+              <div>
+                <strong>{item.studentName}</strong>
+                <small>
+                  {item.questionTitle} ·{' '}
+                  {new Date(item.createdAt).toLocaleString()}
+                </small>
+              </div>
+              <span
+                className={`status ${item.status === 'GRADED' ? 'published' : 'pending'}`}
+              >
+                {item.status === 'GRADED' ? '已完成' : '待判题'}
+              </span>
             </div>
             <div className="grading-content">
               <div>
                 <h3>作答内容</h3>
                 <pre>{JSON.stringify(item.content, null, 2)}</pre>
                 <div className="rubric-list">
-                  {item.rubrics.map((rubric) => <span key={rubric.id}><Check size={13} /> {rubric.label} · {rubric.points} 分</span>)}
+                  {item.rubrics.map((rubric) => (
+                    <span key={rubric.id}>
+                      <Check size={13} /> {rubric.label} · {rubric.points} 分
+                    </span>
+                  ))}
                 </div>
               </div>
               <aside>
-                {item.project && <button className="secondary-button" onClick={() => void runProject(item.project as ProjectSummary)} type="button"><Play size={15} /> 运行学生作品</button>}
-                <label><span>得分 / {item.maxScore}</span><input max={item.maxScore} min={0} onChange={(event) => setScores({ ...scores, [item.id]: Number(event.target.value) })} type="number" value={scores[item.id] ?? item.manualScore ?? 0} /></label>
-                <label><span>评语</span><textarea onChange={(event) => setComments({ ...comments, [item.id]: event.target.value })} rows={3} value={comments[item.id] ?? item.manualComment} /></label>
-                <button className="primary-button full" onClick={() => grade.mutate({ id: item.id, score: scores[item.id] ?? item.manualScore ?? 0 })} type="button">提交评分</button>
+                {item.project && (
+                  <button
+                    aria-label="运行学生作品"
+                    className="icon-action"
+                    data-tooltip="运行学生作品"
+                    onClick={() =>
+                      void runProject(item.project as ProjectSummary)
+                    }
+                    type="button"
+                  >
+                    <Play size={16} />
+                  </button>
+                )}
+                <label>
+                  <span>得分 / {item.maxScore}</span>
+                  <input
+                    max={item.maxScore}
+                    min={0}
+                    onChange={(event) =>
+                      setScores({
+                        ...scores,
+                        [item.id]: Number(event.target.value),
+                      })
+                    }
+                    type="number"
+                    value={scores[item.id] ?? item.manualScore ?? 0}
+                  />
+                </label>
+                <label>
+                  <span>评语</span>
+                  <textarea
+                    onChange={(event) =>
+                      setComments({
+                        ...comments,
+                        [item.id]: event.target.value,
+                      })
+                    }
+                    rows={3}
+                    value={comments[item.id] ?? item.manualComment}
+                  />
+                </label>
+                <button
+                  className="primary-button full"
+                  onClick={() =>
+                    grade.mutate({
+                      id: item.id,
+                      score: scores[item.id] ?? item.manualScore ?? 0,
+                    })
+                  }
+                  type="button"
+                >
+                  提交评分
+                </button>
               </aside>
             </div>
           </article>
         ))}
       </div>
+      <ListPagination
+        onChange={setPage}
+        page={page}
+        pageSize={6}
+        total={data.length}
+      />
     </>
   );
 }
 
 function ExamsPage() {
   const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
   const [title, setTitle] = useState('');
   const [mode, setMode] = useState('TIMED');
   const [selected, setSelected] = useState<string[]>([]);
-  const { data: exams = [] } = useQuery({ queryFn: () => api<Exam[]>('/teacher/exams'), queryKey: ['teacher-exams'] });
+  const { data: exams = [] } = useQuery({
+    queryFn: () => api<Exam[]>('/teacher/exams'),
+    queryKey: ['teacher-exams'],
+  });
   const { data: questionPage } = useQuery({
     queryFn: () =>
       api<{ items: Question[] }>(
@@ -2319,64 +2012,258 @@ function ExamsPage() {
   });
   const questions = questionPage?.items ?? [];
   const create = useMutation({
-    mutationFn: () => post('/teacher/exams', { allowAnswerRelease: mode === 'MOCK', attempts: mode === 'MOCK' ? 99 : 1, durationMinutes: 45, mode, questionIds: selected, title }),
-    onSuccess: async () => { setTitle(''); setSelected([]); await queryClient.invalidateQueries({ queryKey: ['teacher-exams'] }); },
+    mutationFn: () =>
+      post('/teacher/exams', {
+        allowAnswerRelease: mode === 'MOCK',
+        attempts: mode === 'MOCK' ? 99 : 1,
+        durationMinutes: 45,
+        mode,
+        questionIds: selected,
+        title,
+      }),
+    onSuccess: async () => {
+      setTitle('');
+      setSelected([]);
+      await queryClient.invalidateQueries({ queryKey: ['teacher-exams'] });
+    },
   });
   const publish = useMutation({
     mutationFn: (id: string) => patch(`/teacher/exams/${id}/publish`, {}),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['teacher-exams'] }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['teacher-exams'] }),
   });
+  const pagedExams = paginateItems(exams, page, DEFAULT_PAGE_SIZE);
   return (
     <>
-      <PageTitle description="从题库组卷，支持模拟考与正式考试。"><CheckCircle2 size={26} /> 评测考试</PageTitle>
+      <PageTitle description="从题库组卷，支持模拟考与正式考试。">
+        <CheckCircle2 size={26} /> 评测考试
+      </PageTitle>
       <section className="surface-card exam-builder">
-        <input onChange={(event) => setTitle(event.target.value)} placeholder="考试名称" value={title} />
-        <select onChange={(event) => setMode(event.target.value)} value={mode}><option value="TIMED">正式考试</option><option value="MOCK">模拟考试</option></select>
-        <div className="question-pick-grid">{questions.slice(0, 8).map((question) => <label key={question.id}><input checked={selected.includes(question.id)} onChange={() => setSelected((value) => value.includes(question.id) ? value.filter((id) => id !== question.id) : [...value, question.id])} type="checkbox" />{question.title}</label>)}</div>
-        <button className="primary-button" disabled={!title.trim() || !selected.length} onClick={() => create.mutate()} type="button"><Plus size={17} /> 创建试卷</button>
+        <input
+          onChange={(event) => setTitle(event.target.value)}
+          placeholder="考试名称"
+          value={title}
+        />
+        <select onChange={(event) => setMode(event.target.value)} value={mode}>
+          <option value="TIMED">正式考试</option>
+          <option value="MOCK">模拟考试</option>
+        </select>
+        <div className="question-pick-grid">
+          {questions.slice(0, 8).map((question) => (
+            <label key={question.id}>
+              <input
+                checked={selected.includes(question.id)}
+                onChange={() =>
+                  setSelected((value) =>
+                    value.includes(question.id)
+                      ? value.filter((id) => id !== question.id)
+                      : [...value, question.id],
+                  )
+                }
+                type="checkbox"
+              />
+              {question.title}
+            </label>
+          ))}
+        </div>
+        <button
+          className="primary-button"
+          disabled={!title.trim() || selected.length === 0}
+          onClick={() => create.mutate()}
+          type="button"
+        >
+          <Plus size={17} /> 创建试卷
+        </button>
       </section>
       <div className="exam-grid">
-        {exams.map((exam) => (
+        {pagedExams.map((exam) => (
           <article className="surface-card exam-card" key={exam.id}>
-            <span className={`status ${exam.published ? 'published' : 'draft'}`}>{exam.published ? '已发布' : '草稿'}</span>
+            <span
+              className={`status ${exam.published ? 'published' : 'draft'}`}
+            >
+              {exam.published ? '已发布' : '草稿'}
+            </span>
             <h2>{exam.title}</h2>
-            <p>{exam.mode === 'MOCK' ? '模拟挑战 · 可多次练习' : '正式考试 · 限时完成'}</p>
-            <div className="exam-meta"><span><Clock3 size={15} /> {exam.durationMinutes} 分钟</span><span>{exam.questionCount} 题</span></div>
-            {!exam.published && <button className="secondary-button full" onClick={() => publish.mutate(exam.id)} type="button">发布考试</button>}
+            <p>
+              {exam.mode === 'MOCK'
+                ? '模拟挑战 · 可多次练习'
+                : '正式考试 · 限时完成'}
+            </p>
+            <div className="exam-meta">
+              <span>
+                <Clock3 size={15} /> {exam.durationMinutes} 分钟
+              </span>
+              <span>{exam.questionCount} 题</span>
+            </div>
+            {!exam.published && (
+              <button
+                aria-label="发布考试"
+                className="icon-action"
+                data-tooltip="发布考试"
+                onClick={() => publish.mutate(exam.id)}
+                type="button"
+              >
+                <CheckCircle2 size={17} />
+              </button>
+            )}
           </article>
         ))}
       </div>
+      <ListPagination
+        onChange={setPage}
+        page={page}
+        pageSize={DEFAULT_PAGE_SIZE}
+        total={exams.length}
+      />
     </>
   );
 }
 
 function StudentsPage() {
   const queryClient = useQueryClient();
+  const [classPage, setClassPage] = useState(1);
+  const [studentPage, setStudentPage] = useState(1);
   const [className, setClassName] = useState('');
-  const { data: students = [] } = useQuery({ queryFn: () => api<TeacherStudent[]>('/teacher/students'), queryKey: ['teacher-students'] });
-  const { data: classes = [] } = useQuery({ queryFn: () => api<Array<{ id: string; inviteCode: string; name: string; studentCount: number }>>('/teacher/classes'), queryKey: ['teacher-classes'] });
+  const { data: students = [] } = useQuery({
+    queryFn: () => api<TeacherStudent[]>('/teacher/students'),
+    queryKey: ['teacher-students'],
+  });
+  const { data: classes = [] } = useQuery({
+    queryFn: () =>
+      api<
+        Array<{
+          id: string;
+          inviteCode: string;
+          name: string;
+          studentCount: number;
+        }>
+      >('/teacher/classes'),
+    queryKey: ['teacher-classes'],
+  });
   const createClass = useMutation({
     mutationFn: () => post('/teacher/classes', { name: className }),
-    onSuccess: async () => { setClassName(''); await queryClient.invalidateQueries({ queryKey: ['teacher-classes'] }); },
+    onSuccess: async () => {
+      setClassName('');
+      await queryClient.invalidateQueries({ queryKey: ['teacher-classes'] });
+    },
   });
+  const pagedClasses = paginateItems(classes, classPage, 6);
+  const pagedStudents = paginateItems(students, studentPage, 10);
   return (
     <>
-      <PageTitle action={<Link className="primary-button" to="/students/register"><UserPlus size={17} /> 注册学生</Link>} description="查看班级和学生，确认邀请与学习状态。"><Users size={26} /> 我的学生</PageTitle>
+      <PageTitle
+        action={
+          <Link
+            aria-label="注册学生"
+            className="floating-action-button primary-button"
+            data-tooltip="注册学生"
+            to="/students/register"
+          >
+            <UserPlus size={24} />
+          </Link>
+        }
+        description="查看班级和学生，确认邀请与学习状态。"
+        floating
+      >
+        <Users size={26} /> 我的学生
+      </PageTitle>
       <div className="student-summary-strip">
-        <div><strong>{students.length}</strong><span>学生总数</span></div>
-        <div><strong>{classes.length}</strong><span>活跃班级</span></div>
-        <div><strong>{students.filter((item) => item.classes.length > 0).length}</strong><span>已加入班级</span></div>
+        <div>
+          <strong>{students.length}</strong>
+          <span>学生总数</span>
+        </div>
+        <div>
+          <strong>{classes.length}</strong>
+          <span>活跃班级</span>
+        </div>
+        <div>
+          <strong>
+            {students.filter((item) => item.classes.length > 0).length}
+          </strong>
+          <span>已加入班级</span>
+        </div>
       </div>
       <div className="class-row">
-        {classes.map((group) => <article className="class-card" key={group.id}><span className="class-icon"><Users size={20} /></span><strong>{group.name}</strong><small>{group.studentCount} 名学生 · 邀请码 {group.inviteCode}</small></article>)}
-        <div className="new-class"><input onChange={(event) => setClassName(event.target.value)} placeholder="新班级名称" value={className} /><button onClick={() => createClass.mutate()} type="button"><Plus size={16} /> 创建</button></div>
+        {pagedClasses.map((group) => (
+          <article className="class-card" key={group.id}>
+            <span className="class-icon">
+              <Users size={20} />
+            </span>
+            <strong>{group.name}</strong>
+            <small>
+              {group.studentCount} 名学生 · 邀请码 {group.inviteCode}
+            </small>
+          </article>
+        ))}
+        <div className="new-class">
+          <input
+            onChange={(event) => setClassName(event.target.value)}
+            placeholder="新班级名称"
+            value={className}
+          />
+          <button onClick={() => createClass.mutate()} type="button">
+            <Plus size={16} /> 创建
+          </button>
+        </div>
       </div>
+      <ListPagination
+        onChange={setClassPage}
+        page={classPage}
+        pageSize={6}
+        total={classes.length}
+      />
       <section className="surface-card student-table">
-        <div className="section-title"><div><span className="eyebrow">学生列表</span><h2>班级中的学习者</h2></div><Link className="secondary-button" to="/students/invite">邀请学生</Link></div>
+        <div className="section-title">
+          <div>
+            <span className="eyebrow">学生列表</span>
+            <h2>班级中的学习者</h2>
+          </div>
+          <Link className="secondary-button" to="/students/invite">
+            邀请学生
+          </Link>
+        </div>
         <table>
-          <thead><tr><th>学生</th><th>手机号</th><th>班级</th><th>加入时间</th><th>状态</th></tr></thead>
-          <tbody>{students.map((student) => <tr key={student.id}><td><div className="student-name-cell"><span className="mini-avatar">{student.name.slice(0, 1)}</span><strong>{student.name}</strong></div></td><td>{student.phone}</td><td>{student.classes.map((item) => item.name).join('、') || '未分班'}</td><td>{new Date(student.joinedAt).toLocaleDateString()}</td><td><span className="status published">{student.status === 'ACTIVE' ? '正常' : '停用'}</span></td></tr>)}</tbody>
+          <thead>
+            <tr>
+              <th>学生</th>
+              <th>手机号</th>
+              <th>班级</th>
+              <th>加入时间</th>
+              <th>状态</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pagedStudents.map((student) => (
+              <tr key={student.id}>
+                <td>
+                  <div className="student-name-cell">
+                    <span className="mini-avatar">
+                      {student.name.slice(0, 1)}
+                    </span>
+                    <strong>{student.name}</strong>
+                  </div>
+                </td>
+                <td>{student.phone}</td>
+                <td>
+                  {student.classes.map((item) => item.name).join('、') ||
+                    '未分班'}
+                </td>
+                <td>{new Date(student.joinedAt).toLocaleDateString()}</td>
+                <td>
+                  <span className="status published">
+                    {student.status === 'ACTIVE' ? '正常' : '停用'}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
         </table>
+        <ListPagination
+          onChange={setStudentPage}
+          page={studentPage}
+          pageSize={10}
+          total={students.length}
+        />
       </section>
     </>
   );
@@ -2384,32 +2271,90 @@ function StudentsPage() {
 
 function InviteStudentsPage() {
   const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
   const [classId, setClassId] = useState('');
   const [days, setDays] = useState(7);
-  const { data: classes = [] } = useQuery({ queryFn: () => api<Array<{ id: string; name: string }>>('/teacher/classes'), queryKey: ['teacher-classes'] });
-  const { data: invitations = [] } = useQuery({ queryFn: () => api<StudentInvitation[]>('/teacher/invitations'), queryKey: ['teacher-invitations'] });
-  const create = useMutation({
-    mutationFn: () => post<StudentInvitation>('/teacher/invitations', { classId, expiresInDays: days, maxUses: 50 }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['teacher-invitations'] }),
+  const { data: classes = [] } = useQuery({
+    queryFn: () => api<Array<{ id: string; name: string }>>('/teacher/classes'),
+    queryKey: ['teacher-classes'],
   });
+  const { data: invitations = [] } = useQuery({
+    queryFn: () => api<StudentInvitation[]>('/teacher/invitations'),
+    queryKey: ['teacher-invitations'],
+  });
+  const create = useMutation({
+    mutationFn: () =>
+      post<StudentInvitation>('/teacher/invitations', {
+        classId,
+        expiresInDays: days,
+        maxUses: 50,
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['teacher-invitations'] }),
+  });
+  const pagedInvitations = paginateItems(invitations, page, DEFAULT_PAGE_SIZE);
   return (
     <>
-      <PageTitle description="生成邀请链接，学生登录后可加入班级。"><UserPlus size={26} /> 邀请学生</PageTitle>
+      <PageTitle description="生成邀请链接，学生登录后可加入班级。">
+        <UserPlus size={26} /> 邀请学生
+      </PageTitle>
       <section className="surface-card invite-builder">
-        <label><span>加入班级</span><select onChange={(event) => setClassId(event.target.value)} value={classId}><option value="">请选择班级</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label><span>有效天数</span><input min={1} max={30} onChange={(event) => setDays(Number(event.target.value))} type="number" value={days} /></label>
-        <button className="primary-button" disabled={!classId} onClick={() => create.mutate()} type="button"><Plus size={17} /> 生成邀请</button>
+        <label>
+          <span>加入班级</span>
+          <select
+            onChange={(event) => setClassId(event.target.value)}
+            value={classId}
+          >
+            <option value="">请选择班级</option>
+            {classes.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>有效天数</span>
+          <input
+            max={30}
+            min={1}
+            onChange={(event) => setDays(Number(event.target.value))}
+            type="number"
+            value={days}
+          />
+        </label>
+        <button
+          className="primary-button"
+          disabled={!classId}
+          onClick={() => create.mutate()}
+          type="button"
+        >
+          <Plus size={17} /> 生成邀请
+        </button>
       </section>
       <div className="invite-grid">
-        {invitations.map((item) => (
+        {pagedInvitations.map((item) => (
           <article className="surface-card invite-card" key={item.id}>
-            <span className={`status ${item.status === 'ACTIVE' ? 'published' : 'draft'}`}>{item.status === 'ACTIVE' ? '可邀请' : '已失效'}</span>
+            <span
+              className={`status ${item.status === 'ACTIVE' ? 'published' : 'draft'}`}
+            >
+              {item.status === 'ACTIVE' ? '可邀请' : '已失效'}
+            </span>
             <h2>{item.className}</h2>
             <div className="invite-code">{item.code}</div>
-            <p>已使用 {item.usedCount} / {item.maxUses} · 截止 {new Date(item.expiresAt).toLocaleDateString()}</p>
+            <p>
+              已使用 {item.usedCount} / {item.maxUses} · 截止{' '}
+              {new Date(item.expiresAt).toLocaleDateString()}
+            </p>
           </article>
         ))}
       </div>
+      <ListPagination
+        onChange={setPage}
+        page={page}
+        pageSize={DEFAULT_PAGE_SIZE}
+        total={invitations.length}
+      />
     </>
   );
 }
@@ -2418,9 +2363,13 @@ function RegisterStudentPage() {
   const queryClient = useQueryClient();
   const [form, setForm] = useState({ classId: '', name: '', phone: '' });
   const [message, setMessage] = useState('');
-  const { data: classes = [] } = useQuery({ queryFn: () => api<Array<{ id: string; name: string }>>('/teacher/classes'), queryKey: ['teacher-classes'] });
+  const { data: classes = [] } = useQuery({
+    queryFn: () => api<Array<{ id: string; name: string }>>('/teacher/classes'),
+    queryKey: ['teacher-classes'],
+  });
   const register = useMutation({
-    mutationFn: () => post<{ name: string }>('/teacher/students/register', form),
+    mutationFn: () =>
+      post<{ name: string }>('/teacher/students/register', form),
     onSuccess: async (result) => {
       setMessage(`${result.name} 已加入学生列表`);
       setForm({ classId: '', name: '', phone: '' });
@@ -2429,13 +2378,57 @@ function RegisterStudentPage() {
   });
   return (
     <>
-      <PageTitle description="教师可以预先为学生创建账号并加入班级。"><UserPlus size={26} /> 注册学生</PageTitle>
-      <form className="surface-card form-card narrow" onSubmit={(event) => { event.preventDefault(); register.mutate(); }}>
-        <label><span>学生姓名</span><input onChange={(event) => setForm({ ...form, name: event.target.value })} value={form.name} /></label>
-        <label><span>手机号</span><input onChange={(event) => setForm({ ...form, phone: event.target.value })} placeholder="用于登录演示账号" value={form.phone} /></label>
-        <label><span>加入班级</span><select onChange={(event) => setForm({ ...form, classId: event.target.value })} value={form.classId}><option value="">暂不分班</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      <PageTitle description="教师可以预先为学生创建账号并加入班级。">
+        <UserPlus size={26} /> 注册学生
+      </PageTitle>
+      <form
+        className="surface-card form-card narrow"
+        onSubmit={(event) => {
+          event.preventDefault();
+          register.mutate();
+        }}
+      >
+        <label>
+          <span>学生姓名</span>
+          <input
+            onChange={(event) => setForm({ ...form, name: event.target.value })}
+            value={form.name}
+          />
+        </label>
+        <label>
+          <span>手机号</span>
+          <input
+            onChange={(event) =>
+              setForm({ ...form, phone: event.target.value })
+            }
+            placeholder="用于登录演示账号"
+            value={form.phone}
+          />
+        </label>
+        <label>
+          <span>加入班级</span>
+          <select
+            onChange={(event) =>
+              setForm({ ...form, classId: event.target.value })
+            }
+            value={form.classId}
+          >
+            <option value="">暂不分班</option>
+            {classes.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
         {message && <div className="success-note">{message}</div>}
-        <button className="primary-button full" disabled={!form.name.trim() || !/^1[3-9]\d{9}$/.test(form.phone)} type="submit"><UserPlus size={17} /> 注册学生</button>
+        <button
+          className="primary-button full"
+          disabled={!form.name.trim() || !/^1[3-9]\d{9}$/.test(form.phone)}
+          type="submit"
+        >
+          <UserPlus size={17} /> 注册学生
+        </button>
       </form>
     </>
   );
@@ -2443,44 +2436,107 @@ function RegisterStudentPage() {
 
 function TrainingPage({ mine }: { mine: boolean }) {
   const queryClient = useQueryClient();
-  const { data = [] } = useQuery({ queryFn: () => api<TrainingEvent[]>('/teacher/training'), queryKey: ['teacher-training'] });
-  const events = mine ? data.filter((item) => item.enrolled) : data.filter((item) => item.kind === 'RESEARCH_ACTIVITY');
+  const [page, setPage] = useState(1);
+  const { data = [] } = useQuery({
+    queryFn: () => api<TrainingEvent[]>('/teacher/training'),
+    queryKey: ['teacher-training'],
+  });
+  const events = mine
+    ? data.filter((item) => item.enrolled)
+    : data.filter((item) => item.kind === 'RESEARCH_ACTIVITY');
+  const pagedEvents = paginateItems(events, page, DEFAULT_PAGE_SIZE);
   const enroll = useMutation({
-    mutationFn: ({ id, enrolled }: { id: string; enrolled: boolean }) => enrolled ? del(`/teacher/training/${id}/enroll`) : post(`/teacher/training/${id}/enroll`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['teacher-training'] }),
+    mutationFn: ({ id, enrolled }: { enrolled: boolean; id: string }) =>
+      enrolled
+        ? del(`/teacher/training/${id}/enroll`)
+        : post(`/teacher/training/${id}/enroll`),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['teacher-training'] }),
   });
   return (
     <>
-      <PageTitle description={mine ? '查看已报名活动与学习进度。' : '参与教研活动，把好方法带回课堂。'}><GraduationCap size={26} /> {mine ? '我的培训' : '教研活动'}</PageTitle>
+      <PageTitle
+        description={
+          mine
+            ? '查看已报名活动与学习进度。'
+            : '参与教研活动，把好方法带回课堂。'
+        }
+      >
+        <GraduationCap size={26} /> {mine ? '我的培训' : '教研活动'}
+      </PageTitle>
       <div className="training-grid">
-        {events.map((event) => (
+        {pagedEvents.map((event) => (
           <article className="surface-card training-card" key={event.id}>
-            <span className={`event-kind ${event.kind.toLowerCase()}`}>{event.kind === 'RESEARCH_ACTIVITY' ? '教研活动' : '师资培训'}</span>
+            <span className={`event-kind ${event.kind.toLowerCase()}`}>
+              {event.kind === 'RESEARCH_ACTIVITY' ? '教研活动' : '师资培训'}
+            </span>
             <h2>{event.title}</h2>
             <p>{event.summary}</p>
-            <div className="training-meta"><span>{new Date(event.startAt).toLocaleDateString()}</span><span>{event.speaker}</span></div>
-            {event.enrolled && <div className="progress-track"><span style={{ width: `${event.progress}%` }} /></div>}
+            <div className="training-meta">
+              <span>{new Date(event.startAt).toLocaleDateString()}</span>
+              <span>{event.speaker}</span>
+            </div>
+            {event.enrolled && (
+              <div className="progress-track">
+                <span style={{ width: `${event.progress}%` }} />
+              </div>
+            )}
             <div className="training-actions">
-              <button className={event.enrolled ? 'secondary-button' : 'primary-button'} onClick={() => enroll.mutate({ id: event.id, enrolled: event.enrolled })} type="button">{event.enrolled ? '取消报名' : '立即报名'}</button>
-              {event.materials[0] && <a href={event.materials[0].url} rel="noreferrer" target="_blank">查看资料 <ExternalLink size={14} /></a>}
+              <button
+                aria-label={event.enrolled ? '取消报名' : '立即报名'}
+                className="icon-action"
+                data-tooltip={event.enrolled ? '取消报名' : '立即报名'}
+                onClick={() =>
+                  enroll.mutate({ id: event.id, enrolled: event.enrolled })
+                }
+                type="button"
+              >
+                {event.enrolled ? <X size={17} /> : <CheckCircle2 size={17} />}
+              </button>
+              {event.materials[0] && (
+                <a
+                  aria-label="查看培训资料"
+                  className="icon-action"
+                  data-tooltip="查看培训资料"
+                  href={event.materials[0].url}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  <ExternalLink size={16} />
+                </a>
+              )}
             </div>
           </article>
         ))}
       </div>
+      <ListPagination
+        onChange={setPage}
+        page={page}
+        pageSize={DEFAULT_PAGE_SIZE}
+        total={events.length}
+      />
     </>
   );
 }
 
 function ProjectsPage() {
   const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
   const [scope, setScope] = useState<'own' | 'submitted'>('own');
   const [kind, setKind] = useState('');
   const { data = [] } = useQuery({
-    queryFn: () => api<ProjectSummary[]>(`/projects?scope=${scope === 'submitted' ? 'submitted' : 'own'}${kind ? `&kind=${kind}` : ''}`),
+    queryFn: () =>
+      api<ProjectSummary[]>(
+        `/projects?scope=${scope === 'submitted' ? 'submitted' : 'own'}${kind ? `&kind=${kind}` : ''}`,
+      ),
     queryKey: ['projects', scope, kind],
   });
   async function launch(project: ProjectSummary, action: 'edit' | 'run') {
-    const session = await post<{ launchUrl: string }>('/editor-sessions', { action, kind: project.kind, projectId: project.id });
+    const session = await post<{ launchUrl: string }>('/editor-sessions', {
+      action,
+      kind: project.kind,
+      projectId: project.id,
+    });
     window.open(session.launchUrl, '_blank', 'noopener,noreferrer');
   }
   async function remove(project: ProjectSummary) {
@@ -2488,6 +2544,7 @@ function ProjectsPage() {
     await del(`/projects/${project.id}`);
     await queryClient.invalidateQueries({ queryKey: ['projects'] });
   }
+  const pagedData = paginateItems(data, page, DEFAULT_PAGE_SIZE);
   return (
     <>
       <PageTitle
@@ -2497,17 +2554,64 @@ function ProjectsPage() {
         <FolderKanban size={26} /> 作品管理
       </PageTitle>
       <div className="project-toolbar">
-        <div className="segmented-tabs compact"><button className={scope === 'own' ? 'is-active' : ''} onClick={() => setScope('own')} type="button">我的作品</button><button className={scope === 'submitted' ? 'is-active' : ''} onClick={() => setScope('submitted')} type="button">学生提交</button></div>
-        <select onChange={(event) => setKind(event.target.value)} value={kind}><option value="">全部类型</option><option value="scratch">Scratch</option><option value="python">Python</option><option value="cpp">C++</option></select>
+        <div className="segmented-tabs compact">
+          <button
+            className={scope === 'own' ? 'is-active' : ''}
+            onClick={() => {
+              setScope('own');
+              setPage(1);
+            }}
+            type="button"
+          >
+            我的作品
+          </button>
+          <button
+            className={scope === 'submitted' ? 'is-active' : ''}
+            onClick={() => {
+              setScope('submitted');
+              setPage(1);
+            }}
+            type="button"
+          >
+            学生提交
+          </button>
+        </div>
+        <select
+          onChange={(event) => {
+            setKind(event.target.value);
+            setPage(1);
+          }}
+          value={kind}
+        >
+          <option value="">全部类型</option>
+          <option value="scratch">Scratch</option>
+          <option value="python">Python</option>
+          <option value="cpp">C++</option>
+        </select>
       </div>
       <div className="project-grid">
-        {data.map((project) => (
-          <article className={`project-card project-${project.kind}`} key={project.id}>
-            <div className="project-art"><span>{project.kind === 'scratch' ? '积木' : project.kind === 'python' ? 'PY' : 'C++'}</span></div>
-            <div className="project-body"><small>{project.ownerName ? `学生：${project.ownerName}` : project.kind.toUpperCase()} · 修订 {project.revision}</small><h2>{project.name}</h2><p>{new Date(project.updatedAt).toLocaleString()}</p></div>
+        {pagedData.map((project) => (
+          <article
+            className={`project-card project-${project.kind}`}
+            key={project.id}
+          >
+            <div className="project-art">
+              <span>{projectKindLabel(project.kind)}</span>
+            </div>
+            <div className="project-body">
+              <small>
+                {project.ownerName
+                  ? `学生：${project.ownerName}`
+                  : project.kind.toUpperCase()}{' '}
+                · 修订 {project.revision}
+              </small>
+              <h2>{project.name}</h2>
+              <p>{new Date(project.updatedAt).toLocaleString()}</p>
+            </div>
             <div className="project-actions">
               <button
                 aria-label="运行作品"
+                data-tooltip="运行作品"
                 onClick={() => void launch(project, 'run')}
                 title="运行作品"
                 type="button"
@@ -2517,6 +2621,7 @@ function ProjectsPage() {
               {project.canEdit !== false && (
                 <button
                   aria-label="继续编辑"
+                  data-tooltip="继续编辑"
                   onClick={() => void launch(project, 'edit')}
                   title="继续编辑"
                   type="button"
@@ -2528,6 +2633,7 @@ function ProjectsPage() {
                 <button
                   aria-label="删除作品"
                   className="danger-icon"
+                  data-tooltip="删除作品"
                   onClick={() => void remove(project)}
                   title="删除作品"
                   type="button"
@@ -2539,6 +2645,12 @@ function ProjectsPage() {
           </article>
         ))}
       </div>
+      <ListPagination
+        onChange={setPage}
+        page={page}
+        pageSize={DEFAULT_PAGE_SIZE}
+        total={data.length}
+      />
     </>
   );
 }
@@ -2560,8 +2672,8 @@ function ProjectEnvironmentActions() {
         kind,
       });
       window.open(session.launchUrl, '_blank', 'noopener,noreferrer');
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '编辑器启动失败');
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : '编辑器启动失败');
     } finally {
       setLoading('');
     }
@@ -2595,7 +2707,9 @@ function EditorsPage() {
   return (
     <div className="editor-page-wrap">
       <EditorLauncher portal="teacher" />
-      <Link className="secondary-button editor-project-link" to="/projects"><FolderKanban size={16} /> 管理我的作品</Link>
+      <Link className="secondary-button editor-project-link" to="/projects">
+        <FolderKanban size={16} /> 管理我的作品
+      </Link>
     </div>
   );
 }
@@ -2603,16 +2717,27 @@ function EditorsPage() {
 function ProtectedApp() {
   const { isReady, user } = useAuth();
   const location = useLocation();
-  if (!isReady) return <div className="portal-loading">正在进入教师工作台…</div>;
+  if (!isReady)
+    return <div className="portal-loading">正在进入教师工作台…</div>;
   if (!user) return <Navigate replace state={{ from: location }} to="/login" />;
   return (
     <AppShell portal="teacher">
       <Routes>
         <Route element={<Dashboard />} path="/home" />
-        <Route element={<ResourcesPage scope="all" />} path="/resources/all" />
-        <Route element={<ResourcesPage scope="mine" />} path="/resources/mine" />
-        <Route element={<CreateResourcePage />} path="/resources/new" />
-        <Route element={<ResourceDetailPage />} path="/resources/:id" />
+        <Route
+          element={<CoursewareListPage scope="all" />}
+          path="/resources/all"
+        />
+        <Route
+          element={<CoursewareListPage scope="mine" />}
+          path="/resources/mine"
+        />
+        <Route
+          element={<CoursewareListPage initialView="favorite" scope="mine" />}
+          path="/resources/favorites"
+        />
+        <Route element={<CoursewareCreatePage />} path="/resources/new" />
+        <Route element={<CoursewareDetailPage />} path="/resources/:id" />
         <Route
           element={<QuestionBankPackagesPage />}
           path="/question-bank/packages"
@@ -2625,10 +2750,7 @@ function ProtectedApp() {
           element={<QuestionWorkbookPage />}
           path="/question-bank/workbooks/:workbookId"
         />
-        <Route
-          element={<AllQuestionsPage />}
-          path="/question-bank/questions"
-        />
+        <Route element={<AllQuestionsPage />} path="/question-bank/questions" />
         <Route
           element={<Navigate replace to="/question-bank/packages" />}
           path="/question-bank"
@@ -2637,13 +2759,15 @@ function ProtectedApp() {
           element={<Navigate replace to="/question-bank/packages" />}
           path="/question-bank/lists"
         />
-        <Route element={<AuthorizationPage />} path="/authorizations" />
         <Route element={<GradingPage />} path="/grading" />
         <Route element={<ExamsPage />} path="/exams" />
         <Route element={<StudentsPage />} path="/students" />
         <Route element={<InviteStudentsPage />} path="/students/invite" />
         <Route element={<RegisterStudentPage />} path="/students/register" />
-        <Route element={<TrainingPage mine={false} />} path="/training/activities" />
+        <Route
+          element={<TrainingPage mine={false} />}
+          path="/training/activities"
+        />
         <Route element={<TrainingPage mine />} path="/training/mine" />
         <Route element={<ProjectsPage />} path="/projects" />
         <Route element={<EditorsPage />} path="/editors" />
