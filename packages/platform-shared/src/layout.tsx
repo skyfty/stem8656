@@ -254,7 +254,7 @@ function StudentShell({ children }: { children: React.ReactNode }) {
           <span
             aria-hidden="true"
             className={`student-pill-indicator${
-              navIndicator.ready ? 'is-ready' : ''
+              navIndicator.ready ? ' is-ready' : ''
             }`}
             style={{
               left: navIndicator.left,

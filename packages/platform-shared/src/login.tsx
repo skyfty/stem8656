@@ -79,31 +79,26 @@ export function LoginPage({ portal }: { portal: 'student' | 'teacher' }) {
               </div>
             </div>
           </div>
-          <h1 className="text-2xl font-semibold">
-            {portal === 'teacher' ? '教师登录' : '学员登录'}
-          </h1>
-          <p className="mt-2 text-sm text-slate-500">
-            使用手机号和验证码进入
-            {portal === 'teacher' ? '教师工作台' : '学习中心'}。
-          </p>
+          {portal === 'teacher' && (
+            <>
+              <h1 className="text-2xl font-semibold">教师登录</h1>
+              <p className="mt-2 text-sm text-slate-500">
+                使用手机号和验证码进入教师工作台。
+              </p>
+            </>
+          )}
         </div>
 
-        <div className="demo-login-card">
-          <span className="demo-login-icon">
-            {portal === 'teacher' ? '教' : '星'}
-          </span>
-          <span>
-            <strong>
-              {portal === 'teacher' ? '教师演示账号' : '学生演示账号'}
-            </strong>
-            <small>
-              {portal === 'teacher'
-                ? '已预置课件、题库、学生和培训数据'
-                : '已加入班级，可体验课程、考试和作品'}
-            </small>
-          </span>
-          <em>已预填</em>
-        </div>
+        {portal === 'teacher' && (
+          <div className="demo-login-card">
+            <span className="demo-login-icon">教</span>
+            <span>
+              <strong>教师演示账号</strong>
+              <small>已预置课件、题库、学生和培训数据</small>
+            </span>
+            <em>已预填</em>
+          </div>
+        )}
 
         <label className="mb-4 block">
           <span className="mb-1.5 block text-sm font-medium">手机号</span>
@@ -177,9 +172,11 @@ export function LoginPage({ portal }: { portal: 'student' | 'teacher' }) {
             {registerMode ? '返回登录' : '首次使用？创建教师账号'}
           </button>
         )}
-        <p className="mt-4 text-center text-xs text-slate-400">
-          演示账号：教师 13800000001 / 学员 13800000002，验证码 123456。学员首次登录会自动注册。
-        </p>
+        {portal === 'teacher' && (
+          <p className="mt-4 text-center text-xs text-slate-400">
+            演示账号：教师 13800000001，验证码 123456。
+          </p>
+        )}
       </form>
     </div>
   );
