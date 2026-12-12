@@ -651,7 +651,9 @@
 }
 
 .student-shell:has(.student-challenge-overlay) > .student-topbar,
-.student-shell:has(.student-challenge-overlay) > .student-bottom-nav {
+.student-shell:has(.student-challenge-overlay) > .student-bottom-nav,
+.student-shell:has(.student-practice-overlay) > .student-topbar,
+.student-shell:has(.student-practice-overlay) > .student-bottom-nav {
   display: none;
 }
 
