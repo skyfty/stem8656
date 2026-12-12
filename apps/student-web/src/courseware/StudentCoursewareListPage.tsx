@@ -5,10 +5,11 @@ import {
   put,
 } from '@stem86/platform-shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, Heart, Search } from 'lucide-react';
+import { BookOpen, Heart, Rocket, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { StudentFilterPills } from '../components/StudentFilterPills';
 import './student-courseware.css';
 
 export interface CoursewareCatalog {
@@ -32,11 +33,12 @@ export function StudentCourseCard({ item }: { item: Courseware }) {
         {item.coverUrl ? (
           <img alt="" src={item.coverUrl} />
         ) : (
-          <span>
+          <div className="student-courseware-cover-placeholder">
             <BookOpen size={34} />
             {item.subject}
-          </span>
+          </div>
         )}
+        <strong className="student-courseware-cover-title">{item.title}</strong>
       </Link>
       <div className="student-courseware-body">
         <div className="student-card-tags">
@@ -44,7 +46,6 @@ export function StudentCourseCard({ item }: { item: Courseware }) {
           <span>{item.level}</span>
           {item.visibility === 'PLATFORM' && <span>公开课</span>}
         </div>
-        <Link to={`/courses/${item.id}`}>{item.title}</Link>
         <p>{item.description || '等待你来发现新的学习内容。'}</p>
         <div>
           <small>
@@ -79,11 +80,7 @@ export function StudentCoursewareListPage() {
   });
   return (
     <div className="student-courseware-page">
-      <header className="student-page-title">
-        <span className="student-eyebrow">我的学习星球</span>
-        <h1>课程探索站</h1>
-        <p>发现公开课程，继续已授权给你的专属学习内容。</p>
-      </header>
+
       <div className="student-courseware-toolbar">
         <button
           className={favorite ? '' : 'is-active'}
@@ -108,20 +105,20 @@ export function StudentCoursewareListPage() {
           />
         </label>
       </div>
-      <div className="student-filter-pills">
-        {['全部', ...coursewareSubjects].map((item) => (
-          <button
-            className={subject === item ? 'is-active' : ''}
-            key={item}
-            onClick={() => setSubject(item)}
-            type="button"
-          >
-            {item}
-          </button>
-        ))}
-      </div>
+      <StudentFilterPills
+        onChange={setSubject}
+        options={['全部', ...coursewareSubjects].map((item) => ({
+          label: item,
+          value: item,
+        }))}
+        value={subject}
+      />
       {isLoading ? (
-        <div className="student-empty">正在探索课程…</div>
+        <div className="student-empty student-courseware-loading">
+          <Rocket size={34} />
+          <h3>正在探索课程…</h3>
+          <p>小火箭正在寻找适合你的新知识。</p>
+        </div>
       ) : (
         <div className="student-courseware-grid">
           {(data?.items ?? []).map((item) => (

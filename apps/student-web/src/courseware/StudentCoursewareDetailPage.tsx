@@ -1,6 +1,5 @@
 import {
   api,
-  type CourseResource,
   type CoursewareDetail,
   put,
 } from '@stem86/platform-shared';
@@ -11,7 +10,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Download,
   ExternalLink,
   Heart,
   PlayCircle,
@@ -20,17 +18,6 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import './student-courseware.css';
-
-function resourceIcon(resource: CourseResource) {
-  if (resource.kind === 'VIDEO' || resource.kind === 'AUDIO') {
-    return <PlayCircle size={18} />;
-  }
-  return resource.source === 'LINK' ? (
-    <ExternalLink size={18} />
-  ) : (
-    <Download size={18} />
-  );
-}
 
 export function StudentCoursewareDetailPage() {
   const { courseId = '' } = useParams();
@@ -63,10 +50,6 @@ export function StudentCoursewareDetailPage() {
         queryKey: ['student-courseware', courseId],
       }),
   });
-  function openResource(resource: CourseResource) {
-    if (resource.url)
-      window.open(resource.url, '_blank', 'noopener,noreferrer');
-  }
   if (isLoading) return <div className="student-empty">正在打开课程…</div>;
   if (!data) {
     return (
@@ -183,45 +166,47 @@ export function StudentCoursewareDetailPage() {
                 <span>{sectionIndex + 1}</span>
                 <h2>{section.title}</h2>
               </header>
-              {section.courses.map((course, courseIndex) => (
-                <div className="student-course-unit" key={course.id}>
-                  <div className="student-course-unit-heading">
-                    <span>{courseIndex + 1}</span>
-                    <div>
-                      <h3>{course.title}</h3>
-                      <p>{course.description || '打开本节资源开始学习。'}</p>
+              {section.courses.map((course, courseIndex) => {
+                const resource = course.resources.find((item) => item.url);
+                return (
+                  <div className="student-course-unit" key={course.id}>
+                    <div className="student-course-unit-heading">
+                      <span>{courseIndex + 1}</span>
+                      <div>
+                        <h3>
+                          {resource?.url ? (
+                            <a
+                              className="student-course-unit-title"
+                              href={resource.url}
+                              rel="noreferrer noopener"
+                              target="_blank"
+                            >
+                              {course.title}
+                              <ExternalLink aria-hidden size={15} />
+                            </a>
+                          ) : (
+                            course.title
+                          )}
+                        </h3>
+                        <p>{course.description || '打开本节资源开始学习。'}</p>
+                      </div>
+                      {course.progress === 100 ? (
+                        <em className="is-complete">
+                          <CheckCircle2 size={15} /> 已完成
+                        </em>
+                      ) : (
+                        <button
+                          disabled={complete.isPending}
+                          onClick={() => complete.mutate(course.id)}
+                          type="button"
+                        >
+                          标记完成
+                        </button>
+                      )}
                     </div>
-                    {course.progress === 100 ? (
-                      <em className="is-complete">
-                        <CheckCircle2 size={15} /> 已完成
-                      </em>
-                    ) : (
-                      <button
-                        disabled={complete.isPending}
-                        onClick={() => complete.mutate(course.id)}
-                        type="button"
-                      >
-                        标记完成
-                      </button>
-                    )}
                   </div>
-                  <div className="student-resource-list">
-                    {course.resources.map((resource) => (
-                      <button
-                        key={resource.id}
-                        onClick={() => openResource(resource)}
-                        type="button"
-                      >
-                        {resourceIcon(resource)}
-                        <span>
-                          <strong>{resource.name}</strong>
-                          <small>{resource.kind}</small>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </article>
           ))}
         </section>

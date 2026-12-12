@@ -3,7 +3,6 @@ import {
   Brain,
   CheckCircle2,
   ClipboardCheck,
-  Compass,
   Crown,
   FolderKanban,
   GraduationCap,
@@ -19,8 +18,8 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 
 import { useAuth } from './auth';
 import { BrandMark, brandName, ThemeToggle } from './theme';
@@ -61,8 +60,7 @@ const studentNav = [
   { icon: BookOpen, label: '课程', to: '/courses' },
   { icon: Brain, label: '题库', to: '/question-bank' },
   { icon: CheckCircle2, label: '考试', to: '/exams' },
-  { icon: Rocket, label: '我的作品', to: '/editors' },
-  { icon: Compass, label: '我的', to: '/profile' },
+  { icon: Rocket, label: '作品', to: '/editors' },
 ];
 
 export function RobotBuddy({ className = '' }: { className?: string }) {
@@ -203,6 +201,45 @@ function TeacherShell({ children }: { children: React.ReactNode }) {
 
 function StudentShell({ children }: { children: React.ReactNode }) {
   const { membership, user } = useAuth();
+  const location = useLocation();
+  const navRef = useRef<HTMLElement>(null);
+  const [navIndicator, setNavIndicator] = useState({
+    left: 0,
+    ready: false,
+    width: 0,
+  });
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+
+    const updateIndicator = () => {
+      const active = nav.querySelector<HTMLElement>('.student-pill.is-active');
+      const navRect = nav.getBoundingClientRect();
+      const activeRect = active?.getBoundingClientRect();
+      if (!activeRect || navRect.width === 0 || activeRect.width === 0) {
+        setNavIndicator((current) =>
+          current.ready ? { ...current, ready: false } : current,
+        );
+        return;
+      }
+      setNavIndicator({
+        left: activeRect.left - navRect.left,
+        ready: true,
+        width: activeRect.width,
+      });
+    };
+
+    updateIndicator();
+    const observer = new ResizeObserver(updateIndicator);
+    observer.observe(nav);
+    window.addEventListener('resize', updateIndicator);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', updateIndicator);
+    };
+  }, [location.pathname]);
+
   return (
     <div className="student-shell">
       <header className="student-topbar">
@@ -213,7 +250,21 @@ function StudentShell({ children }: { children: React.ReactNode }) {
             <small>{brandName}</small>
           </span>
         </NavLink>
-        <nav aria-label="学习导航" className="student-pill-nav">
+        <nav
+          aria-label="学习导航"
+          className="student-pill-nav"
+          ref={navRef}
+        >
+          <span
+            aria-hidden="true"
+            className={`student-pill-indicator${
+              navIndicator.ready ? ' is-ready' : ''
+            }`}
+            style={{
+              left: navIndicator.left,
+              width: navIndicator.width,
+            }}
+          />
           {studentNav.map((item) => (
             <NavLink
               className={({ isActive }) =>
@@ -228,13 +279,21 @@ function StudentShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="student-user-chip">
-          <div className="student-avatar">
-            {user?.name?.slice(0, 1) ?? '星'}
-          </div>
-          <span>
-            <strong>{user?.name}</strong>
-            <small>{membership?.organizationName}</small>
-          </span>
+          <NavLink
+            aria-label="打开我的页面"
+            className={({ isActive }) =>
+              `student-profile-link${isActive ? ' is-active' : ''}`
+            }
+            to="/profile"
+          >
+            <div className="student-avatar">
+              {user?.name?.slice(0, 1) ?? '星'}
+            </div>
+            <span>
+              <strong>{user?.name}</strong>
+              <small>{membership?.organizationName}</small>
+            </span>
+          </NavLink>
           <ThemeToggle />
         </div>
       </header>

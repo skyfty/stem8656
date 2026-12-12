@@ -80,7 +80,7 @@
 .brand-lockup span:last-child,
 .student-brand span,
 .teacher-user > div,
-.student-user-chip > span {
+.student-profile-link > span {
   display: flex;
   flex-direction: column;
 }
@@ -290,7 +290,7 @@
   border-radius: 999px;
   color: #5b7188;
   display: inline-flex;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   gap: 7px;
   min-height: 46px;
@@ -315,6 +315,22 @@
 
 .student-user-chip {
   gap: 11px;
+}
+
+.student-profile-link {
+  align-items: center;
+  border-radius: 16px;
+  color: inherit;
+  display: flex;
+  gap: 10px;
+  padding: 3px 5px 3px 3px;
+  text-decoration: none;
+  transition: 160ms ease;
+}
+
+.student-profile-link:hover,
+.student-profile-link.is-active {
+  background: #e7faf5;
 }
 
 .student-avatar {
@@ -629,7 +645,7 @@
     grid-template-columns: 1fr auto;
   }
 
-  .student-user-chip > span {
+  .student-profile-link > span {
     display: none;
   }
 
@@ -642,7 +658,7 @@
     bottom: 12px;
     box-shadow: 0 12px 40px rgb(15 76 92 / 20%);
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     left: 50%;
     max-width: 520px;
     padding: 7px 10px;

@@ -64,6 +64,7 @@ import {
   StudentCourseCard,
   StudentCoursewareListPage,
 } from './courseware/StudentCoursewareListPage';
+import { StudentFilterPills } from './components/StudentFilterPills';
 import { ProjectPreviewDialog } from './ProjectPreview';
 
 type AttemptPayload = {
@@ -234,6 +235,29 @@ function studentQuestionType(type: string) {
   );
 }
 
+function StudentBankFilterGroup({
+  label,
+  onChange,
+  options,
+  value,
+}: {
+  label: string;
+  onChange: (value: string) => void;
+  options: { label: string; value: string }[];
+  value: string;
+}) {
+  return (
+    <div className="student-bank-filter-row">
+      <span className="student-bank-filter-label">{label}</span>
+      <StudentFilterPills
+        onChange={onChange}
+        options={options}
+        value={value}
+      />
+    </div>
+  );
+}
+
 function QuestionBankPage() {
   const [subject, setSubject] = useState('全部');
   const [examCategory, setExamCategory] = useState('全部');
@@ -242,7 +266,6 @@ function QuestionBankPage() {
   const [categoryId, setCategoryId] = useState('全部');
   const [keyword, setKeyword] = useState('');
   const [page, setPage] = useState(1);
-  const [version, setVersion] = useState(0);
   const { data: meta } = useQuery({
     queryFn: () => api<QuestionBankMeta>('/student/question-bank/meta'),
     queryKey: ['student-question-bank-meta'],
@@ -262,97 +285,126 @@ function QuestionBankPage() {
       api<{ items: QuestionPackage[]; total: number }>(
         `/student/question-bank/packages?${params.toString()}`,
       ),
-    queryKey: ['student-question-packages', version, page],
+    queryKey: ['student-question-packages', params.toString()],
   });
   const categories = flattenStudentCategories(meta?.categories ?? []);
+  const hasActiveFilters =
+    subject !== '全部' ||
+    examCategory !== '全部' ||
+    level !== '全部' ||
+    year !== '全部' ||
+    categoryId !== '全部' ||
+    Boolean(keyword.trim());
+  const resetFilters = () => {
+    setSubject('全部');
+    setExamCategory('全部');
+    setLevel('全部');
+    setYear('全部');
+    setCategoryId('全部');
+    setKeyword('');
+    setPage(1);
+  };
   return (
     <>
       <section className="student-bank-filter">
-        <div className="student-bank-search">
-          <Search size={18} />
-          <input
-            onChange={(event) => setKeyword(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                setPage(1);
-                setVersion((value) => value + 1);
-              }
-            }}
-            placeholder="搜索练习包"
-            value={keyword}
-          />
-          <button
-            onClick={() => {
-              setPage(1);
-              setVersion((value) => value + 1);
-            }}
-            type="button"
-          >
-            搜索
-          </button>
-        </div>
-        <div className="student-bank-selects">
-          <select
-            onChange={(event) => setSubject(event.target.value)}
-            value={subject}
-          >
-            <option value="全部">全部科目</option>
-            {meta?.subjects.map((item) => <option key={item}>{item}</option>)}
-          </select>
-          <select
-            onChange={(event) => setExamCategory(event.target.value)}
-            value={examCategory}
-          >
-            <option value="全部">全部考试/比赛</option>
-            {meta?.examCategories.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
-          <select
-            onChange={(event) => setLevel(event.target.value)}
-            value={level}
-          >
-            <option value="全部">全部级别</option>
-            {meta?.levels.map((item) => <option key={item}>{item}</option>)}
-          </select>
-          <select
-            onChange={(event) => setYear(event.target.value)}
-            value={year}
-          >
-            <option value="全部">全部年份</option>
-            {meta?.years.map((item) => (
-              <option key={item} value={item}>
-                {item}年
-              </option>
-            ))}
-          </select>
-          <select
-            onChange={(event) => setCategoryId(event.target.value)}
-            value={categoryId}
-          >
-            <option value="全部">全部知识分类</option>
-            {categories.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.path}
-              </option>
-            ))}
-          </select>
+        <div className="student-bank-toolbar">
           <button
             className="student-bank-clear"
-            onClick={() => {
-              setSubject('全部');
-              setExamCategory('全部');
-              setLevel('全部');
-              setYear('全部');
-              setCategoryId('全部');
-              setKeyword('');
-              setPage(1);
-              setVersion((value) => value + 1);
-            }}
+            disabled={!hasActiveFilters}
+            onClick={resetFilters}
             type="button"
           >
             清除筛选
           </button>
+          <label className="student-bank-search">
+            <Search size={18} />
+            <input
+              aria-label="搜索练习包"
+              onChange={(event) => {
+                setKeyword(event.target.value);
+                setPage(1);
+              }}
+              placeholder="搜索练习包"
+              value={keyword}
+            />
+          </label>
+        </div>
+        <div className="student-bank-filter-groups">
+          <StudentBankFilterGroup
+            label="科目"
+            onChange={(value) => {
+              setSubject(value);
+              setPage(1);
+            }}
+            options={[
+              { label: '全部', value: '全部' },
+              ...(meta?.subjects ?? []).map((item) => ({
+                label: item,
+                value: item,
+              })),
+            ]}
+            value={subject}
+          />
+          <StudentBankFilterGroup
+            label="考试/比赛"
+            onChange={(value) => {
+              setExamCategory(value);
+              setPage(1);
+            }}
+            options={[
+              { label: '全部', value: '全部' },
+              ...(meta?.examCategories ?? []).map((item) => ({
+                label: item,
+                value: item,
+              })),
+            ]}
+            value={examCategory}
+          />
+          <StudentBankFilterGroup
+            label="级别"
+            onChange={(value) => {
+              setLevel(value);
+              setPage(1);
+            }}
+            options={[
+              { label: '全部', value: '全部' },
+              ...(meta?.levels ?? []).map((item) => ({
+                label: item,
+                value: item,
+              })),
+            ]}
+            value={level}
+          />
+          <StudentBankFilterGroup
+            label="年份"
+            onChange={(value) => {
+              setYear(value);
+              setPage(1);
+            }}
+            options={[
+              { label: '全部', value: '全部' },
+              ...(meta?.years ?? []).map((item) => ({
+                label: `${item}年`,
+                value: String(item),
+              })),
+            ]}
+            value={year}
+          />
+          <StudentBankFilterGroup
+            label="知识分类"
+            onChange={(value) => {
+              setCategoryId(value);
+              setPage(1);
+            }}
+            options={[
+              { label: '全部', value: '全部' },
+              ...categories.map((item) => ({
+                label: item.path,
+                value: item.id,
+              })),
+            ]}
+            value={categoryId}
+          />
         </div>
       </section>
 
@@ -373,13 +425,13 @@ function QuestionBankPage() {
                   <Sparkles size={28} />
                 </>
               )}
+              <h2 className="student-bank-cover-title">{item.title}</h2>
             </div>
             <div className="student-bank-body">
               <div className="student-card-tags">
                 <span>{item.subject}</span>
                 <span>{item.year}年</span>
               </div>
-              <h2>{item.title}</h2>
               <p>{item.description}</p>
               <div className="student-bank-facts">
                 <span>{item.workbookCount} 本练习册</span>
@@ -897,45 +949,6 @@ function StudentPracticePage() {
               value={answer}
             />
           )}
-          {current.type === 'PROGRAMMING' && (
-            <div className="student-programming-panel">
-              <Rocket size={34} />
-              <h3>在代码编辑器中完成作品</h3>
-              <p>
-                使用 {current.editorKind?.toUpperCase()}{' '}
-                创作，保存后回到这里提交。
-              </p>
-              <button
-                className="student-primary"
-                onClick={async () => {
-                  const session = await post<{ launchUrl: string }>(
-                    '/editor-sessions',
-                    {
-                      kind: current.editorKind,
-                      practiceAttemptId: attemptId,
-                      practiceQuestionId: current.id,
-                    },
-                  );
-                  window.open(
-                    session.launchUrl,
-                    '_blank',
-                    'noopener,noreferrer',
-                  );
-                }}
-                type="button"
-              >
-                <FolderKanban size={16} /> 打开编程环境
-              </button>
-              <button
-                className="student-secondary"
-                disabled={submitProgramming.isPending}
-                onClick={() => submitProgramming.mutate(current.id)}
-                type="button"
-              >
-                <CheckCircle2 size={16} /> 提交已完成作品
-              </button>
-            </div>
-          )}
           {liveFeedback && current.type !== 'PROGRAMMING' && (
             <div
               className={`answer-feedback ${
@@ -969,6 +982,39 @@ function StudentPracticePage() {
             >
               <ChevronLeft size={16} /> 上一题
             </button>
+            {current.type === 'PROGRAMMING' && (
+              <div className="student-programming-actions">
+                <button
+                  className="student-primary"
+                  onClick={async () => {
+                    const session = await post<{ launchUrl: string }>(
+                      '/editor-sessions',
+                      {
+                        kind: current.editorKind,
+                        practiceAttemptId: attemptId,
+                        practiceQuestionId: current.id,
+                      },
+                    );
+                    window.open(
+                      session.launchUrl,
+                      '_blank',
+                      'noopener,noreferrer',
+                    );
+                  }}
+                  type="button"
+                >
+                  <FolderKanban size={16} /> 打开编程环境
+                </button>
+                <button
+                  className="student-secondary"
+                  disabled={submitProgramming.isPending}
+                  onClick={() => submitProgramming.mutate(current.id)}
+                  type="button"
+                >
+                  <CheckCircle2 size={16} /> 提交已完成作品
+                </button>
+              </div>
+            )}
             {current.type !== 'PROGRAMMING' && !currentAnswer && (
               <button
                 className="student-primary"
@@ -1007,6 +1053,7 @@ function StudentPracticePage() {
 
 function ExamCards({ mock }: { mock: boolean }) {
   const queryClient = useQueryClient();
+  const [activeAttemptId, setActiveAttemptId] = useState<null | string>(null);
   const { data = [] } = useQuery({
     queryFn: () =>
       api<Exam[]>(`/student/exams?mode=${mock ? 'MOCK' : 'TIMED'}`),
@@ -1017,7 +1064,7 @@ function ExamCards({ mock }: { mock: boolean }) {
       post<AttemptPayload>(`/student/exams/${id}/start`, {}),
     onSuccess: async (attempt) => {
       await queryClient.invalidateQueries({ queryKey: ['student-exams'] });
-      location.assign(`/attempts/${attempt.id}`);
+      setActiveAttemptId(attempt.id);
     },
   });
   return (
@@ -1072,6 +1119,12 @@ function ExamCards({ mock }: { mock: boolean }) {
           <p>先去课程和题库积攒能量吧。</p>
         </div>
       )}
+      {activeAttemptId && (
+        <AttemptPage
+          attemptId={activeAttemptId}
+          onClose={() => setActiveAttemptId(null)}
+        />
+      )}
     </>
   );
 }
@@ -1080,8 +1133,15 @@ function RepeatIcon() {
   return <Sparkles size={14} />;
 }
 
-function AttemptPage() {
-  const { attemptId } = useParams();
+function AttemptPage({
+  attemptId: activeAttemptId,
+  onClose,
+}: {
+  attemptId?: string;
+  onClose?: () => void;
+}) {
+  const { attemptId: routeAttemptId } = useParams();
+  const attemptId = activeAttemptId ?? routeAttemptId;
   const { data } = useQuery({
     enabled: Boolean(attemptId),
     queryFn: () => api<AttemptPayload>(`/student/attempts/${attemptId}`),
@@ -1092,88 +1152,128 @@ function AttemptPage() {
     mutationFn: () => post(`/student/attempts/${attemptId}/submit`, {}),
     onSuccess: () => location.assign(`/attempts/${attemptId}/result`),
   });
-  if (!data) return <LoadingPlanet />;
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
   return (
-    <>
-      <div className="attempt-header">
-        <div>
-          <span className="student-eyebrow">正在挑战</span>
-          <h1>一步一步，完成今天的题目</h1>
-        </div>
-        <span className="countdown-chip">
-          <Clock3 size={16} /> 认真作答
-        </span>
-      </div>
-      <div className="attempt-stack">
-        {data.questions.map((question, index) => (
-          <article className="attempt-question" key={question.id}>
-            <div className="attempt-question-number">{index + 1}</div>
-            <h2>{question.title}</h2>
-            <p>{question.content}</p>
-            {question.options?.length > 0 ? (
-              <div className="answer-options">
-                {question.options.map((option, optionIndex) => {
-                  const value =
-                    question.type === 'MULTIPLE'
-                      ? option
-                      : String.fromCharCode(65 + optionIndex);
-                  const current = answers[question.id] as
-                    | string
-                    | string[]
-                    | undefined;
-                  const selected = Array.isArray(current)
-                    ? current.includes(value)
-                    : current === value;
-                  return (
-                    <label
-                      className={selected ? 'is-selected' : ''}
-                      key={option}
-                    >
-                      <input
-                        checked={selected}
-                        onChange={() => {
-                          if (question.type === 'MULTIPLE') {
-                            const values = Array.isArray(current)
-                              ? current
-                              : [];
-                            setAnswers({
-                              ...answers,
-                              [question.id]: selected
-                                ? values.filter((item) => item !== value)
-                                : [...values, value],
-                            });
-                          } else
-                            setAnswers({ ...answers, [question.id]: value });
-                        }}
-                        type={
-                          question.type === 'MULTIPLE' ? 'checkbox' : 'radio'
-                        }
-                      />
-                      <span>{option}</span>
-                    </label>
-                  );
-                })}
+    <div
+      aria-label="正在挑战"
+      aria-modal="true"
+      className="student-challenge-overlay"
+      role="dialog"
+    >
+      <section className="student-challenge-window">
+        {!data ? (
+          <LoadingPlanet />
+        ) : (
+          <>
+            <div className="attempt-header">
+              <div>
+                <span className="student-eyebrow">正在挑战</span>
+                <h1>一步一步，完成今天的题目</h1>
               </div>
-            ) : (
-              <textarea
-                onChange={(event) =>
-                  setAnswers({ ...answers, [question.id]: event.target.value })
-                }
-                rows={4}
-                value={String(answers[question.id] ?? '')}
-              />
-            )}
-          </article>
-        ))}
-      </div>
-      <button
-        className="student-primary submit-challenge"
-        onClick={() => submit.mutate()}
-        type="button"
-      >
-        完成挑战 <CheckCircle2 size={18} />
-      </button>
-    </>
+              <div className="attempt-header-actions">
+                <span className="countdown-chip">
+                  <Clock3 size={16} /> 认真作答
+                </span>
+                {onClose && (
+                  <button
+                    className="student-challenge-exit"
+                    onClick={onClose}
+                    type="button"
+                  >
+                    <ArrowLeft size={16} /> 暂离挑战
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="attempt-stack">
+              {data.questions.map((question, index) => (
+                <article className="attempt-question" key={question.id}>
+                  <div className="attempt-question-number">{index + 1}</div>
+                  <h2>{question.title}</h2>
+                  <p>{question.content}</p>
+                  {question.options?.length > 0 ? (
+                    <div className="answer-options">
+                      {question.options.map((option, optionIndex) => {
+                        const value =
+                          question.type === 'MULTIPLE'
+                            ? option
+                            : String.fromCharCode(65 + optionIndex);
+                        const current = answers[question.id] as
+                          | string
+                          | string[]
+                          | undefined;
+                        const selected = Array.isArray(current)
+                          ? current.includes(value)
+                          : current === value;
+                        return (
+                          <label
+                            className={selected ? 'is-selected' : ''}
+                            key={option}
+                          >
+                            <input
+                              checked={selected}
+                              onChange={() => {
+                                if (question.type === 'MULTIPLE') {
+                                  const values = Array.isArray(current)
+                                    ? current
+                                    : [];
+                                  setAnswers({
+                                    ...answers,
+                                    [question.id]: selected
+                                      ? values.filter((item) => item !== value)
+                                      : [...values, value],
+                                  });
+                                } else
+                                  setAnswers({
+                                    ...answers,
+                                    [question.id]: value,
+                                  });
+                              }}
+                              type={
+                                question.type === 'MULTIPLE'
+                                  ? 'checkbox'
+                                  : 'radio'
+                              }
+                            />
+                            <span>{option}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <textarea
+                      onChange={(event) =>
+                        setAnswers({
+                          ...answers,
+                          [question.id]: event.target.value,
+                        })
+                      }
+                      rows={4}
+                      value={String(answers[question.id] ?? '')}
+                    />
+                  )}
+                </article>
+              ))}
+            </div>
+            <button
+              className="student-primary submit-challenge"
+              onClick={() => submit.mutate()}
+              type="button"
+            >
+              完成挑战 <CheckCircle2 size={18} />
+            </button>
+          </>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -1603,35 +1703,37 @@ function ProtectedApp() {
   if (!user) return <Navigate replace state={{ from: location }} to="/login" />;
   return (
     <AppShell portal="student">
-      <Routes>
-        <Route element={<HomePage />} path="/home" />
-        <Route element={<StudentCoursewareListPage />} path="/courses" />
-        <Route
-          element={<StudentCoursewareDetailPage />}
-          path="/courses/:courseId"
-        />
-        <Route element={<QuestionBankPage />} path="/question-bank" />
-        <Route
-          element={<StudentPackageDetailPage />}
-          path="/question-bank/packages/:packageId"
-        />
-        <Route
-          element={<StudentWorkbookPage />}
-          path="/question-bank/workbooks/:workbookId"
-        />
-        <Route
-          element={<StudentPracticePage />}
-          path="/question-bank/attempts/:attemptId"
-        />
-        <Route element={<ExamCards mock={false} />} path="/exams" />
-        <Route element={<ExamCards mock />} path="/mock-exams" />
-        <Route element={<AttemptPage />} path="/attempts/:attemptId" />
-        <Route element={<ResultPage />} path="/attempts/:attemptId/result" />
-        <Route element={<ProjectsPage />} path="/projects" />
-        <Route element={<StudentEditorsPage />} path="/editors" />
-        <Route element={<ProfilePage />} path="/profile" />
-        <Route element={<Navigate replace to="/home" />} path="*" />
-      </Routes>
+      <div className="student-route" key={location.pathname}>
+        <Routes>
+          <Route element={<HomePage />} path="/home" />
+          <Route element={<StudentCoursewareListPage />} path="/courses" />
+          <Route
+            element={<StudentCoursewareDetailPage />}
+            path="/courses/:courseId"
+          />
+          <Route element={<QuestionBankPage />} path="/question-bank" />
+          <Route
+            element={<StudentPackageDetailPage />}
+            path="/question-bank/packages/:packageId"
+          />
+          <Route
+            element={<StudentWorkbookPage />}
+            path="/question-bank/workbooks/:workbookId"
+          />
+          <Route
+            element={<StudentPracticePage />}
+            path="/question-bank/attempts/:attemptId"
+          />
+          <Route element={<ExamCards mock={false} />} path="/exams" />
+          <Route element={<ExamCards mock />} path="/mock-exams" />
+          <Route element={<AttemptPage />} path="/attempts/:attemptId" />
+          <Route element={<ResultPage />} path="/attempts/:attemptId/result" />
+          <Route element={<ProjectsPage />} path="/projects" />
+          <Route element={<StudentEditorsPage />} path="/editors" />
+          <Route element={<ProfilePage />} path="/profile" />
+          <Route element={<Navigate replace to="/home" />} path="*" />
+        </Routes>
+      </div>
     </AppShell>
   );
 }
