@@ -1,0 +1,12 @@
+[Unit]
+Description=Back up STEM86 MySQL and uploads
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/stem86/app/scripts/deploy/backup-stem86.sh
+User=root
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

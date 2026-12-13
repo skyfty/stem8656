@@ -12,6 +12,9 @@ skip_db_init="${SKIP_DB_INIT:-false}"
 manage_judge0="${STEM86_MANAGE_JUDGE0:-false}"
 judge0_env_file="${JUDGE0_ENV_FILE:-/opt/stem86/judge0.env}"
 judge0_timeout="${STEM86_JUDGE0_TIMEOUT:-120}"
+manage_mysql="${STEM86_MANAGE_MYSQL:-false}"
+mysql_env_file="${STEM86_MYSQL_ENV_FILE:-/opt/stem86/mysql.env}"
+production="${STEM86_PRODUCTION:-false}"
 no_cache=false
 
 usage() {
@@ -25,6 +28,10 @@ Options:
   --with-judge0  Start and validate the local Judge0 Compose stack.
   --without-judge0
                  Do not manage Judge0, even when STEM86_MANAGE_JUDGE0=true.
+  --with-mysql   Start and validate the local MySQL Compose stack.
+  --without-mysql
+                 Do not manage MySQL, even when STEM86_MANAGE_MYSQL=true.
+  --production   Require production authentication settings and safe resources.
   -h, --help     Show this help.
 
 Environment:
@@ -37,6 +44,9 @@ Environment:
   STEM86_MANAGE_JUDGE0  Default: false
   JUDGE0_ENV_FILE       Default: /opt/stem86/judge0.env
   STEM86_JUDGE0_TIMEOUT Default: 120 seconds
+  STEM86_MANAGE_MYSQL   Default: false
+  STEM86_MYSQL_ENV_FILE Default: /opt/stem86/mysql.env
+  STEM86_PRODUCTION     Default: false
 EOF
 }
 
@@ -56,6 +66,15 @@ while [[ $# -gt 0 ]]; do
       ;;
     --without-judge0)
       manage_judge0=false
+      ;;
+    --with-mysql)
+      manage_mysql=true
+      ;;
+    --without-mysql)
+      manage_mysql=false
+      ;;
+    --production)
+      production=true
       ;;
     -h | --help)
       usage
@@ -82,8 +101,9 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 
-if [[ "$manage_judge0" == "true" ]] && ! docker compose version >/dev/null 2>&1; then
-  echo "Docker Compose v2 is required when using --with-judge0." >&2
+if [[ "$manage_judge0" == "true" || "$manage_mysql" == "true" ]] \
+  && ! docker compose version >/dev/null 2>&1; then
+  echo "Docker Compose v2 is required for managed database or Judge0 services." >&2
   exit 1
 fi
 
@@ -102,10 +122,22 @@ if [[ ! -f "$env_file" ]]; then
   if [[ "$manage_judge0" == "true" && ! -f "$judge0_env_file" ]]; then
     install -m 600 deploy/docker/judge0.env.example "$judge0_env_file"
   fi
+  if [[ "$manage_mysql" == "true" && ! -f "$mysql_env_file" ]]; then
+    install -m 600 deploy/docker/mysql.env.example "$mysql_env_file"
+  fi
   cat >&2 <<EOF
 Created the environment file:
   $env_file
 EOF
+  if [[ "$manage_mysql" == "true" ]]; then
+    cat >&2 <<EOF
+   Created the MySQL environment file:
+      $mysql_env_file
+
+Set the same MySQL user and password in both files. DATABASE_URL must point to
+127.0.0.1:3306 and use the credentials from $mysql_env_file.
+EOF
+  fi
   if [[ "$manage_judge0" == "true" ]]; then
     cat >&2 <<EOF
    Created the Judge0 environment file:
@@ -120,6 +152,19 @@ EOF
 Edit DATABASE_URL, JWT_SECRET and SEED_DEMO, then run this script again.
 EOF
   fi
+  exit 1
+fi
+
+if [[ "$manage_mysql" == "true" && ! -f "$mysql_env_file" ]]; then
+  install -d -m 755 "$(dirname "$mysql_env_file")"
+  install -m 600 deploy/docker/mysql.env.example "$mysql_env_file"
+  cat >&2 <<EOF
+Created the MySQL environment file:
+  $mysql_env_file
+
+Set the same MySQL user and password in both files. DATABASE_URL must point to
+127.0.0.1:3306 and use the credentials from $mysql_env_file.
+EOF
   exit 1
 fi
 
@@ -160,6 +205,45 @@ judge0_compose() {
     --file "$app_dir/docker-compose.judge0.yml" \
     --env-file "$judge0_env_file" \
     "$@"
+}
+
+mysql_compose() {
+  docker compose \
+    --project-directory "$app_dir" \
+    --project-name stem86-mysql \
+    --file "$app_dir/docker-compose.mysql.yml" \
+    --env-file "$mysql_env_file" \
+    "$@"
+}
+
+run_production_checks() {
+  if ! grep -Eq '^DEV_AUTH=false$' "$env_file"; then
+    echo "Production requires DEV_AUTH=false in $env_file." >&2
+    exit 1
+  fi
+  if ! grep -Eq '^SMS_WEBHOOK_URL=https?://' "$env_file"; then
+    echo "Production requires a real SMS_WEBHOOK_URL in $env_file." >&2
+    exit 1
+  fi
+
+  local memory_kb free_disk_mb
+  memory_kb="$(awk '/MemTotal:/ { print $2 }' /proc/meminfo)"
+  if [[ -n "$memory_kb" ]] && (( memory_kb < 6 * 1024 * 1024 )); then
+    echo "At least 6 GB RAM is required for the application and local Judge0." >&2
+    exit 1
+  fi
+
+  free_disk_mb="$(df -Pm / | awk 'NR == 2 { print $4 }')"
+  if [[ -n "$free_disk_mb" ]] && (( free_disk_mb < 40 * 1024 )); then
+    echo "At least 40 GB free disk space is required on /." >&2
+    exit 1
+  fi
+  if [[ -n "$free_disk_mb" ]] && (( free_disk_mb < 80 * 1024 )); then
+    echo "Warning: less than 80 GB disk space is free; prune Docker build cache regularly." >&2
+  fi
+  if grep -Eq '^SEED_DEMO=true$' "$env_file"; then
+    echo "Warning: SEED_DEMO=true is enabled. Disable it after initial setup." >&2
+  fi
 }
 
 verify_judge0_port() {
@@ -304,6 +388,45 @@ EOF
 
   echo "Judge0 is ready at http://127.0.0.1:2358 and its worker accepted a test submission."
 }
+
+ensure_mysql() {
+  if grep -Eq 'CHANGE_ME|REPLACE_WITH_' "$mysql_env_file"; then
+    echo "Replace all CHANGE_ME placeholders in $mysql_env_file." >&2
+    return 1
+  fi
+
+  echo "Starting local MySQL..."
+  mysql_compose up -d --wait mysql
+
+  local container_id port_binding
+  container_id="$(mysql_compose ps -q mysql)"
+  if [[ -z "$container_id" ]]; then
+    echo "MySQL container was not created." >&2
+    return 1
+  fi
+  port_binding="$(docker port "$container_id" 3306/tcp 2>/dev/null || true)"
+  if [[ "$port_binding" != *"127.0.0.1:"* ]]; then
+    echo "MySQL is not published on 127.0.0.1:3306." >&2
+    mysql_compose logs --tail=120 mysql >&2 || true
+    return 1
+  fi
+  if ! docker exec "$container_id" sh -c \
+    'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqladmin ping -h 127.0.0.1 -u root --silent' \
+    >/dev/null; then
+    echo "MySQL did not pass its health check." >&2
+    mysql_compose logs --tail=120 mysql >&2 || true
+    return 1
+  fi
+  echo "MySQL is ready at 127.0.0.1:3306."
+}
+
+if [[ "$production" == "true" ]]; then
+  run_production_checks
+fi
+
+if [[ "$manage_mysql" == "true" ]]; then
+  ensure_mysql
+fi
 
 if [[ "$manage_judge0" == "true" ]]; then
   ensure_judge0

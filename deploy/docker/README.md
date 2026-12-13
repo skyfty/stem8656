@@ -2,6 +2,94 @@
 
 The image contains both the NestJS API and the static frontends. MySQL stays outside the image and is configured through environment variables.
 
+## Recommended single-host production profile
+
+For up to roughly 50 concurrent users with local Python/C++ judging, use one mainland-China Linux server with:
+
+- 4 vCPU and at least 8 GB RAM
+- 100 GB SSD or more; 120-180 GB is more comfortable for the image, build cache, MySQL, Judge0 databases and uploads
+- 5 Mbps as an absolute minimum; 10-12 Mbps or a high peak-bandwidth allowance is preferable for the initial Scratch editor download
+- Ubuntu 22.04 and Docker Compose v2
+
+Do not size this deployment like a static website. It runs the application, Nginx, MySQL, Judge0's PostgreSQL/Redis/API/worker, and untrusted code execution on the host. Removing online video saves bandwidth and upload storage, but does not remove the CPU or memory needed by Judge0.
+
+Reference configurations and first-year promotional prices from 2026-12-13:
+
+| Provider | Configuration | Reference price |
+| --- | --- | --- |
+| Tencent Cloud Lighthouse | 4C8G, 180 GB SSD, 12 Mbps, 2 TB/month | Approximately RMB 880 for 15 months with an eligible first-order promotion |
+| Alibaba Cloud light server | 4C8G, 70 GB ESSD, 200 Mbps shared peak, unmetered | Approximately RMB 1,159/year promotional; about RMB 2,244/year standard |
+| JD Cloud light host | 4C8G, 180 GB SSD, 12 Mbps, 2 TB/month | Approximately RMB 239.58/month |
+
+Promotions, renewal prices and regional inventory change frequently. Check the payment page before purchasing and confirm the next-year renewal price. A mainland-China server also requires an ICP filing for the domain.
+
+The local MySQL Compose profile exists for this single-host layout:
+
+```bash
+cd /opt/stem86/app
+sudo cp deploy/docker/mysql.env.example /opt/stem86/mysql.env
+sudo cp deploy/docker/stem86.env.example /opt/stem86/stem86.env
+sudo chmod 600 /opt/stem86/mysql.env /opt/stem86/stem86.env
+sudo nano /opt/stem86/mysql.env
+sudo nano /opt/stem86/stem86.env
+```
+
+Use the same MySQL user and password in both files. The application URL must look like:
+
+```env
+DATABASE_URL=mysql://stem86:THE_SAME_PASSWORD@127.0.0.1:3306/stem86
+```
+
+Generate URL-safe passwords with `openssl rand -hex 24`. Before the first deployment, set `DEV_AUTH=false` and configure an SMS gateway:
+
+```env
+DEV_AUTH=false
+SMS_WEBHOOK_URL=https://your-sms-gateway.example/send-code
+SMS_WEBHOOK_TOKEN=optional-bearer-token
+SMS_WEBHOOK_TIMEOUT_MS=5000
+```
+
+The API sends `POST application/json` with this payload:
+
+```json
+{
+  "phone": "13800000000",
+  "code": "123456",
+  "expiresInSeconds": 300,
+  "purpose": "login"
+}
+```
+
+The gateway must return a 2xx response after accepting the message. If `SMS_WEBHOOK_TOKEN` is set, it is sent as `Authorization: Bearer <token>`. Verification codes are generated with a cryptographic random source outside demo mode and are never returned by the API.
+
+Deploy MySQL, Judge0 and the application together:
+
+```bash
+bash ./scripts/deploy/docker-deploy.sh \
+  --with-mysql \
+  --with-judge0 \
+  --production
+```
+
+The production preflight rejects demo authentication, a missing SMS webhook, less than 6 GB RAM, and less than 40 GB free space on `/`.
+
+For a brand-new installation that needs the seeded platform administrator, set `SEED_DEMO=true` for the first initialization, then immediately set it back to `false` and redeploy. The production preflight prints a warning while seeding is enabled.
+
+### Automatic backups
+
+Install the provided systemd timer after the first successful deployment:
+
+```bash
+sudo install -m 755 scripts/deploy/backup-stem86.sh /opt/stem86/app/scripts/deploy/
+sudo install -m 644 deploy/docker/stem86-backup.service /etc/systemd/system/
+sudo install -m 644 deploy/docker/stem86-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now stem86-backup.timer
+sudo systemctl start stem86-backup.service
+```
+
+Backups are written to `/var/backups/stem86` by default and retained for 14 days. Each dump is verified with `gzip -t`, uploads are checked with `tar -tzf`, and SHA-256 checksums are generated. Copy backups to object storage or another machine; a backup on the same cloud disk does not protect against disk or server loss.
+
 Requirements:
 
 - Linux server with Docker Engine running
@@ -73,21 +161,15 @@ bash ./scripts/deploy/docker-deploy.sh --with-judge0
 
 ### Upload storage
 
-`UPLOAD_DIR` in `/opt/stem86/stem86.env` is the host directory where uploaded
-files are stored:
+`UPLOAD_DIR` in `/opt/stem86/stem86.env` is the host directory where uploaded files are stored:
 
 ```env
 UPLOAD_DIR=/www/wwwroot/stem.touchmagic.cn/uploads
 ```
 
-The deployment script creates that host directory and automatically mounts it
-at the fixed container path `/var/lib/stem86/uploads` for both the
-initialization and application containers. The API always receives
-`UPLOAD_DIR=/var/lib/stem86/uploads` inside the container, so it does not need
-to know the host path.
+The deployment script creates that host directory and automatically mounts it at the fixed container path `/var/lib/stem86/uploads` for both the initialization and application containers. The API always receives `UPLOAD_DIR=/var/lib/stem86/uploads` inside the container, so it does not need to know the host path.
 
-Older deployments stored uploads in the `stem86-uploads` Docker volume. Before
-moving to the host directory, copy the existing volume contents into it:
+Older deployments stored uploads in the `stem86-uploads` Docker volume. Before moving to the host directory, copy the existing volume contents into it:
 
 ```bash
 upload_host=/www/wwwroot/stem.touchmagic.cn/uploads
@@ -105,65 +187,41 @@ docker run --rm \
   -c 'cp -a /from/. /to/'
 ```
 
-Keep the source volume until the application and existing files have been
-verified. Do not expose the upload directory directly through host Nginx;
-course resources must continue to use the signed API URLs.
+Keep the source volume until the application and existing files have been verified. Do not expose the upload directory directly through host Nginx; course resources must continue to use the signed API URLs.
 
 `SEED_DEMO=true` should only remain enabled for the first demo initialization. After the accounts have been created, change it to `false`.
 
 ## Local Judge0
 
-`--with-judge0` starts the local Judge0 Compose stack, waits for its health
-checks, and submits a short test program to verify the execution worker. The
-deployment continues only after that check succeeds. The local application
-environment must contain:
+`--with-judge0` starts the local Judge0 Compose stack, waits for its health checks, and submits a short test program to verify the execution worker. The deployment continues only after that check succeeds. The local application environment must contain:
 
 ```env
 JUDGE0_URL=http://127.0.0.1:2358
 ```
 
-Judge0 1.13.1 and its bundled isolate sandbox require a cgroup v1 host. On
-Ubuntu 22.04 or newer, cgroup v2 is the default and must be disabled through the
-kernel command line before Judge0 can execute submissions:
+Judge0 1.13.1 and its bundled isolate sandbox require a cgroup v1 host. On Ubuntu 22.04 or newer, cgroup v2 is the default and must be disabled through the kernel command line before Judge0 can execute submissions:
 
 ```text
 systemd.unified_cgroup_hierarchy=0
 ```
 
-Add that option to `GRUB_CMDLINE_LINUX` in `/etc/default/grub`, run
-`sudo update-grub`, and reboot the server. Verify the host with:
+Add that option to `GRUB_CMDLINE_LINUX` in `/etc/default/grub`, run `sudo update-grub`, and reboot the server. Verify the host with:
 
 ```bash
 stat -fc %T /sys/fs/cgroup
 ```
 
-The deployment script refuses to manage Judge0 when this reports `cgroup2fs`.
-Without cgroup v1, Judge0 can accept requests but isolate fails with errors such
-as `Failed to create control group /sys/fs/cgroup/memory/box-*` and
-`/box/script.py: No such file or directory`.
+The deployment script refuses to manage Judge0 when this reports `cgroup2fs`. Without cgroup v1, Judge0 can accept requests but isolate fails with errors such as `Failed to create control group /sys/fs/cgroup/memory/box-*` and `/box/script.py: No such file or directory`.
 
-The Judge0 stack has separate PostgreSQL, Redis, API server and worker services.
-All four services use `restart: unless-stopped`. Only the Judge0 API is published,
-and only on `127.0.0.1:2358`.
+The Judge0 stack has separate PostgreSQL, Redis, API server and worker services. All four services use `restart: unless-stopped`. Only the Judge0 API is published, and only on `127.0.0.1:2358`.
 
-The Judge0 Compose network must remain a non-internal bridge network. Docker
-suppresses published ports on networks marked `internal: true`, which makes
-Judge0 reachable inside the container but not from the host. Restricting the
-port to `127.0.0.1` keeps it unavailable from the public network.
+The Judge0 Compose network must remain a non-internal bridge network. Docker suppresses published ports on networks marked `internal: true`, which makes Judge0 reachable inside the container but not from the host. Restricting the port to `127.0.0.1` keeps it unavailable from the public network.
 
-The deployment script verifies both the Compose port declaration and the
-created container's host port binding. It recreates the Judge0 API container
-once when a stale container has no binding, then fails with the container's
-network state if `2358` is still not published.
+The deployment script verifies both the Compose port declaration and the created container's host port binding. It recreates the Judge0 API container once when a stale container has no binding, then fails with the container's network state if `2358` is still not published.
 
-Because Docker does not always update an existing network when only its
-`internal` setting changes, the script also detects a legacy
-`stem8656_judge0` network with `Internal=true`, recreates the Judge0 containers,
-and removes that old network before starting the corrected stack. Named
-PostgreSQL and Redis data volumes are preserved.
+Because Docker does not always update an existing network when only its `internal` setting changes, the script also detects a legacy `stem8656_judge0` network with `Internal=true`, recreates the Judge0 containers, and removes that old network before starting the corrected stack. Named PostgreSQL and Redis data volumes are preserved.
 
-The deployment script creates `/opt/stem86/judge0.env` on the first
-`--with-judge0` run and exits so the passwords can be configured:
+The deployment script creates `/opt/stem86/judge0.env` on the first `--with-judge0` run and exits so the passwords can be configured:
 
 ```bash
 sudo cp deploy/docker/judge0.env.example /opt/stem86/judge0.env
@@ -172,9 +230,7 @@ sudo chmod 600 /opt/stem86/judge0.env
 bash ./scripts/deploy/docker-deploy.sh --with-judge0
 ```
 
-The `JUDGE0_POSTGRES_PASSWORD` must match the password used when the existing
-`judge0-db` volume was initialized. Previous project templates used `judge0`;
-keep that value for the first migration rather than deleting the volume.
+The `JUDGE0_POSTGRES_PASSWORD` must match the password used when the existing `judge0-db` volume was initialized. Previous project templates used `judge0`; keep that value for the first migration rather than deleting the volume.
 
 Verify both the Judge0 API and execution worker:
 
@@ -186,8 +242,7 @@ docker compose --env-file /opt/stem86/judge0.env \
   -f docker-compose.judge0.yml logs --tail=100 judge0 judge0-worker
 ```
 
-For an externally managed Judge0 instance, omit `--with-judge0` and set
-`JUDGE0_URL` and `JUDGE0_TOKEN` to that instance.
+For an externally managed Judge0 instance, omit `--with-judge0` and set `JUDGE0_URL` and `JUDGE0_TOKEN` to that instance. For an externally managed MySQL server, omit `--with-mysql` and point `DATABASE_URL` to that server.
 
 ## Manual build
 
@@ -297,12 +352,15 @@ The recommended update is:
 ```bash
 cd /opt/stem86/app
 git pull --ff-only
-bash ./scripts/deploy/docker-deploy.sh --no-pull --with-judge0
+bash ./scripts/deploy/docker-deploy.sh \
+  --no-pull \
+  --with-mysql \
+  --with-judge0 \
+  --production
 ```
 
-For an external Judge0 instance, use
-`bash ./scripts/deploy/docker-deploy.sh --no-pull --without-judge0` instead.
+For an external Judge0 instance, use `bash ./scripts/deploy/docker-deploy.sh --no-pull --without-judge0` instead.
 
 Database schema changes are not applied automatically during normal startup. The deployment script runs the one-shot `init` container unless `--no-init` is specified.
 
-The fixed OTP mode is intentionally insecure and must not be used for real user data or a public production administrator.
+The fixed OTP mode is intentionally insecure and must not be used for real user data or a public production administrator. Use `DEV_AUTH=false` with the SMS webhook described above.

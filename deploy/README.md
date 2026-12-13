@@ -114,5 +114,6 @@ curl -I https://stem.touchmagic.cn/teacher/home
 ```
 
 The default login mode is an intentionally insecure demo flow: any valid phone
-number can be used with the fixed code `123456`. Do not expose real user data
-or production administration through this configuration.
+number can be used with the fixed code `123456`. For a public deployment, set
+`DEV_AUTH=false` and configure `SMS_WEBHOOK_URL`; the API will then send a
+random six-digit code to that gateway instead of accepting the demo code.

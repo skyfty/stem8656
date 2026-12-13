@@ -1,6 +1,11 @@
+import { randomInt } from 'node:crypto';
+
 import {
   BadRequestException,
+  HttpException,
+  HttpStatus,
   Injectable,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -8,7 +13,18 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma.service';
 import { SessionUser } from './auth.types';
 
-const otpStore = new Map<string, { code: string; expiresAt: number }>();
+const otpStore = new Map<
+  string,
+  { attempts: number; code: string; expiresAt: number; nextRequestAt: number }
+>();
+const OTP_EXPIRES_IN_SECONDS = 300;
+const OTP_RESEND_SECONDS = 60;
+const MAX_OTP_ATTEMPTS = 5;
+const DEV_SMS_CODE = '123456';
+
+function createOtpCode() {
+  return randomInt(0, 1_000_000).toString().padStart(6, '0');
+}
 
 @Injectable()
 export class AuthService {
@@ -17,29 +33,104 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
-  requestCode(phone: string) {
+  private async sendSmsCode(phone: string, code: string) {
+    const webhookUrl = process.env.SMS_WEBHOOK_URL?.trim();
+    if (!webhookUrl) {
+      throw new ServiceUnavailableException('短信服务未配置');
+    }
+
+    const controller = new AbortController();
+    const timeoutMs = Number(process.env.SMS_WEBHOOK_TIMEOUT_MS ?? 5000);
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    const token = process.env.SMS_WEBHOOK_TOKEN?.trim();
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    try {
+      const response = await fetch(webhookUrl, {
+        body: JSON.stringify({
+          code,
+          expiresInSeconds: OTP_EXPIRES_IN_SECONDS,
+          phone,
+          purpose: 'login',
+        }),
+        headers,
+        method: 'POST',
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        throw new Error(`SMS webhook returned ${response.status}`);
+      }
+    } catch {
+      throw new ServiceUnavailableException('验证码发送失败，请稍后重试');
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  async requestCode(phone: string) {
     if (!/^1[3-9]\d{9}$/.test(phone)) {
       throw new BadRequestException('请输入有效手机号');
     }
-    const code = process.env.DEV_SMS_CODE ?? '123456';
+    const devAuth = process.env.DEV_AUTH !== 'false';
+    const existing = otpStore.get(phone);
+    if (!devAuth && existing && existing.nextRequestAt > Date.now()) {
+      throw new HttpException(
+        '验证码发送过于频繁，请稍后再试',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    const code = devAuth
+      ? (process.env.DEV_SMS_CODE ?? DEV_SMS_CODE)
+      : createOtpCode();
+    const now = Date.now();
     otpStore.set(phone, {
+      attempts: 0,
       code,
-      expiresAt: Date.now() + 5 * 60 * 1000,
+      expiresAt: now + OTP_EXPIRES_IN_SECONDS * 1000,
+      nextRequestAt: now + OTP_RESEND_SECONDS * 1000,
     });
+
+    if (!devAuth) {
+      try {
+        await this.sendSmsCode(phone, code);
+      } catch (error) {
+        otpStore.delete(phone);
+        throw error;
+      }
+      return {
+        expiresIn: OTP_EXPIRES_IN_SECONDS,
+        sent: true,
+      };
+    }
+
     return {
-      devCode: process.env.DEV_AUTH === 'false' ? undefined : code,
-      expiresIn: 300,
+      devCode: code,
+      expiresIn: OTP_EXPIRES_IN_SECONDS,
       sent: true,
     };
   }
 
   async login(phone: string, code: string) {
     const saved = otpStore.get(phone);
-    const devCode = process.env.DEV_SMS_CODE ?? '123456';
-    const valid =
-      saved && saved.expiresAt > Date.now()
-        ? saved.code === code
-        : process.env.DEV_AUTH !== 'false' && code === devCode;
+    const devCode = process.env.DEV_SMS_CODE ?? DEV_SMS_CODE;
+    let valid = false;
+    if (saved && saved.expiresAt > Date.now()) {
+      if (saved.code === code) {
+        valid = true;
+      } else {
+        saved.attempts += 1;
+        if (saved.attempts >= MAX_OTP_ATTEMPTS) {
+          otpStore.delete(phone);
+        }
+      }
+    } else {
+      valid = process.env.DEV_AUTH !== 'false' && code === devCode;
+    }
     if (!valid) throw new UnauthorizedException('验证码错误或已过期');
 
     let user = await this.prisma.user.findUnique({ where: { phone } });
