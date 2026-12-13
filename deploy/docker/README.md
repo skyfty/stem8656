@@ -9,6 +9,7 @@ Requirements:
 - MySQL 8 reachable from the host at `127.0.0.1:3306`
 - At least 5 GB free disk space for build cache and the image
 - A user allowed to run `docker` commands
+- Permission to create the host upload directory
 
 The optimized runtime image is approximately 1.1 GB when loaded. Build-only dependencies no longer enter the final image; only the compiled frontends, API production dependencies and database initialization tools remain.
 
@@ -69,6 +70,44 @@ bash ./scripts/deploy/docker-deploy.sh --no-init
 bash ./scripts/deploy/docker-deploy.sh --no-cache
 bash ./scripts/deploy/docker-deploy.sh --with-judge0
 ```
+
+### Upload storage
+
+`UPLOAD_DIR` in `/opt/stem86/stem86.env` is the host directory where uploaded
+files are stored:
+
+```env
+UPLOAD_DIR=/www/wwwroot/stem.touchmagic.cn/uploads
+```
+
+The deployment script creates that host directory and automatically mounts it
+at the fixed container path `/var/lib/stem86/uploads` for both the
+initialization and application containers. The API always receives
+`UPLOAD_DIR=/var/lib/stem86/uploads` inside the container, so it does not need
+to know the host path.
+
+Older deployments stored uploads in the `stem86-uploads` Docker volume. Before
+moving to the host directory, copy the existing volume contents into it:
+
+```bash
+upload_host=/www/wwwroot/stem.touchmagic.cn/uploads
+sudo install -d -m 750 "$upload_host"
+
+if sudo find "$upload_host" -mindepth 1 -print -quit | grep -q .; then
+  sudo cp -a "$upload_host" "${upload_host}.backup-$(date -u +%Y%m%dT%H%M%SZ)"
+fi
+
+docker run --rm \
+  --entrypoint /bin/sh \
+  --mount source=stem86-uploads,target=/from:ro \
+  --mount "type=bind,source=${upload_host},target=/to" \
+  stem86:latest \
+  -c 'cp -a /from/. /to/'
+```
+
+Keep the source volume until the application and existing files have been
+verified. Do not expose the upload directory directly through host Nginx;
+course resources must continue to use the signed API URLs.
 
 `SEED_DEMO=true` should only remain enabled for the first demo initialization. After the accounts have been created, change it to `false`.
 
@@ -186,12 +225,14 @@ sudo chmod 600 /opt/stem86/stem86.env
 Run once:
 
 ```bash
-docker volume create stem86-uploads
+upload_host=/www/wwwroot/stem.touchmagic.cn/uploads
+sudo install -d -m 750 "$upload_host"
 
 docker run --rm \
   --network host \
   --env-file /opt/stem86/stem86.env \
-  --mount source=stem86-uploads,target=/var/lib/stem86/uploads \
+  -e UPLOAD_DIR=/var/lib/stem86/uploads \
+  --mount "type=bind,source=${upload_host},target=/var/lib/stem86/uploads" \
   -e SEED_DEMO=true \
   stem86:latest init
 ```
@@ -203,12 +244,16 @@ docker run --rm \
 The deployment script performs these steps automatically. The equivalent manual command is:
 
 ```bash
+upload_host=/www/wwwroot/stem.touchmagic.cn/uploads
+sudo install -d -m 750 "$upload_host"
+
 docker run -d \
   --name stem86 \
   --restart unless-stopped \
   --network host \
   --env-file /opt/stem86/stem86.env \
-  --mount source=stem86-uploads,target=/var/lib/stem86/uploads \
+  -e UPLOAD_DIR=/var/lib/stem86/uploads \
+  --mount "type=bind,source=${upload_host},target=/var/lib/stem86/uploads" \
   stem86:latest
 ```
 

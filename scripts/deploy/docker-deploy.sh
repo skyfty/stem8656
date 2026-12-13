@@ -5,7 +5,7 @@ app_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 env_file="${STEM86_ENV_FILE:-/opt/stem86/stem86.env}"
 container_name="${STEM86_CONTAINER:-stem86}"
 image_name="${STEM86_IMAGE:-stem86}"
-upload_volume="${STEM86_UPLOAD_VOLUME:-stem86-uploads}"
+upload_container_dir="/var/lib/stem86/uploads"
 health_timeout="${STEM86_HEALTH_TIMEOUT:-120}"
 auto_pull="${AUTO_PULL:-true}"
 skip_db_init="${SKIP_DB_INIT:-false}"
@@ -31,7 +31,6 @@ Environment:
   STEM86_ENV_FILE       Default: /opt/stem86/stem86.env
   STEM86_CONTAINER      Default: stem86
   STEM86_IMAGE          Default: stem86
-  STEM86_UPLOAD_VOLUME  Default: stem86-uploads
   STEM86_HEALTH_TIMEOUT Default: 120 seconds
   AUTO_PULL             Default: true
   SKIP_DB_INIT          Default: false
@@ -133,6 +132,27 @@ if ! grep -Eq '^JWT_SECRET=.{24,}$' "$env_file"; then
   echo "JWT_SECRET in $env_file is missing or too short." >&2
   exit 1
 fi
+
+read_env_value() {
+  sed -n "s/^${1}=//p" "$env_file" | tail -n 1
+}
+
+configured_upload_host_dir="$(read_env_value UPLOAD_DIR)"
+upload_host_dir="${UPLOAD_DIR:-${configured_upload_host_dir:-/var/lib/stem86/uploads}}"
+
+if [[ "$upload_host_dir" != /* ]]; then
+  echo "UPLOAD_DIR in $env_file must be an absolute host directory." >&2
+  exit 1
+fi
+if ! mkdir -p "$upload_host_dir"; then
+  echo "Unable to create upload host directory: $upload_host_dir" >&2
+  exit 1
+fi
+upload_mount_args=(
+  --mount
+  "type=bind,source=${upload_host_dir},target=${upload_container_dir}"
+)
+echo "Upload storage: ${upload_host_dir} -> ${upload_container_dir}"
 
 judge0_compose() {
   docker compose \
@@ -289,12 +309,6 @@ if [[ "$manage_judge0" == "true" ]]; then
   ensure_judge0
 fi
 
-if docker volume inspect "$upload_volume" >/dev/null 2>&1; then
-  :
-else
-  docker volume create "$upload_volume" >/dev/null
-fi
-
 git_revision="$(git rev-parse --short HEAD 2>/dev/null || printf 'nogit')"
 release_tag="$(date -u +%Y%m%dT%H%M%SZ)-${git_revision}"
 
@@ -317,7 +331,8 @@ if [[ "$skip_db_init" != "true" ]]; then
   docker run --rm \
     --network host \
     --env-file "$env_file" \
-    --mount "source=${upload_volume},target=/var/lib/stem86/uploads" \
+    -e "UPLOAD_DIR=${upload_container_dir}" \
+    "${upload_mount_args[@]}" \
     "${image_name}:${release_tag}" init
 fi
 
@@ -328,7 +343,8 @@ start_container() {
     --restart unless-stopped \
     --network host \
     --env-file "$env_file" \
-    --mount "source=${upload_volume},target=/var/lib/stem86/uploads" \
+    -e "UPLOAD_DIR=${upload_container_dir}" \
+    "${upload_mount_args[@]}" \
     "$image" >/dev/null
 }
 

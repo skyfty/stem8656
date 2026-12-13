@@ -1,7 +1,12 @@
 #!/bin/sh
 set -eu
 
-install -d -o stem86 -g stem86 /var/lib/stem86/uploads
+upload_dir="${UPLOAD_DIR:-/var/lib/stem86/uploads}"
+if [ "${upload_dir#/}" = "$upload_dir" ]; then
+  echo "UPLOAD_DIR must be an absolute container path: $upload_dir" >&2
+  exit 1
+fi
+install -d -m 750 -o stem86 -g stem86 "$upload_dir"
 
 case "${1:-serve}" in
   init)
