@@ -24,6 +24,11 @@ import {
 import { JwtService } from '@nestjs/jwt';
 
 import { PrismaService } from '../prisma.service';
+import {
+  coursewareDetailFileIds,
+  materializeCoursewareDetailHtml,
+  normalizeCoursewareDetailHtml,
+} from './courseware-detail-html';
 
 const MAX_RESOURCE_BYTES = 500 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -293,6 +298,7 @@ export class CoursewareService {
     part: MultipartFile,
     maxBytes: number,
     imagesOnly: boolean,
+    scope = 'COURSEWARE',
   ) {
     const membership = this.requireStaff(user);
     const originalName = path.basename(part.filename || 'resource');
@@ -342,7 +348,7 @@ export class CoursewareService {
           mimeType: part.mimetype || 'application/octet-stream',
           originalName,
           ownerId: user.id,
-          scope: 'COURSEWARE',
+          scope,
           size,
           storageKey,
           tenantId: membership.organizationId,
@@ -432,6 +438,9 @@ export class CoursewareService {
         url: await this.signedFileUrl(user.id, slide.fileId),
       })),
     );
+    const details = includeSections
+      ? await this.materializeDetails(user, row)
+      : undefined;
     return {
       authorName,
       canEdit:
@@ -442,6 +451,7 @@ export class CoursewareService {
       coverUrl,
       createdAt: row.createdAt?.toISOString?.(),
       description: row.description,
+      ...(details === undefined ? {} : { details }),
       examCategory: row.examCategory,
       favorite: (row.favorites ?? []).length > 0,
       favoriteCount: row._count?.favorites ?? 0,
@@ -459,6 +469,87 @@ export class CoursewareService {
       visibleToStudent:
         isPublic || courses.some((course: any) => course.visibleToStudent),
     };
+  }
+
+  private detailImageScope(coursewareId: string) {
+    return `COURSEWARE_DETAIL:${coursewareId}`;
+  }
+
+  private temporaryDetailImageScope(userId: string) {
+    return `COURSEWARE_DETAIL_TEMP:${userId}`;
+  }
+
+  private async assertDetailImages(
+    user: AuthenticatedUser,
+    tenantId: string,
+    html: string,
+    coursewareId?: string,
+  ) {
+    const fileIds = coursewareDetailFileIds(html);
+    if (fileIds.length === 0) return;
+    const files = await this.prisma.storedFile.findMany({
+      where: {
+        id: { in: fileIds },
+        OR: [
+          ...(coursewareId
+            ? [{ scope: this.detailImageScope(coursewareId) }]
+            : []),
+          {
+            ownerId: user.id,
+            scope: this.temporaryDetailImageScope(user.id),
+          },
+        ],
+        status: 'ACTIVE',
+        tenantId,
+      },
+      select: { id: true },
+    });
+    if (files.length !== fileIds.length) {
+      throw new BadRequestException('课件详情包含无效图片，请重新上传');
+    }
+  }
+
+  private async bindDetailImages(
+    user: AuthenticatedUser,
+    tenantId: string,
+    coursewareId: string,
+    html: string,
+  ) {
+    const fileIds = coursewareDetailFileIds(html);
+    if (fileIds.length === 0) return;
+    await this.prisma.storedFile.updateMany({
+      data: { scope: this.detailImageScope(coursewareId) },
+      where: {
+        id: { in: fileIds },
+        ownerId: user.id,
+        scope: this.temporaryDetailImageScope(user.id),
+        status: 'ACTIVE',
+        tenantId,
+      },
+    });
+  }
+
+  private async materializeDetails(user: AuthenticatedUser, row: any) {
+    const html = row.details ?? '';
+    const fileIds = coursewareDetailFileIds(html);
+    if (fileIds.length === 0) return html;
+    const files = await this.prisma.storedFile.findMany({
+      where: {
+        id: { in: fileIds },
+        scope: this.detailImageScope(row.id),
+        status: 'ACTIVE',
+        tenantId: row.tenantId,
+      },
+      select: { id: true },
+    });
+    const signedUrls = await Promise.all(
+      files.map(
+        async (file) =>
+          [file.id, await this.signedFileUrl(user.id, file.id)] as const,
+      ),
+    );
+    const urls = new Map(signedUrls);
+    return materializeCoursewareDetailHtml(html, urls);
   }
 
   private async serializeResource(user: AuthenticatedUser, resource: any) {
@@ -658,6 +749,7 @@ export class CoursewareService {
     input: {
       courseType?: string;
       description?: string;
+      details?: string;
       examCategory?: string;
       level?: string;
       subject: string;
@@ -671,11 +763,14 @@ export class CoursewareService {
     if (!input.subject?.trim()) throw new BadRequestException('请选择科目');
     this.validateCourseType(input.courseType);
     this.validateVisibility(input.visibility ?? 'PRIVATE');
+    const details = normalizeCoursewareDetailHtml(input.details ?? '');
+    await this.assertDetailImages(user, membership.organizationId, details);
     const courseware = await this.prisma.courseware.create({
       data: {
         authorId: user.id,
         courseType: input.courseType ?? 'SYSTEM_LESSON',
         description: input.description?.trim() ?? '',
+        details,
         examCategory: input.examCategory?.trim() ?? '',
         level: input.level?.trim() || '基础',
         sections: {
@@ -692,6 +787,12 @@ export class CoursewareService {
         visibility: input.visibility ?? 'PRIVATE',
       },
     });
+    await this.bindDetailImages(
+      user,
+      membership.organizationId,
+      courseware.id,
+      details,
+    );
     return { id: courseware.id, title: courseware.title };
   }
 
@@ -1254,6 +1355,7 @@ export class CoursewareService {
     input: {
       courseType?: string;
       description?: string;
+      details?: string;
       examCategory?: string;
       level?: string;
       subject?: string;
@@ -1261,10 +1363,22 @@ export class CoursewareService {
       title?: string;
     },
   ) {
-    await this.manageableCourseware(user, id);
+    const courseware = await this.manageableCourseware(user, id);
     this.validateCourseType(input.courseType);
     if (input.title !== undefined && !input.title.trim()) {
       throw new BadRequestException('课件名称不能为空');
+    }
+    const details =
+      input.details === undefined
+        ? undefined
+        : normalizeCoursewareDetailHtml(input.details);
+    if (details !== undefined) {
+      await this.assertDetailImages(
+        user,
+        courseware.tenantId,
+        details,
+        courseware.id,
+      );
     }
     const row = await this.prisma.courseware.update({
       data: {
@@ -1272,6 +1386,7 @@ export class CoursewareService {
         ...(input.description === undefined
           ? {}
           : { description: input.description.trim() }),
+        ...(details === undefined ? {} : { details }),
         ...(input.examCategory === undefined
           ? {}
           : { examCategory: input.examCategory.trim() }),
@@ -1282,7 +1397,31 @@ export class CoursewareService {
       },
       where: { id },
     });
+    if (details !== undefined) {
+      await this.bindDetailImages(
+        user,
+        courseware.tenantId,
+        courseware.id,
+        details,
+      );
+    }
     return { id: row.id, title: row.title };
+  }
+
+  async uploadDetailImage(user: AuthenticatedUser, request: FastifyRequest) {
+    const part = await request.file();
+    if (!part) throw new BadRequestException('请选择详情图片');
+    const asset = await this.saveMultipart(
+      user,
+      part,
+      MAX_IMAGE_BYTES,
+      true,
+      this.temporaryDetailImageScope(user.id),
+    );
+    return {
+      fileId: asset.id,
+      url: await this.signedFileUrl(user.id, asset.id),
+    };
   }
 
   async updateAdminStatus(user: AuthenticatedUser, id: string, status: string) {

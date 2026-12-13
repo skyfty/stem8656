@@ -71,7 +71,6 @@ import {
   ListPagination,
   paginateItems,
 } from './components/ListPagination';
-import { CoursewareCreatePage } from './courseware/CoursewareCreatePage';
 import { CoursewareDetailPage } from './courseware/CoursewareDetailPage';
 import { CoursewareListPage } from './courseware/CoursewareListPage';
 
@@ -2736,7 +2735,10 @@ function ProtectedApp() {
           element={<CoursewareListPage initialView="favorite" scope="mine" />}
           path="/resources/favorites"
         />
-        <Route element={<CoursewareCreatePage />} path="/resources/new" />
+        <Route
+          element={<Navigate replace to="/resources/mine?create=1" />}
+          path="/resources/new"
+        />
         <Route element={<CoursewareDetailPage />} path="/resources/:id" />
         <Route
           element={<QuestionBankPackagesPage />}

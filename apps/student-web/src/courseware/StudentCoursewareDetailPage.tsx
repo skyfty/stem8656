@@ -1,4 +1,9 @@
-import { api, type CoursewareDetail, put } from '@stem86/platform-shared';
+import {
+  api,
+  type CoursewareDetail,
+  put,
+  SafeHtml,
+} from '@stem86/platform-shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -105,7 +110,7 @@ export function StudentCoursewareDetailPage() {
           onClick={() => setTab('detail')}
           type="button"
         >
-          课程介绍
+          课件详情
         </button>
         <button
           className={tab === 'directory' ? 'is-active' : ''}
@@ -147,18 +152,31 @@ export function StudentCoursewareDetailPage() {
               </div>
             )}
           </div>
-          <article>
-            <span className="student-eyebrow">COURSE STORY</span>
-            <h2>{data.title}</h2>
-            <p>{data.description || '这门课程暂时还没有更详细的介绍。'}</p>
+          {(data.courseCount > 0 || data.resourceCount > 0) && (
             <div className="student-course-stats">
-              <span>
-                <b>{data.courseCount}</b> 节课
-              </span>
-              <span>
-                <b>{data.resourceCount}</b> 个资源
-              </span>
+              {data.courseCount > 0 && (
+                <span>
+                  <b>{data.courseCount}</b> 节课
+                </span>
+              )}
+              {data.resourceCount > 0 && (
+                <span>
+                  <b>{data.resourceCount}</b> 个资源
+                </span>
+              )}
             </div>
+          )}
+          <article className="student-course-details">
+            <span className="student-eyebrow">COURSEWARE DETAILS</span>
+            <h2>课件详情</h2>
+            {data.details ? (
+              <SafeHtml
+                className="courseware-rich-content"
+                html={data.details}
+              />
+            ) : (
+              <p>这份课件暂时还没有更多详情。</p>
+            )}
           </article>
         </section>
       )}
@@ -175,7 +193,7 @@ export function StudentCoursewareDetailPage() {
                 return (
                   <div
                     className={`student-course-unit${
-                      course.progress === 100 ? ' is-complete' : ''
+                      course.progress === 100 ? 'is-complete' : ''
                     }`}
                     key={course.id}
                   >

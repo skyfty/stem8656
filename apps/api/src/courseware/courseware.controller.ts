@@ -76,6 +76,7 @@ export class CoursewareController {
     body: {
       courseType?: string;
       description?: string;
+      details?: string;
       examCategory?: string;
       level?: string;
       subject: string;
@@ -299,6 +300,7 @@ export class CoursewareController {
     body: {
       courseType?: string;
       description?: string;
+      details?: string;
       examCategory?: string;
       level?: string;
       subject?: string;
@@ -316,6 +318,14 @@ export class CoursewareController {
     @Req() request: FastifyRequest,
   ) {
     return this.courseware.uploadCover(user, id, request);
+  }
+
+  @Post('teacher/courseware-detail-images')
+  uploadDetailImage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: FastifyRequest,
+  ) {
+    return this.courseware.uploadDetailImage(user, request);
   }
 
   @Post('teacher/courses/:id/resources/upload')

@@ -9,9 +9,10 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, Eye, Heart, Library, Plus, Search, X } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { ListPagination } from '../components/ListPagination';
+import { CoursewareMetadataDialog } from './CoursewareMetadataDialog';
 
 import './courseware.css';
 
@@ -89,7 +90,10 @@ export function CoursewareListPage({
   initialView?: 'favorite' | 'owned';
   scope: 'all' | 'mine';
 }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
+  const [creating, setCreating] = useState(params.get('create') === '1');
   const requestedView = params.get('view');
   const mineView =
     requestedView === 'favorite' || requestedView === 'owned'
@@ -132,18 +136,27 @@ export function CoursewareListPage({
     setParams(next);
     setKeyword('');
   }
+  function closeCreateDialog() {
+    setCreating(false);
+    if (params.get('create')) {
+      const next = new URLSearchParams(params);
+      next.delete('create');
+      setParams(next, { replace: true });
+    }
+  }
   return (
     <div className="courseware-page">
       {scope === 'mine' && mineView === 'owned' && (
         <div className="floating-page-action">
-          <Link
+          <button
             aria-label="新建课件"
             className="floating-action-button primary-button"
             data-tooltip="新建课件"
-            to="/resources/new"
+            onClick={() => setCreating(true)}
+            type="button"
           >
             <Plus size={24} />
-          </Link>
+          </button>
         </div>
       )}
       {scope === 'mine' && (
@@ -277,6 +290,17 @@ export function CoursewareListPage({
         pageSize={pageSize}
         total={data?.total ?? 0}
       />
+      {creating && (
+        <CoursewareMetadataDialog
+          mode="create"
+          onClose={closeCreateDialog}
+          onSaved={async (result) => {
+            await queryClient.invalidateQueries({ queryKey: ['coursewares'] });
+            setCreating(false);
+            navigate(`/resources/${result.id}`, { replace: true });
+          }}
+        />
+      )}
     </div>
   );
 }

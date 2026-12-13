@@ -101,6 +101,7 @@ export interface Courseware {
 }
 
 export interface CoursewareDetail extends Courseware {
+  details: string;
   sections: CoursewareSection[];
 }
 

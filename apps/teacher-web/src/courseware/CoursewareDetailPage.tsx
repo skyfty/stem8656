@@ -3,16 +3,13 @@ import {
   type Course,
   type CourseResource,
   type CoursewareDetail,
-  coursewareExamCategories,
   type CoursewareSection,
-  coursewareSubjects,
-  type CoursewareType,
-  coursewareTypes,
   del,
   patch,
   post,
   put,
   type ResourceKind,
+  SafeHtml,
 } from '@stem86/platform-shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -37,6 +34,7 @@ import {
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
+import { CoursewareMetadataDialog } from './CoursewareMetadataDialog';
 import { uploadMultipart } from './upload';
 
 import './courseware.css';
@@ -155,150 +153,6 @@ function ResourcePreview({
             </div>
           )}
       </div>
-    </Dialog>
-  );
-}
-
-function MetadataDialog({
-  item,
-  onClose,
-  onSaved,
-}: {
-  item: CoursewareDetail;
-  onClose: () => void;
-  onSaved: () => Promise<void>;
-}) {
-  const [form, setForm] = useState<{
-    courseType: CoursewareType;
-    description: string;
-    examCategory: string;
-    level: string;
-    subject: string;
-    tags: string;
-    title: string;
-  }>({
-    courseType: item.courseType,
-    description: item.description,
-    examCategory: item.examCategory,
-    level: item.level,
-    subject: item.subject,
-    tags: item.tags.join('、'),
-    title: item.title,
-  });
-  const save = useMutation({
-    mutationFn: () =>
-      patch(`/teacher/coursewares/${item.id}`, {
-        ...form,
-        tags: form.tags
-          .split(/[、,，]/)
-          .map((value) => value.trim())
-          .filter(Boolean),
-      }),
-    onSuccess: async () => {
-      await onSaved();
-      onClose();
-    },
-  });
-  return (
-    <Dialog onClose={onClose} title="编辑课件信息">
-      <form
-        className="courseware-dialog-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          save.mutate();
-        }}
-      >
-        <label>
-          <span>课件名称</span>
-          <input
-            onChange={(event) =>
-              setForm({ ...form, title: event.target.value })
-            }
-            required
-            value={form.title}
-          />
-        </label>
-        <div className="courseware-form-grid">
-          <label>
-            <span>类型</span>
-            <select
-              onChange={(event) =>
-                setForm({
-                  ...form,
-                  courseType: event.target.value as CoursewareType,
-                })
-              }
-              value={form.courseType}
-            >
-              {coursewareTypes.map((type) => (
-                <option key={type.value} value={type.value}>
-                  {type.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>科目</span>
-            <select
-              onChange={(event) =>
-                setForm({ ...form, subject: event.target.value })
-              }
-              value={form.subject}
-            >
-              {coursewareSubjects.map((subject) => (
-                <option key={subject}>{subject}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>考试/比赛</span>
-            <select
-              onChange={(event) =>
-                setForm({ ...form, examCategory: event.target.value })
-              }
-              value={form.examCategory}
-            >
-              <option value="">不适用</option>
-              {coursewareExamCategories.map((category) => (
-                <option key={category}>{category}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>级别</span>
-            <input
-              onChange={(event) =>
-                setForm({ ...form, level: event.target.value })
-              }
-              value={form.level}
-            />
-          </label>
-        </div>
-        <label>
-          <span>标签</span>
-          <input
-            onChange={(event) => setForm({ ...form, tags: event.target.value })}
-            value={form.tags}
-          />
-        </label>
-        <label>
-          <span>课件简介</span>
-          <textarea
-            onChange={(event) =>
-              setForm({ ...form, description: event.target.value })
-            }
-            rows={5}
-            value={form.description}
-          />
-        </label>
-        <button
-          className="primary-button"
-          disabled={save.isPending}
-          type="submit"
-        >
-          保存
-        </button>
-      </form>
     </Dialog>
   );
 }
@@ -669,121 +523,142 @@ export function CoursewareDetailPage() {
       </div>
 
       {tab === 'detail' && (
-        <section className="courseware-intro-panel">
-          {currentSlide ? (
-            <div className="courseware-slideshow">
-              <img alt={currentSlide.altText} src={currentSlide.url} />
-              <button
-                aria-label="上一张"
-                disabled={slideIndex === 0}
-                onClick={() => setSlideIndex((value) => value - 1)}
-                type="button"
-              >
-                <ChevronLeft />
-              </button>
-              <button
-                aria-label="下一张"
-                disabled={slideIndex >= (item.slides?.length ?? 1) - 1}
-                onClick={() => setSlideIndex((value) => value + 1)}
-                type="button"
-              >
-                <ChevronRight />
-              </button>
-              <span>
-                {slideIndex + 1} / {item.slides?.length}
-              </span>
-            </div>
-          ) : (
-            <div className="courseware-slideshow-placeholder">
-              <Globe2 size={44} />
-              <h2>课程亮点幻灯片</h2>
-              <p>上传最多 10 张图片，用视觉方式介绍课程内容。</p>
-            </div>
-          )}
-          <div className="intro-copy">
-            <span className="eyebrow">COURSE OVERVIEW</span>
-            <h2>{item.title}</h2>
-            <p>{item.description || '这份课件还没有详细介绍。'}</p>
-            <div className="intro-stats">
-              <span>
-                <strong>{item.courseCount}</strong> 门课程
-              </span>
-              <span>
-                <strong>{item.resourceCount}</strong> 个资源
-              </span>
-              <span>
-                <strong>{item.favoriteCount ?? 0}</strong> 人收藏
-              </span>
-            </div>
-          </div>
-          {item.canEdit && (
-            <div className="slide-editor">
+        <>
+          <section
+            className={`courseware-slide-panel${
+              item.canEdit ? ' has-editor' : ''
+            }`}
+          >
+            {currentSlide ? (
+              <div className="courseware-slideshow">
+                <img alt={currentSlide.altText} src={currentSlide.url} />
+                <button
+                  aria-label="上一张"
+                  disabled={slideIndex === 0}
+                  onClick={() => setSlideIndex((value) => value - 1)}
+                  type="button"
+                >
+                  <ChevronLeft />
+                </button>
+                <button
+                  aria-label="下一张"
+                  disabled={slideIndex >= (item.slides?.length ?? 1) - 1}
+                  onClick={() => setSlideIndex((value) => value + 1)}
+                  type="button"
+                >
+                  <ChevronRight />
+                </button>
+                <span>
+                  {slideIndex + 1} / {item.slides?.length}
+                </span>
+              </div>
+            ) : (
+              <div className="courseware-slideshow-placeholder">
+                <Globe2 size={36} />
+                <h2>课程亮点幻灯片</h2>
+                <p>上传最多 10 张图片，用视觉方式介绍课程内容。</p>
+              </div>
+            )}
+            {item.canEdit && (
+              <div className="slide-editor">
+                <div>
+                  <h3>介绍幻灯片</h3>
+                  <p>{item.slides?.length ?? 0} / 10 张</p>
+                </div>
+                <button
+                  disabled={(item.slides?.length ?? 0) >= 10}
+                  onClick={() => slideInput.current?.click()}
+                  type="button"
+                >
+                  <Plus size={16} /> 上传图片
+                </button>
+                <input
+                  accept="image/jpeg,image/png,image/gif,image/webp"
+                  hidden
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) {
+                      void upload(
+                        '上传介绍图片',
+                        file,
+                        `/teacher/coursewares/${id}/slides`,
+                        refresh,
+                      );
+                    }
+                    event.target.value = '';
+                  }}
+                  ref={slideInput}
+                  type="file"
+                />
+                <div className="slide-thumbnails">
+                  {item.slides?.map((slide, index) => (
+                    <div key={slide.id}>
+                      <img alt={slide.altText} src={slide.url} />
+                      <button
+                        aria-label="上移介绍图片"
+                        className="slide-move-left"
+                        disabled={index === 0}
+                        onClick={() => {
+                          const ids = item.slides
+                            ? moveItem(item.slides, index, -1)
+                            : null;
+                          if (ids) orderSlides.mutate(ids);
+                        }}
+                        type="button"
+                      >
+                        ←
+                      </button>
+                      <button
+                        aria-label="删除图片"
+                        onClick={async () => {
+                          if (!window.confirm('删除这张介绍图片？')) return;
+                          await del(`/teacher/slides/${slide.id}`);
+                          setSlideIndex(0);
+                          await refresh();
+                        }}
+                        type="button"
+                      >
+                        ×
+                      </button>
+                      <small>{index + 1}</small>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+          <section className="courseware-detail-content">
+            <header>
               <div>
-                <h3>介绍幻灯片</h3>
-                <p>{item.slides?.length ?? 0} / 10 张</p>
+                <span className="eyebrow">COURSEWARE DETAILS</span>
+                <h2>课件详情</h2>
               </div>
-              <button
-                disabled={(item.slides?.length ?? 0) >= 10}
-                onClick={() => slideInput.current?.click()}
-                type="button"
-              >
-                <Plus size={16} /> 上传图片
-              </button>
-              <input
-                accept="image/jpeg,image/png,image/gif,image/webp"
-                hidden
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) {
-                    void upload(
-                      '上传介绍图片',
-                      file,
-                      `/teacher/coursewares/${id}/slides`,
-                      refresh,
-                    );
-                  }
-                  event.target.value = '';
-                }}
-                ref={slideInput}
-                type="file"
+              <div className="intro-stats">
+                <span>
+                  <strong>{item.courseCount}</strong> 门课程
+                </span>
+                <span>
+                  <strong>{item.resourceCount}</strong> 个资源
+                </span>
+                <span>
+                  <strong>{item.favoriteCount ?? 0}</strong> 人收藏
+                </span>
+              </div>
+            </header>
+            {item.details ? (
+              <SafeHtml
+                className="courseware-rich-content"
+                html={item.details}
               />
-              <div className="slide-thumbnails">
-                {item.slides?.map((slide, index) => (
-                  <div key={slide.id}>
-                    <img alt={slide.altText} src={slide.url} />
-                    <button
-                      aria-label="上移介绍图片"
-                      className="slide-move-left"
-                      disabled={index === 0}
-                      onClick={() => {
-                        const ids = item.slides
-                          ? moveItem(item.slides, index, -1)
-                          : null;
-                        if (ids) orderSlides.mutate(ids);
-                      }}
-                      type="button"
-                    >
-                      ←
-                    </button>
-                    <button
-                      aria-label="删除图片"
-                      onClick={async () => {
-                        if (!window.confirm('删除这张介绍图片？')) return;
-                        await del(`/teacher/slides/${slide.id}`);
-                        setSlideIndex(0);
-                        await refresh();
-                      }}
-                      type="button"
-                    >
-                      ×
-                    </button>
-                    <small>{index + 1}</small>
-                  </div>
-                ))}
+            ) : (
+              <div className="courseware-detail-empty">
+                {item.canEdit
+                  ? '还没有课件详情，可在“编辑信息”中补充图文说明。'
+                  : '这份课件暂时还没有更多详情。'}
               </div>
-            </div>
-          )}
-        </section>
+            )}
+          </section>
+        </>
       )}
 
       {tab === 'directory' && (
@@ -1157,10 +1032,14 @@ export function CoursewareDetailPage() {
       />
 
       {editingMetadata && (
-        <MetadataDialog
+        <CoursewareMetadataDialog
           item={item}
+          mode="edit"
           onClose={() => setEditingMetadata(false)}
-          onSaved={refresh}
+          onSaved={async () => {
+            await refresh();
+            setEditingMetadata(false);
+          }}
         />
       )}
       {preview && (
