@@ -12,8 +12,12 @@ case "${1:-serve}" in
   init)
     cd /app
     ./node_modules/.bin/prisma db push --schema=prisma/schema.mysql.prisma
-    if [ "${SEED_DEMO:-false}" = "true" ]; then
-      ./node_modules/.bin/tsx prisma/seed.ts
+    if [ "${SEED_CONTENT:-false}" = "true" ]; then
+      if [ "${SEED_CONTENT_REPLACE:-false}" = "true" ]; then
+        ./node_modules/.bin/tsx prisma/seed.ts --replace
+      else
+        ./node_modules/.bin/tsx prisma/seed.ts
+      fi
     fi
     ;;
   serve)

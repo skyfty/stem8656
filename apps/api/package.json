@@ -8,6 +8,7 @@
     "db:generate": "prisma generate --schema=prisma/schema.sqlite.prisma",
     "db:push": "prisma db push --schema=prisma/schema.sqlite.prisma",
     "db:seed": "tsx prisma/seed.ts",
+    "db:validate-content": "tsx prisma/seed.ts --check",
     "db:cleanup-smoke": "tsx prisma/cleanup-smoke.ts",
     "db:generate:mysql": "prisma generate --schema=prisma/schema.mysql.prisma",
     "db:push:mysql": "prisma db push --schema=prisma/schema.mysql.prisma",

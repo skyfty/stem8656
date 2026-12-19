@@ -462,9 +462,9 @@ export class PlatformService {
         kind: input.kind,
         mode: input.attemptId
           ? 'EXAM'
-          : (input.projectId
+          : input.projectId
             ? 'PERSONAL'
-            : 'PRACTICE'),
+            : 'PRACTICE',
         practiceAttemptId: input.practiceAttemptId,
         practiceQuestionId: input.practiceQuestionId,
         projectAction: input.action ?? 'edit',
@@ -483,9 +483,9 @@ export class PlatformService {
       baseMap[input.kind] ??
       (input.kind === 'scratch'
         ? 'http://localhost:5181'
-        : (input.kind === 'python'
+        : input.kind === 'python'
           ? 'http://localhost:5182'
-          : 'http://localhost:5183'));
+          : 'http://localhost:5183');
     const normalizedBase = base.replace(/\/+$/, '');
     return {
       canEdit,
@@ -532,6 +532,9 @@ export class PlatformService {
     const snapshot = questions.map((question) => ({
       answer: parseJson(question.answer, null),
       content: question.content,
+      difficulty: question.difficulty,
+      editorKind: question.editorKind,
+      estimatedMinutes: question.estimatedMinutes,
       explanation: question.explanation,
       id: question.id,
       options: parseJson<string[]>(question.options, []),

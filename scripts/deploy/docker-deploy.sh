@@ -143,13 +143,13 @@ EOF
    Created the Judge0 environment file:
       $judge0_env_file
 
-Edit DATABASE_URL, JWT_SECRET, SEED_DEMO and the Judge0 passwords, then run
+Edit DATABASE_URL, JWT_SECRET, SEED_CONTENT and the Judge0 passwords, then run
 this script again with --with-judge0.
 EOF
   else
     cat >&2 <<EOF
 
-Edit DATABASE_URL, JWT_SECRET and SEED_DEMO, then run this script again.
+Edit DATABASE_URL, JWT_SECRET and SEED_CONTENT, then run this script again.
 EOF
   fi
   exit 1
@@ -241,8 +241,8 @@ run_production_checks() {
   if [[ -n "$free_disk_mb" ]] && (( free_disk_mb < 80 * 1024 )); then
     echo "Warning: less than 80 GB disk space is free; prune Docker build cache regularly." >&2
   fi
-  if grep -Eq '^SEED_DEMO=true$' "$env_file"; then
-    echo "Warning: SEED_DEMO=true is enabled. Disable it after initial setup." >&2
+  if grep -Eq '^SEED_CONTENT(_REPLACE)?=true$' "$env_file"; then
+    echo "Warning: content initialization is enabled. Disable it after setup." >&2
   fi
 }
 

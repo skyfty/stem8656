@@ -72,6 +72,7 @@ type QuestionInput = {
   content?: string;
   difficulty?: string;
   editorKind?: string;
+  estimatedMinutes?: number | string;
   explanation?: string;
   knowledgePoint?: string;
   options?: string[];
@@ -208,11 +209,10 @@ export class QuestionBankService {
     };
   }
 
-  private canEdit(
-    scope: ActorScope,
-    record: { authorId: string },
-  ) {
-    return scope.isAdmin || scope.canManageAll || record.authorId === scope.userId;
+  private canEdit(scope: ActorScope, record: { authorId: string }) {
+    return (
+      scope.isAdmin || scope.canManageAll || record.authorId === scope.userId
+    );
   }
 
   private categoryPath(
@@ -285,15 +285,11 @@ export class QuestionBankService {
     return roots;
   }
 
-  async categories(
-    user: AuthenticatedUser,
-    includeArchived = false,
-  ) {
+  async categories(user: AuthenticatedUser, includeArchived = false) {
     const isAdmin = user.platformRole === 'ADMIN';
     const rows = await this.prisma.questionCategory.findMany({
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      where:
-        includeArchived && isAdmin ? {} : { status: { not: 'ARCHIVED' } },
+      where: includeArchived && isAdmin ? {} : { status: { not: 'ARCHIVED' } },
     });
     return this.buildCategoryTree(rows);
   }
@@ -482,9 +478,7 @@ export class QuestionBankService {
       ...(query.year && query.year !== 'ALL'
         ? { year: Number(query.year) }
         : {}),
-      ...(levels.length
-        ? { levels: { some: { level: { in: levels } } } }
-        : {}),
+      ...(levels.length ? { levels: { some: { level: { in: levels } } } } : {}),
       ...(categoryIds.length
         ? {
             categories: {
@@ -542,9 +536,7 @@ export class QuestionBankService {
     );
     const where = {
       ...this.packageWhere(scope, query, portal === 'STUDENT'),
-      ...(query.tenantId && scope.isAdmin
-        ? { tenantId: query.tenantId }
-        : {}),
+      ...(query.tenantId && scope.isAdmin ? { tenantId: query.tenantId } : {}),
       ...(allowedIds ? { id: { in: allowedIds } } : {}),
       ...(categoryIds.length
         ? {
@@ -677,9 +669,9 @@ export class QuestionBankService {
     const tenantId = scope.isAdmin ? input.tenantId : scope.tenantId;
     if (!tenantId) throw new BadRequestException('请选择目标机构');
     const data = this.validatePackageInput(input);
-    const levelValues = [...new Set(data.levels.map((item) => item.trim()))].filter(
-      Boolean,
-    );
+    const levelValues = [
+      ...new Set(data.levels.map((item) => item.trim())),
+    ].filter(Boolean);
     if (!levelValues.length) throw new BadRequestException('至少选择一个级别');
     if (!data.categoryIds.length) {
       throw new BadRequestException('至少选择一个知识分类');
@@ -780,11 +772,11 @@ export class QuestionBankService {
       : (row.status as ContentStatus);
     const nextTitle = input.title?.trim() ?? row.title;
     const nextDescription = input.description ?? row.description;
-    const nextCover = input.coverUrl !== undefined ? input.coverUrl : row.coverUrl;
+    const nextCover =
+      input.coverUrl !== undefined ? input.coverUrl : row.coverUrl;
     const nextSubject = input.subject?.trim() ?? row.subject;
     const nextExam = input.examCategory?.trim() ?? row.examCategory;
-    const nextYear =
-      input.year !== undefined ? Number(input.year) : row.year;
+    const nextYear = input.year !== undefined ? Number(input.year) : row.year;
     if (!nextTitle) throw new BadRequestException('练习包名称不能为空');
     if (!nextSubject) throw new BadRequestException('科目不能为空');
     if (!nextExam) throw new BadRequestException('考试/比赛不能为空');
@@ -959,7 +951,12 @@ export class QuestionBankService {
       },
       include: this.workbookInclude,
     });
-    await this.audit(user, pkg.tenantId, 'practice_workbook.create', workbook.id);
+    await this.audit(
+      user,
+      pkg.tenantId,
+      'practice_workbook.create',
+      workbook.id,
+    );
     return this.serializeWorkbook(workbook, scope);
   }
 
@@ -1043,7 +1040,8 @@ export class QuestionBankService {
       ...this.serializeWorkbook(row, scope),
       items: row.items.map((item) => {
         const relevant = answers.filter(
-          (answer) => answer.questionId === item.questionId && answer.correct !== null,
+          (answer) =>
+            answer.questionId === item.questionId && answer.correct !== null,
         );
         return {
           ...this.serializeSolutionQuestion(item.question),
@@ -1097,9 +1095,15 @@ export class QuestionBankService {
       },
       where: { id: workbookId },
     });
-    await this.audit(user, row.tenantId, 'practice_workbook.update', workbookId, {
-      status: nextStatus,
-    });
+    await this.audit(
+      user,
+      row.tenantId,
+      'practice_workbook.update',
+      workbookId,
+      {
+        status: nextStatus,
+      },
+    );
     return this.workbookDetail(user, portal, workbookId, {
       tenantId: scope.isAdmin ? row.tenantId : undefined,
     });
@@ -1121,7 +1125,12 @@ export class QuestionBankService {
       data: { status: 'ARCHIVED' },
       where: { id: workbookId },
     });
-    await this.audit(user, row.tenantId, 'practice_workbook.archive', workbookId);
+    await this.audit(
+      user,
+      row.tenantId,
+      'practice_workbook.archive',
+      workbookId,
+    );
     return { archived: true };
   }
 
@@ -1152,7 +1161,12 @@ export class QuestionBankService {
           }),
         ),
     );
-    await this.audit(user, pkg.tenantId, 'practice_workbook.reorder', packageId);
+    await this.audit(
+      user,
+      pkg.tenantId,
+      'practice_workbook.reorder',
+      packageId,
+    );
     return { count: validIds.size, scope };
   }
 
@@ -1179,7 +1193,9 @@ export class QuestionBankService {
     const validIds = new Set(valid.map((item) => item.id));
     await this.prisma.$transaction(async (tx) => {
       await tx.practiceWorkbookItem.deleteMany({ where: { workbookId } });
-      const ordered = [...new Set(questionIds)].filter((id) => validIds.has(id));
+      const ordered = [...new Set(questionIds)].filter((id) =>
+        validIds.has(id),
+      );
       if (ordered.length) {
         await tx.practiceWorkbookItem.createMany({
           data: ordered.map((questionId, sortOrder) => ({
@@ -1296,6 +1312,7 @@ export class QuestionBankService {
       createdAt?: Date;
       difficulty: string;
       editorKind: string;
+      estimatedMinutes?: number;
       explanation: string;
       id: string;
       knowledgePoint: string;
@@ -1321,6 +1338,7 @@ export class QuestionBankService {
       createdAt: row.createdAt,
       difficulty: row.difficulty,
       editorKind: row.editorKind,
+      estimatedMinutes: row.estimatedMinutes ?? 2,
       id: row.id,
       knowledgePoint: row.knowledgePoint,
       options: parseJson<string[]>(row.options, []),
@@ -1349,7 +1367,9 @@ export class QuestionBankService {
       type === 'PROGRAMMING' &&
       !EDITOR_KINDS.includes(editorKind as EditorKind)
     ) {
-      throw new BadRequestException('编程题必须选择 Scratch、Python 或 C++ 环境');
+      throw new BadRequestException(
+        '编程题必须选择 Scratch、Python 或 C++ 环境',
+      );
     }
     if (type !== 'PROGRAMMING' && editorKind) {
       throw new BadRequestException('仅编程题可以绑定代码编辑器');
@@ -1360,6 +1380,10 @@ export class QuestionBankService {
       difficulty: input.difficulty?.trim() || 'EASY',
       editorKind: type === 'PROGRAMMING' ? editorKind : '',
       explanation: input.explanation?.trim() ?? '',
+      estimatedMinutes: Math.max(
+        1,
+        Math.min(240, Math.round(Number(input.estimatedMinutes) || 2)),
+      ),
       knowledgePoint: input.knowledgePoint?.trim() ?? '',
       options: JSON.stringify(input.options ?? []),
       points: Math.max(1, Number(input.points) || 10),
@@ -1424,11 +1448,13 @@ export class QuestionBankService {
     }
     const data = this.validateQuestionInput({
       ...input,
-      answer: input.answer !== undefined ? input.answer : parseJson(row.answer, null),
+      answer:
+        input.answer !== undefined ? input.answer : parseJson(row.answer, null),
       content: input.content ?? row.content,
       difficulty: input.difficulty ?? row.difficulty,
       editorKind: input.editorKind ?? row.editorKind,
       explanation: input.explanation ?? row.explanation,
+      estimatedMinutes: input.estimatedMinutes ?? row.estimatedMinutes,
       knowledgePoint: input.knowledgePoint ?? row.knowledgePoint,
       options: input.options ?? parseJson<string[]>(row.options, []),
       points: input.points ?? row.points,
@@ -1655,10 +1681,7 @@ export class QuestionBankService {
     return members.map((item) => item.classId);
   }
 
-  private async requireStudentPackage(
-    scope: ActorScope,
-    packageId: string,
-  ) {
+  private async requireStudentPackage(scope: ActorScope, packageId: string) {
     const classIds = await this.studentClassIds(scope);
     const grants = await this.prisma.questionPackageGrant.findMany({
       where: {
@@ -1801,9 +1824,10 @@ export class QuestionBankService {
         where: { id: attempt.packageId },
       }),
     ]);
-    const questions = parseJson<
-      Array<{ explanation?: string; id: string }>
-    >(attempt.questionSnapshot, []);
+    const questions = parseJson<Array<{ explanation?: string; id: string }>>(
+      attempt.questionSnapshot,
+      [],
+    );
     return {
       ...this.attemptDto(attempt, access.allowExplanation),
       packageTitle: pkg?.title,
@@ -1813,8 +1837,8 @@ export class QuestionBankService {
         completedAt: answer.completedAt,
         correct: answer.correct,
         explanation: access.allowExplanation
-          ? questions.find((item) => item.id === answer.questionId)?.explanation ??
-            ''
+          ? (questions.find((item) => item.id === answer.questionId)
+              ?.explanation ?? '')
           : '',
         pointsEarned: answer.pointsEarned,
         questionId: answer.questionId,
@@ -1900,7 +1924,9 @@ export class QuestionBankService {
       const question = questions.find((item) => item.id === answer.questionId);
       return question?.type !== 'PROGRAMMING';
     });
-    const objectiveCorrect = objective.filter((answer) => answer.correct).length;
+    const objectiveCorrect = objective.filter(
+      (answer) => answer.correct,
+    ).length;
     const complete = answers.length >= questions.length;
     const earnedPoints = answers.reduce(
       (sum, answer) => sum + (answer.pointsEarned ?? 0),
@@ -1912,7 +1938,7 @@ export class QuestionBankService {
     );
     return this.prisma.practiceAttempt.update({
       data: {
-        completedAt: complete ? attempt.completedAt ?? new Date() : null,
+        completedAt: complete ? (attempt.completedAt ?? new Date()) : null,
         objectiveCorrect,
         objectiveCount: questions.filter(
           (question) => question.type !== 'PROGRAMMING',

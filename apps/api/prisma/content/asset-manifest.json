@@ -1,0 +1,1157 @@
+{
+  "version": "2026.1",
+  "assets": [
+    {
+      "courseKey": "scratch-01",
+      "role": "cover",
+      "path": "assets/images/covers/scratch-01.png",
+      "mimeType": "image/png",
+      "size": 67225,
+      "sha256": "5f90e69687091a6f429b7fe7be9efcda7f7551fba556d2448320a7fb121473aa"
+    },
+    {
+      "courseKey": "scratch-01",
+      "role": "slide-1",
+      "path": "assets/images/slides/scratch-01-01.png",
+      "mimeType": "image/png",
+      "size": 47843,
+      "sha256": "b080e6c05354484f88aaa61c6310ce8555ba20a39a1d4bed50295a1e66dbdf31"
+    },
+    {
+      "courseKey": "scratch-01",
+      "role": "slide-2",
+      "path": "assets/images/slides/scratch-01-02.png",
+      "mimeType": "image/png",
+      "size": 47740,
+      "sha256": "e04abbb4a71f4819467c8acd45c027eb3ddd41cb34b9024d60e93d0691687205"
+    },
+    {
+      "courseKey": "scratch-01",
+      "role": "slide-3",
+      "path": "assets/images/slides/scratch-01-03.png",
+      "mimeType": "image/png",
+      "size": 47610,
+      "sha256": "526e46751761dd4e6a65dc893e7f62dec0497b2d22c67778d2db11076e93e8a2"
+    },
+    {
+      "courseKey": "scratch-01",
+      "role": "slide-4",
+      "path": "assets/images/slides/scratch-01-04.png",
+      "mimeType": "image/png",
+      "size": 51218,
+      "sha256": "e70c049d450a30c019411f493556adf5ac79571d4ff6593a2b2661c09e6f0b40"
+    },
+    {
+      "courseKey": "scratch-01",
+      "role": "slide-5",
+      "path": "assets/images/slides/scratch-01-05.png",
+      "mimeType": "image/png",
+      "size": 46064,
+      "sha256": "f00db60c6e2a5bd3a83a4001f2cfe752fbb3f38cce7065fdf6f3e82de8ede031"
+    },
+    {
+      "courseKey": "scratch-01",
+      "role": "handbook",
+      "path": "assets/pdfs/scratch-01-handbook.pdf",
+      "mimeType": "application/pdf",
+      "size": 113606,
+      "sha256": "daf1aa2c2b8358ae51d1e3b6e2dbc497d48a71dfb47aea38bdb14951c34e7da3"
+    },
+    {
+      "courseKey": "scratch-01",
+      "role": "lab-guide",
+      "path": "assets/pdfs/scratch-01-lab-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 136677,
+      "sha256": "d75a499f2d52de2a542a42d20720a9a35827db8dfbdcde469cb60f9793c4adac"
+    },
+    {
+      "courseKey": "scratch-01",
+      "role": "teacher-guide",
+      "path": "assets/pdfs/scratch-01-teacher-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 139582,
+      "sha256": "a412349a8b1430fe521eccfee8a9c77746d595c92d1b3758d4f728badb73bfbb"
+    },
+    {
+      "courseKey": "scratch-02",
+      "role": "cover",
+      "path": "assets/images/covers/scratch-02.png",
+      "mimeType": "image/png",
+      "size": 58325,
+      "sha256": "8be45dae0dfaa2e0059bdd32120379dd685c03e63d1125d6eb135435379c6a99"
+    },
+    {
+      "courseKey": "scratch-02",
+      "role": "slide-1",
+      "path": "assets/images/slides/scratch-02-01.png",
+      "mimeType": "image/png",
+      "size": 45198,
+      "sha256": "bee9dd6143d639e99dba7a8e75e40842f0cb28aac684ced5a4324a85adcad5ed"
+    },
+    {
+      "courseKey": "scratch-02",
+      "role": "slide-2",
+      "path": "assets/images/slides/scratch-02-02.png",
+      "mimeType": "image/png",
+      "size": 48859,
+      "sha256": "406240a8541a967bbe461f3ad6d02456e20c5d09f46523a5f3bf7f3c04982908"
+    },
+    {
+      "courseKey": "scratch-02",
+      "role": "slide-3",
+      "path": "assets/images/slides/scratch-02-03.png",
+      "mimeType": "image/png",
+      "size": 45967,
+      "sha256": "30f5e357a49be8671d0f109728c0c0830aa6425e3cb6a84cb46e53ae0ab4173c"
+    },
+    {
+      "courseKey": "scratch-02",
+      "role": "slide-4",
+      "path": "assets/images/slides/scratch-02-04.png",
+      "mimeType": "image/png",
+      "size": 42949,
+      "sha256": "b344693fe21eef32e76babeb005a0b0b298322477cd046fbb3fd76e675b4c1cb"
+    },
+    {
+      "courseKey": "scratch-02",
+      "role": "slide-5",
+      "path": "assets/images/slides/scratch-02-05.png",
+      "mimeType": "image/png",
+      "size": 50506,
+      "sha256": "dbe81047fdfe7cd30f5a710a99e66f678b61dc87b861b67bd6a975f6d0a16a17"
+    },
+    {
+      "courseKey": "scratch-02",
+      "role": "handbook",
+      "path": "assets/pdfs/scratch-02-handbook.pdf",
+      "mimeType": "application/pdf",
+      "size": 107980,
+      "sha256": "c115193ec1dc7c77390ed86713daab541fe54f616736ffc434895760da3ab876"
+    },
+    {
+      "courseKey": "scratch-02",
+      "role": "lab-guide",
+      "path": "assets/pdfs/scratch-02-lab-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 132569,
+      "sha256": "5c40c63c499f6b1252a84a60d101548531e998b0ec7704f81e1e811caf9f7030"
+    },
+    {
+      "courseKey": "scratch-02",
+      "role": "teacher-guide",
+      "path": "assets/pdfs/scratch-02-teacher-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 138493,
+      "sha256": "d2d73e7dc4ec79429b47be7a2cd0df26b7f87b12b9dc7b7fea831dbb0b5a3a67"
+    },
+    {
+      "courseKey": "scratch-03",
+      "role": "cover",
+      "path": "assets/images/covers/scratch-03.png",
+      "mimeType": "image/png",
+      "size": 75677,
+      "sha256": "e05f25fbfdbb801d34e126a6340f0fab3594f619aa062f3c0e0be2c0137c959b"
+    },
+    {
+      "courseKey": "scratch-03",
+      "role": "slide-1",
+      "path": "assets/images/slides/scratch-03-01.png",
+      "mimeType": "image/png",
+      "size": 48376,
+      "sha256": "235280bb787868d570836b1e0c9edd1dfa73b085bf6418948a2c5a270c04dfce"
+    },
+    {
+      "courseKey": "scratch-03",
+      "role": "slide-2",
+      "path": "assets/images/slides/scratch-03-02.png",
+      "mimeType": "image/png",
+      "size": 48339,
+      "sha256": "f7e15e51a63350e209c128a5f9a340d877615c63b02e12dec343efff86b3f2b8"
+    },
+    {
+      "courseKey": "scratch-03",
+      "role": "slide-3",
+      "path": "assets/images/slides/scratch-03-03.png",
+      "mimeType": "image/png",
+      "size": 47706,
+      "sha256": "10b717cfe2862fe259c3e67eafb8ef19ed08b1a1f8e1107635f7b5218d9672f3"
+    },
+    {
+      "courseKey": "scratch-03",
+      "role": "slide-4",
+      "path": "assets/images/slides/scratch-03-04.png",
+      "mimeType": "image/png",
+      "size": 55780,
+      "sha256": "8021bafe18dcd5a2cd0bbb3c27e6f82e0dc6a730011fea59a55568a8497a7e31"
+    },
+    {
+      "courseKey": "scratch-03",
+      "role": "slide-5",
+      "path": "assets/images/slides/scratch-03-05.png",
+      "mimeType": "image/png",
+      "size": 47348,
+      "sha256": "d45af561a662dc998d9eb136a39086bfb653689c6660f4c93b7a0daded9e21e4"
+    },
+    {
+      "courseKey": "scratch-03",
+      "role": "handbook",
+      "path": "assets/pdfs/scratch-03-handbook.pdf",
+      "mimeType": "application/pdf",
+      "size": 106328,
+      "sha256": "032ceebdae526d1410b687b8d856bd451c7ee381dc19a55cdb77633f48fc7508"
+    },
+    {
+      "courseKey": "scratch-03",
+      "role": "lab-guide",
+      "path": "assets/pdfs/scratch-03-lab-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 134602,
+      "sha256": "c6f33b9cc815df9d4dd4d1cb1de48842ef9691892da48fbe12c59f7343facb64"
+    },
+    {
+      "courseKey": "scratch-03",
+      "role": "teacher-guide",
+      "path": "assets/pdfs/scratch-03-teacher-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 139220,
+      "sha256": "2ec5e4212dee719fa4bd4da7b82a1159faa874ad11e9666085df0183edc43486"
+    },
+    {
+      "courseKey": "scratch-04",
+      "role": "cover",
+      "path": "assets/images/covers/scratch-04.png",
+      "mimeType": "image/png",
+      "size": 65847,
+      "sha256": "2760d5223c66b301fc22eca2852c607061bf54c23ca45c9063ebc0d9e106f1c1"
+    },
+    {
+      "courseKey": "scratch-04",
+      "role": "slide-1",
+      "path": "assets/images/slides/scratch-04-01.png",
+      "mimeType": "image/png",
+      "size": 44117,
+      "sha256": "2beaac0ce9e2272d860552f25b52263ba7ea7d7fa808132d5ee1e2717d57d7eb"
+    },
+    {
+      "courseKey": "scratch-04",
+      "role": "slide-2",
+      "path": "assets/images/slides/scratch-04-02.png",
+      "mimeType": "image/png",
+      "size": 44242,
+      "sha256": "0bb2a98ec6e2b1472b50677feccdcbdda848ef2dcf778166ca6f3412a5e3fe03"
+    },
+    {
+      "courseKey": "scratch-04",
+      "role": "slide-3",
+      "path": "assets/images/slides/scratch-04-03.png",
+      "mimeType": "image/png",
+      "size": 53451,
+      "sha256": "fe5b716f07443aeca745494f71d610b9742316d7c5f3a8917ff70f424bb0e5ef"
+    },
+    {
+      "courseKey": "scratch-04",
+      "role": "slide-4",
+      "path": "assets/images/slides/scratch-04-04.png",
+      "mimeType": "image/png",
+      "size": 45771,
+      "sha256": "dd27ad77f47945ff801b45fdaeb163bb399e8603b819c998f475f39d804f9557"
+    },
+    {
+      "courseKey": "scratch-04",
+      "role": "slide-5",
+      "path": "assets/images/slides/scratch-04-05.png",
+      "mimeType": "image/png",
+      "size": 47629,
+      "sha256": "6ff737fc11d6c0ec60c2fbfe2321396e3d3b2f56fbb7eda26a2703da25f0993b"
+    },
+    {
+      "courseKey": "scratch-04",
+      "role": "handbook",
+      "path": "assets/pdfs/scratch-04-handbook.pdf",
+      "mimeType": "application/pdf",
+      "size": 109932,
+      "sha256": "4b864ecff280c4bcb6ce778335694297a30e68bf491c94fc1e20699761dd4b0c"
+    },
+    {
+      "courseKey": "scratch-04",
+      "role": "lab-guide",
+      "path": "assets/pdfs/scratch-04-lab-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 131855,
+      "sha256": "e4430596379da05510a839bfd9125da0b461862bb43a150a4a2df331235c8f7b"
+    },
+    {
+      "courseKey": "scratch-04",
+      "role": "teacher-guide",
+      "path": "assets/pdfs/scratch-04-teacher-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 138121,
+      "sha256": "c93614c35e7aa5524416d9cc6a7b67a318785af6a31ddb5eef2bcc69a2dd2b0b"
+    },
+    {
+      "courseKey": "python-01",
+      "role": "cover",
+      "path": "assets/images/covers/python-01.png",
+      "mimeType": "image/png",
+      "size": 62566,
+      "sha256": "dd266de349533399ad4cff953eb0c38350d4d41c09aa2be81604f8b3e1cc9420"
+    },
+    {
+      "courseKey": "python-01",
+      "role": "slide-1",
+      "path": "assets/images/slides/python-01-01.png",
+      "mimeType": "image/png",
+      "size": 44081,
+      "sha256": "18d335d628516a3fa1c731770d4eb6d157b9a4d71c670d736ff2f90fe1801d22"
+    },
+    {
+      "courseKey": "python-01",
+      "role": "slide-2",
+      "path": "assets/images/slides/python-01-02.png",
+      "mimeType": "image/png",
+      "size": 49121,
+      "sha256": "263fa131c5a280034353be6b27a0998a2e6472b2bc2df409ba5afe02e9afd3b5"
+    },
+    {
+      "courseKey": "python-01",
+      "role": "slide-3",
+      "path": "assets/images/slides/python-01-03.png",
+      "mimeType": "image/png",
+      "size": 50639,
+      "sha256": "012ff361369a30a5a8d2b61fa3ad29f95221ca59f4a18688919f1e4d8f345a25"
+    },
+    {
+      "courseKey": "python-01",
+      "role": "slide-4",
+      "path": "assets/images/slides/python-01-04.png",
+      "mimeType": "image/png",
+      "size": 46478,
+      "sha256": "793ec4943305674159c63a22a18f445dcdeb94f2d98810032661f2f1c4082545"
+    },
+    {
+      "courseKey": "python-01",
+      "role": "slide-5",
+      "path": "assets/images/slides/python-01-05.png",
+      "mimeType": "image/png",
+      "size": 44990,
+      "sha256": "6fd4b594f721f8adac61d22de151b332379a4e8f98b4efc1a34ad1856c342463"
+    },
+    {
+      "courseKey": "python-01",
+      "role": "handbook",
+      "path": "assets/pdfs/python-01-handbook.pdf",
+      "mimeType": "application/pdf",
+      "size": 105070,
+      "sha256": "643e09cd19a11ac63986bbc70615e4462ce88d58a3dc6f5b6cfcbe79a522f97c"
+    },
+    {
+      "courseKey": "python-01",
+      "role": "lab-guide",
+      "path": "assets/pdfs/python-01-lab-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 133164,
+      "sha256": "6468b15f57e239fb4d476cdfaba09a33f9b2475b4579cb686554170414408e81"
+    },
+    {
+      "courseKey": "python-01",
+      "role": "teacher-guide",
+      "path": "assets/pdfs/python-01-teacher-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 137178,
+      "sha256": "6d8455c4656b308778672aae69e8a2d6dad193d69d94bad8384ea595da23094d"
+    },
+    {
+      "courseKey": "python-02",
+      "role": "cover",
+      "path": "assets/images/covers/python-02.png",
+      "mimeType": "image/png",
+      "size": 61808,
+      "sha256": "c9ffac5dfbcf44e81b728bab25ffe5fff8ca8727182d18a793ae81eec13abb89"
+    },
+    {
+      "courseKey": "python-02",
+      "role": "slide-1",
+      "path": "assets/images/slides/python-02-01.png",
+      "mimeType": "image/png",
+      "size": 51420,
+      "sha256": "dcf8fc2051df6817d24b610203bba02ff34f42d03d70000662f53bed42115e60"
+    },
+    {
+      "courseKey": "python-02",
+      "role": "slide-2",
+      "path": "assets/images/slides/python-02-02.png",
+      "mimeType": "image/png",
+      "size": 47507,
+      "sha256": "eb18a16852abcff40fa6acbe88b4a599cc134238d38d4b32dc84ade41e83d513"
+    },
+    {
+      "courseKey": "python-02",
+      "role": "slide-3",
+      "path": "assets/images/slides/python-02-03.png",
+      "mimeType": "image/png",
+      "size": 47481,
+      "sha256": "d7cfa13813f89436f8a95d80ca05418e16506e824a77896c7cf555d0295412a6"
+    },
+    {
+      "courseKey": "python-02",
+      "role": "slide-4",
+      "path": "assets/images/slides/python-02-04.png",
+      "mimeType": "image/png",
+      "size": 48034,
+      "sha256": "703eee32c1e2d64d07014c2f6f46afe9595af58424943617c20060d60cb073f7"
+    },
+    {
+      "courseKey": "python-02",
+      "role": "slide-5",
+      "path": "assets/images/slides/python-02-05.png",
+      "mimeType": "image/png",
+      "size": 46755,
+      "sha256": "45d01a16fd0170f0a604461cbc88dd564ad43b0eaaf2d20267695293c60e22c8"
+    },
+    {
+      "courseKey": "python-02",
+      "role": "handbook",
+      "path": "assets/pdfs/python-02-handbook.pdf",
+      "mimeType": "application/pdf",
+      "size": 109471,
+      "sha256": "2da77fbb2325f35a5b3e00dad415a1d0cb8e95aa8210f9e25e775861b0fab2fc"
+    },
+    {
+      "courseKey": "python-02",
+      "role": "lab-guide",
+      "path": "assets/pdfs/python-02-lab-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 132686,
+      "sha256": "ec1a519f99631bd9a32cbdb75cb6c294765409cdb23245a5c62b36f835142345"
+    },
+    {
+      "courseKey": "python-02",
+      "role": "teacher-guide",
+      "path": "assets/pdfs/python-02-teacher-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 138198,
+      "sha256": "7306a5f470d01584e5e7242425b4509f456689f2b214d9128aabc14581b20350"
+    },
+    {
+      "courseKey": "python-03",
+      "role": "cover",
+      "path": "assets/images/covers/python-03.png",
+      "mimeType": "image/png",
+      "size": 63150,
+      "sha256": "c37704d59231e834184922751f4f61d7b1f59106d3f4ed7df561b04ccf3953e7"
+    },
+    {
+      "courseKey": "python-03",
+      "role": "slide-1",
+      "path": "assets/images/slides/python-03-01.png",
+      "mimeType": "image/png",
+      "size": 49418,
+      "sha256": "bf4308a0623e1016c271e9e9707ed7a6008b2655301a9cfab5157864cb890ea9"
+    },
+    {
+      "courseKey": "python-03",
+      "role": "slide-2",
+      "path": "assets/images/slides/python-03-02.png",
+      "mimeType": "image/png",
+      "size": 52835,
+      "sha256": "4fe56501ac37bf9a83dc82f8042b643a4f2e9e2f649a5245922f337b3a2bf772"
+    },
+    {
+      "courseKey": "python-03",
+      "role": "slide-3",
+      "path": "assets/images/slides/python-03-03.png",
+      "mimeType": "image/png",
+      "size": 49358,
+      "sha256": "58ca5a2c62737f0ab2123d18e89be271bccac886c857ce7229cb05f3a4f7921b"
+    },
+    {
+      "courseKey": "python-03",
+      "role": "slide-4",
+      "path": "assets/images/slides/python-03-04.png",
+      "mimeType": "image/png",
+      "size": 51205,
+      "sha256": "d9be2a1e8471ffefb5301fa10554adbd6ba4c5a56680112870b6bf63e415da1b"
+    },
+    {
+      "courseKey": "python-03",
+      "role": "slide-5",
+      "path": "assets/images/slides/python-03-05.png",
+      "mimeType": "image/png",
+      "size": 52778,
+      "sha256": "c293bd272fa13367eccea40f694a30b3a408fc3ef1a951a7f7519f432f9bb8f7"
+    },
+    {
+      "courseKey": "python-03",
+      "role": "handbook",
+      "path": "assets/pdfs/python-03-handbook.pdf",
+      "mimeType": "application/pdf",
+      "size": 112647,
+      "sha256": "b3a3b844bc28be2576d0657316139737164359c0c07f6cb266ab194f3d0abd48"
+    },
+    {
+      "courseKey": "python-03",
+      "role": "lab-guide",
+      "path": "assets/pdfs/python-03-lab-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 134811,
+      "sha256": "0ca27e3dc532f8f11fad394d9edf34d24d4e764fa8a114e888d96cff5eb91ed7"
+    },
+    {
+      "courseKey": "python-03",
+      "role": "teacher-guide",
+      "path": "assets/pdfs/python-03-teacher-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 139193,
+      "sha256": "314c001e9880f323a4a3bf3d79251717af5c1bbe82203c3957e00e31be5b3981"
+    },
+    {
+      "courseKey": "python-04",
+      "role": "cover",
+      "path": "assets/images/covers/python-04.png",
+      "mimeType": "image/png",
+      "size": 61667,
+      "sha256": "d4bd6f32df408ea13621221c084c06420f69d33d4452efb0ce138a8e4b3d7f5a"
+    },
+    {
+      "courseKey": "python-04",
+      "role": "slide-1",
+      "path": "assets/images/slides/python-04-01.png",
+      "mimeType": "image/png",
+      "size": 50428,
+      "sha256": "496f58191a4a7a0768be0ee3806ff938b04233a45d1433b6550ec7d0056d8c89"
+    },
+    {
+      "courseKey": "python-04",
+      "role": "slide-2",
+      "path": "assets/images/slides/python-04-02.png",
+      "mimeType": "image/png",
+      "size": 50005,
+      "sha256": "c06fc229fb0b3ed9583151a4ac22f01dece58086abdc9f3a03ba368066dd99b6"
+    },
+    {
+      "courseKey": "python-04",
+      "role": "slide-3",
+      "path": "assets/images/slides/python-04-03.png",
+      "mimeType": "image/png",
+      "size": 50661,
+      "sha256": "d9a8d9485aad2a8870eaee651e8d26d773cc5d8ca57788f63cecaa338949926b"
+    },
+    {
+      "courseKey": "python-04",
+      "role": "slide-4",
+      "path": "assets/images/slides/python-04-04.png",
+      "mimeType": "image/png",
+      "size": 50285,
+      "sha256": "47177d9f81cb964c317410c2b7d252816009f5197eff72d8405d413ac9a98cb5"
+    },
+    {
+      "courseKey": "python-04",
+      "role": "slide-5",
+      "path": "assets/images/slides/python-04-05.png",
+      "mimeType": "image/png",
+      "size": 49400,
+      "sha256": "598e0ff129e6607df8619de11b961cd0487ef923d27281a5bb8e00ca18edbf45"
+    },
+    {
+      "courseKey": "python-04",
+      "role": "handbook",
+      "path": "assets/pdfs/python-04-handbook.pdf",
+      "mimeType": "application/pdf",
+      "size": 103488,
+      "sha256": "323c9b19352d45251276ffea65c5a842f61a7f13f394e7136415941e97ee4fdf"
+    },
+    {
+      "courseKey": "python-04",
+      "role": "lab-guide",
+      "path": "assets/pdfs/python-04-lab-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 133209,
+      "sha256": "e00477ee0b996a7a080c28d537a4cf837a04b8ef063912bba951e756df25d06d"
+    },
+    {
+      "courseKey": "python-04",
+      "role": "teacher-guide",
+      "path": "assets/pdfs/python-04-teacher-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 134632,
+      "sha256": "c6c9b379cbf5d101c4cef371b59887addd7adee78a7af6808b73dc991ee63cb4"
+    },
+    {
+      "courseKey": "cpp-01",
+      "role": "cover",
+      "path": "assets/images/covers/cpp-01.png",
+      "mimeType": "image/png",
+      "size": 55754,
+      "sha256": "115708a35afdd49dd30e9b37ff3f1d971ca51d21db70951118b3f15ef3b4839c"
+    },
+    {
+      "courseKey": "cpp-01",
+      "role": "slide-1",
+      "path": "assets/images/slides/cpp-01-01.png",
+      "mimeType": "image/png",
+      "size": 47661,
+      "sha256": "9c1f31e6fa2bef195b87e13db387de430cada66eb022ced1f64316820d1dd5f3"
+    },
+    {
+      "courseKey": "cpp-01",
+      "role": "slide-2",
+      "path": "assets/images/slides/cpp-01-02.png",
+      "mimeType": "image/png",
+      "size": 47444,
+      "sha256": "f68190f96836ea1d75a90b450d23daff0cfe3f1702f477581b6d7fb65454826e"
+    },
+    {
+      "courseKey": "cpp-01",
+      "role": "slide-3",
+      "path": "assets/images/slides/cpp-01-03.png",
+      "mimeType": "image/png",
+      "size": 49381,
+      "sha256": "424e4b9ca6857c6c4c53daee0f31a3711f6149127ef22d0e44003e155f958454"
+    },
+    {
+      "courseKey": "cpp-01",
+      "role": "slide-4",
+      "path": "assets/images/slides/cpp-01-04.png",
+      "mimeType": "image/png",
+      "size": 42403,
+      "sha256": "9c74ddf5846e50788f2b53f41eaac4184c26ee8620851c5a61a9beaed82e51a9"
+    },
+    {
+      "courseKey": "cpp-01",
+      "role": "slide-5",
+      "path": "assets/images/slides/cpp-01-05.png",
+      "mimeType": "image/png",
+      "size": 44951,
+      "sha256": "2cbbe6144ed16bd73a2231f531bfd9fd9997505773d93fd139e1e0d9e027861d"
+    },
+    {
+      "courseKey": "cpp-01",
+      "role": "handbook",
+      "path": "assets/pdfs/cpp-01-handbook.pdf",
+      "mimeType": "application/pdf",
+      "size": 104304,
+      "sha256": "0c12dc231697528de3c6482afc48b76116797ae73c77a76df5817fc0df13d88d"
+    },
+    {
+      "courseKey": "cpp-01",
+      "role": "lab-guide",
+      "path": "assets/pdfs/cpp-01-lab-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 132549,
+      "sha256": "03083d4487b028965c493a0a68e63a7cb7f5ac27bcf4938b45531432d0d1369d"
+    },
+    {
+      "courseKey": "cpp-01",
+      "role": "teacher-guide",
+      "path": "assets/pdfs/cpp-01-teacher-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 135352,
+      "sha256": "3538c3debe41b9b0f37eed4a24244ecb7b327fbe4764293dbfcff50de3331e0e"
+    },
+    {
+      "courseKey": "cpp-02",
+      "role": "cover",
+      "path": "assets/images/covers/cpp-02.png",
+      "mimeType": "image/png",
+      "size": 56907,
+      "sha256": "be0470efb6fd54ae24bcfda7c096cc31a95471515db394bd7f1268cd836d62c6"
+    },
+    {
+      "courseKey": "cpp-02",
+      "role": "slide-1",
+      "path": "assets/images/slides/cpp-02-01.png",
+      "mimeType": "image/png",
+      "size": 43422,
+      "sha256": "9c490938f107553fd5ecce538403554347e975a69982a8f783ae6d9e6963424b"
+    },
+    {
+      "courseKey": "cpp-02",
+      "role": "slide-2",
+      "path": "assets/images/slides/cpp-02-02.png",
+      "mimeType": "image/png",
+      "size": 43036,
+      "sha256": "de00b833b540f6af089eb937f920ca3384938af440ad18c58300a4a6cebca7bc"
+    },
+    {
+      "courseKey": "cpp-02",
+      "role": "slide-3",
+      "path": "assets/images/slides/cpp-02-03.png",
+      "mimeType": "image/png",
+      "size": 48541,
+      "sha256": "bb88b447a93049388373d68aec03fdb2514e669d9edf17bdd5167912e7629cb1"
+    },
+    {
+      "courseKey": "cpp-02",
+      "role": "slide-4",
+      "path": "assets/images/slides/cpp-02-04.png",
+      "mimeType": "image/png",
+      "size": 48685,
+      "sha256": "b2016cb9d07e764ae5fa5e20e54f3726024dc29974e1cbf7b92c55a886b3faef"
+    },
+    {
+      "courseKey": "cpp-02",
+      "role": "slide-5",
+      "path": "assets/images/slides/cpp-02-05.png",
+      "mimeType": "image/png",
+      "size": 47897,
+      "sha256": "1e58ce327accde086f0b1d5c9032a88982d963bb6d6d46b219891d2385d57444"
+    },
+    {
+      "courseKey": "cpp-02",
+      "role": "handbook",
+      "path": "assets/pdfs/cpp-02-handbook.pdf",
+      "mimeType": "application/pdf",
+      "size": 109246,
+      "sha256": "d4b4f3d131deaaf03218fef351cc8fb5080b9d21aa5ded3144cd1f6437cbaef0"
+    },
+    {
+      "courseKey": "cpp-02",
+      "role": "lab-guide",
+      "path": "assets/pdfs/cpp-02-lab-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 132500,
+      "sha256": "e1c75784c03f168eb9341a2f41cf811db3d4896070dda7d721e1d5838c9f5aca"
+    },
+    {
+      "courseKey": "cpp-02",
+      "role": "teacher-guide",
+      "path": "assets/pdfs/cpp-02-teacher-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 136547,
+      "sha256": "54a22889ed4788a24aef494382ad1698150387afefb1b911e08ea4d972fa7350"
+    },
+    {
+      "courseKey": "cpp-03",
+      "role": "cover",
+      "path": "assets/images/covers/cpp-03.png",
+      "mimeType": "image/png",
+      "size": 66202,
+      "sha256": "34300edbf067303334e3eb462763ac238c188169ee88ec8c1a2d3f7cb89c6f97"
+    },
+    {
+      "courseKey": "cpp-03",
+      "role": "slide-1",
+      "path": "assets/images/slides/cpp-03-01.png",
+      "mimeType": "image/png",
+      "size": 51974,
+      "sha256": "273ce28a2fa9e338d014db56ff23e490e1a7d49a9348a326bce5f3fc07267544"
+    },
+    {
+      "courseKey": "cpp-03",
+      "role": "slide-2",
+      "path": "assets/images/slides/cpp-03-02.png",
+      "mimeType": "image/png",
+      "size": 53055,
+      "sha256": "47131fd0d73467d63cc8655a41953836fa11006a0234071d62c9bd6fc3d9665c"
+    },
+    {
+      "courseKey": "cpp-03",
+      "role": "slide-3",
+      "path": "assets/images/slides/cpp-03-03.png",
+      "mimeType": "image/png",
+      "size": 46634,
+      "sha256": "b4d2af3b2ce8a38a6a726b1012e1d1a2495679edf02cbaf935121e6b5dd264e0"
+    },
+    {
+      "courseKey": "cpp-03",
+      "role": "slide-4",
+      "path": "assets/images/slides/cpp-03-04.png",
+      "mimeType": "image/png",
+      "size": 50319,
+      "sha256": "fd442be30440032d20d3607405fedeb7a761f1c41a3a867396fb53085ea5df1e"
+    },
+    {
+      "courseKey": "cpp-03",
+      "role": "slide-5",
+      "path": "assets/images/slides/cpp-03-05.png",
+      "mimeType": "image/png",
+      "size": 50659,
+      "sha256": "3522b0fb8139a5ee7d479ea0474e3f5f060717a1859d2a68034920898916138a"
+    },
+    {
+      "courseKey": "cpp-03",
+      "role": "handbook",
+      "path": "assets/pdfs/cpp-03-handbook.pdf",
+      "mimeType": "application/pdf",
+      "size": 110726,
+      "sha256": "ad5cbc77fadb3ba4b3eec1fab95a2bfcc5656beb129de093df0c7fd336ec7f82"
+    },
+    {
+      "courseKey": "cpp-03",
+      "role": "lab-guide",
+      "path": "assets/pdfs/cpp-03-lab-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 134813,
+      "sha256": "07b0a54dcb3222a0c60c6827da05d7e6df34c849d4678053556fb2fe0d249619"
+    },
+    {
+      "courseKey": "cpp-03",
+      "role": "teacher-guide",
+      "path": "assets/pdfs/cpp-03-teacher-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 140048,
+      "sha256": "c3fafe9347beff3f79fff11e56df55492cfa74d2a3bc9f1d77979651b9fae294"
+    },
+    {
+      "courseKey": "cpp-04",
+      "role": "cover",
+      "path": "assets/images/covers/cpp-04.png",
+      "mimeType": "image/png",
+      "size": 59421,
+      "sha256": "d03da6a9b3e35f26f4bce20b7594979d03a822dfdf7612297ae651bf49b410ad"
+    },
+    {
+      "courseKey": "cpp-04",
+      "role": "slide-1",
+      "path": "assets/images/slides/cpp-04-01.png",
+      "mimeType": "image/png",
+      "size": 50493,
+      "sha256": "3f9598b45454662484de2c4df1f5e37223a0bcb6764e6e28ae36e08bb7f0392c"
+    },
+    {
+      "courseKey": "cpp-04",
+      "role": "slide-2",
+      "path": "assets/images/slides/cpp-04-02.png",
+      "mimeType": "image/png",
+      "size": 47992,
+      "sha256": "d66879e22c75433f918f99351765392a903dc1fb710a3969e84a743b5b4986bb"
+    },
+    {
+      "courseKey": "cpp-04",
+      "role": "slide-3",
+      "path": "assets/images/slides/cpp-04-03.png",
+      "mimeType": "image/png",
+      "size": 50000,
+      "sha256": "38cd6b8e95a0246b831f6fbf26f1c5a709ceba19da759bc98db606fc3eb8eb35"
+    },
+    {
+      "courseKey": "cpp-04",
+      "role": "slide-4",
+      "path": "assets/images/slides/cpp-04-04.png",
+      "mimeType": "image/png",
+      "size": 48402,
+      "sha256": "dfa668a458dcf0c54dbdfd4e07de4306fe530558c0aa0438b68ead25f560bf84"
+    },
+    {
+      "courseKey": "cpp-04",
+      "role": "slide-5",
+      "path": "assets/images/slides/cpp-04-05.png",
+      "mimeType": "image/png",
+      "size": 47978,
+      "sha256": "0d312442e60ee3863e36e491659dcc5f827974062a4ffca34095cd933444c800"
+    },
+    {
+      "courseKey": "cpp-04",
+      "role": "handbook",
+      "path": "assets/pdfs/cpp-04-handbook.pdf",
+      "mimeType": "application/pdf",
+      "size": 108820,
+      "sha256": "dcf352e62489f5ee22ac39cd3dd7603ee43945938bb5c598e1f1e95a5e530690"
+    },
+    {
+      "courseKey": "cpp-04",
+      "role": "lab-guide",
+      "path": "assets/pdfs/cpp-04-lab-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 134141,
+      "sha256": "9f2b77c42702db21e3554eda6a4ace387f4c077b04d0496dff15335f6c45ba3b"
+    },
+    {
+      "courseKey": "cpp-04",
+      "role": "teacher-guide",
+      "path": "assets/pdfs/cpp-04-teacher-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 139123,
+      "sha256": "080a51ff29870f6928ea2c660b8e2c269c9fbe3b4addcb8dd4b946d5900c7ad3"
+    },
+    {
+      "courseKey": "cpp-05",
+      "role": "cover",
+      "path": "assets/images/covers/cpp-05.png",
+      "mimeType": "image/png",
+      "size": 65869,
+      "sha256": "8510aff3c922544f33b9a49df81f2e44b23748e2cd37b617b41098d9498d2d68"
+    },
+    {
+      "courseKey": "cpp-05",
+      "role": "slide-1",
+      "path": "assets/images/slides/cpp-05-01.png",
+      "mimeType": "image/png",
+      "size": 45934,
+      "sha256": "f9bc9cd58fc3a7bb30d44d2331df8376fe6356b1e3b554acbc5c4a837c19f50c"
+    },
+    {
+      "courseKey": "cpp-05",
+      "role": "slide-2",
+      "path": "assets/images/slides/cpp-05-02.png",
+      "mimeType": "image/png",
+      "size": 50783,
+      "sha256": "f2d5275cd7937c43283e8995dba4371b9bf03af59063e38636521d9e421ed53d"
+    },
+    {
+      "courseKey": "cpp-05",
+      "role": "slide-3",
+      "path": "assets/images/slides/cpp-05-03.png",
+      "mimeType": "image/png",
+      "size": 51376,
+      "sha256": "88eefeb5bc265d590fc202919d300de0136806329f0224dc46501630ed25c493"
+    },
+    {
+      "courseKey": "cpp-05",
+      "role": "slide-4",
+      "path": "assets/images/slides/cpp-05-04.png",
+      "mimeType": "image/png",
+      "size": 49735,
+      "sha256": "877c7d14eb486a431f70eea738f0fa09d149156f5187e2892b54c20ec35e8cc6"
+    },
+    {
+      "courseKey": "cpp-05",
+      "role": "slide-5",
+      "path": "assets/images/slides/cpp-05-05.png",
+      "mimeType": "image/png",
+      "size": 50515,
+      "sha256": "61c10816dcf356fb55442d63ecba45e52da3e3cf89b19fab2a271ed6d1a86995"
+    },
+    {
+      "courseKey": "cpp-05",
+      "role": "handbook",
+      "path": "assets/pdfs/cpp-05-handbook.pdf",
+      "mimeType": "application/pdf",
+      "size": 109601,
+      "sha256": "c4a3dbad58fbd1363ed29bd3df503f11328979861d48e1e7bbae25011521485a"
+    },
+    {
+      "courseKey": "cpp-05",
+      "role": "lab-guide",
+      "path": "assets/pdfs/cpp-05-lab-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 134129,
+      "sha256": "df0b67f7d3cc2aaa736586824fe25f8686f9e1e3e159b0b4007a695114425bc8"
+    },
+    {
+      "courseKey": "cpp-05",
+      "role": "teacher-guide",
+      "path": "assets/pdfs/cpp-05-teacher-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 137532,
+      "sha256": "752d201cd46fd6323a680d9fd1f9f27611f4432b98997f71e375fece2a06aefb"
+    },
+    {
+      "courseKey": "ai-01",
+      "role": "cover",
+      "path": "assets/images/covers/ai-01.png",
+      "mimeType": "image/png",
+      "size": 68653,
+      "sha256": "c1d7658321aada9af99c073f19b1b01e3b97084acfd3eeab42dec6e69e5670c2"
+    },
+    {
+      "courseKey": "ai-01",
+      "role": "slide-1",
+      "path": "assets/images/slides/ai-01-01.png",
+      "mimeType": "image/png",
+      "size": 51890,
+      "sha256": "392432df1aa46ee6e948d17a63926344896663dfc51f45c56f2a74d3e7b0def9"
+    },
+    {
+      "courseKey": "ai-01",
+      "role": "slide-2",
+      "path": "assets/images/slides/ai-01-02.png",
+      "mimeType": "image/png",
+      "size": 45700,
+      "sha256": "e794e80ee707a78e08ac9074cf22a7e64ef88df410789b46e5a0c6b885d3fb6f"
+    },
+    {
+      "courseKey": "ai-01",
+      "role": "slide-3",
+      "path": "assets/images/slides/ai-01-03.png",
+      "mimeType": "image/png",
+      "size": 50843,
+      "sha256": "35444868525f44fdace7b1673983b669fd9e67818ddd551057f7383477783d13"
+    },
+    {
+      "courseKey": "ai-01",
+      "role": "slide-4",
+      "path": "assets/images/slides/ai-01-04.png",
+      "mimeType": "image/png",
+      "size": 50425,
+      "sha256": "1302dd70610638874212581a5cf2674e34261685cd5edad929cf95e91860219d"
+    },
+    {
+      "courseKey": "ai-01",
+      "role": "slide-5",
+      "path": "assets/images/slides/ai-01-05.png",
+      "mimeType": "image/png",
+      "size": 53275,
+      "sha256": "632747f96bd964d4f8abad0f2fcfa0f47606c6c72255e19b9b1d89e43cba9bb3"
+    },
+    {
+      "courseKey": "ai-01",
+      "role": "handbook",
+      "path": "assets/pdfs/ai-01-handbook.pdf",
+      "mimeType": "application/pdf",
+      "size": 110032,
+      "sha256": "f910a6e5171e4ac98ff670ae2eabb3b11025c291980dd62daf311a20ff1321bb"
+    },
+    {
+      "courseKey": "ai-01",
+      "role": "lab-guide",
+      "path": "assets/pdfs/ai-01-lab-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 133611,
+      "sha256": "98346ead3a9d91bfcdb91e41ebccee05f3bc9ac372a2f5d5526e0864841e2320"
+    },
+    {
+      "courseKey": "ai-01",
+      "role": "teacher-guide",
+      "path": "assets/pdfs/ai-01-teacher-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 137676,
+      "sha256": "f3df3fdb121c699ecaf5fa044b7d22eb71fb359d6a66acb9caf5346ec931a729"
+    },
+    {
+      "courseKey": "ai-02",
+      "role": "cover",
+      "path": "assets/images/covers/ai-02.png",
+      "mimeType": "image/png",
+      "size": 66070,
+      "sha256": "79ec4887a13c929881554790e5feb86d121c930a4adbad701a33815239b1693d"
+    },
+    {
+      "courseKey": "ai-02",
+      "role": "slide-1",
+      "path": "assets/images/slides/ai-02-01.png",
+      "mimeType": "image/png",
+      "size": 50737,
+      "sha256": "47d8b6e240b25e1d518d114b86147a21911ffa311bbbc7f3bb55902036393829"
+    },
+    {
+      "courseKey": "ai-02",
+      "role": "slide-2",
+      "path": "assets/images/slides/ai-02-02.png",
+      "mimeType": "image/png",
+      "size": 49040,
+      "sha256": "ccc74784a0e69b5f6f98e7720e731cf66be831228507f148e911777a1674fd3a"
+    },
+    {
+      "courseKey": "ai-02",
+      "role": "slide-3",
+      "path": "assets/images/slides/ai-02-03.png",
+      "mimeType": "image/png",
+      "size": 52527,
+      "sha256": "1676fa0ef503939c116836a74c501e0b513eed3f0ed006fa39f0ce596b3ccc0a"
+    },
+    {
+      "courseKey": "ai-02",
+      "role": "slide-4",
+      "path": "assets/images/slides/ai-02-04.png",
+      "mimeType": "image/png",
+      "size": 48450,
+      "sha256": "ce925713305ea0dba9709d901475be7e01082633d94e71f2ed10b13f4270f171"
+    },
+    {
+      "courseKey": "ai-02",
+      "role": "slide-5",
+      "path": "assets/images/slides/ai-02-05.png",
+      "mimeType": "image/png",
+      "size": 53239,
+      "sha256": "fed2c49b0c14887cab97ee2e246584b6ccd0903066c9b75f53d4bbe7af1d0911"
+    },
+    {
+      "courseKey": "ai-02",
+      "role": "handbook",
+      "path": "assets/pdfs/ai-02-handbook.pdf",
+      "mimeType": "application/pdf",
+      "size": 108921,
+      "sha256": "c5d74c73e4c263992cad15bab9b84dc5cd9f8be6fdad4cc0e456c7567d7d7add"
+    },
+    {
+      "courseKey": "ai-02",
+      "role": "lab-guide",
+      "path": "assets/pdfs/ai-02-lab-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 131945,
+      "sha256": "2a0d1c79a7c3d97eb7005a82e3de5b8f5767d15e728d42dc992ca471e713e48d"
+    },
+    {
+      "courseKey": "ai-02",
+      "role": "teacher-guide",
+      "path": "assets/pdfs/ai-02-teacher-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 138024,
+      "sha256": "f1dd99220a510d029e7cf454c2ab98a46d484d83c15aea01d322ff48cb1de66b"
+    },
+    {
+      "courseKey": "ai-03",
+      "role": "cover",
+      "path": "assets/images/covers/ai-03.png",
+      "mimeType": "image/png",
+      "size": 69372,
+      "sha256": "6c44c3fe72eaf1da62b47b28f9639dd0d28580c4422bae6d65f78bfdd65e6d34"
+    },
+    {
+      "courseKey": "ai-03",
+      "role": "slide-1",
+      "path": "assets/images/slides/ai-03-01.png",
+      "mimeType": "image/png",
+      "size": 51008,
+      "sha256": "5cfaf47f37bd85cd6c5de85fa8243edbb6ceb8f2c3cf1537cab996e03c45a5e8"
+    },
+    {
+      "courseKey": "ai-03",
+      "role": "slide-2",
+      "path": "assets/images/slides/ai-03-02.png",
+      "mimeType": "image/png",
+      "size": 52103,
+      "sha256": "07e858baefb6f86e88ed67fe79c5082730a8c7be19f4f3fec1ba1e28291114ee"
+    },
+    {
+      "courseKey": "ai-03",
+      "role": "slide-3",
+      "path": "assets/images/slides/ai-03-03.png",
+      "mimeType": "image/png",
+      "size": 52208,
+      "sha256": "bb7065d6a645c8f4d8192f00e47804d4f32fefa58cd2925c174e8591dd8acfbf"
+    },
+    {
+      "courseKey": "ai-03",
+      "role": "slide-4",
+      "path": "assets/images/slides/ai-03-04.png",
+      "mimeType": "image/png",
+      "size": 48585,
+      "sha256": "56351d11bc45b67b0ad40be9e7c5244ebbc4931e736a4f690f1c5097e9bef8fe"
+    },
+    {
+      "courseKey": "ai-03",
+      "role": "slide-5",
+      "path": "assets/images/slides/ai-03-05.png",
+      "mimeType": "image/png",
+      "size": 51315,
+      "sha256": "a560e71f71354e10f614569a5c73a3cf87b19bd124de131463cb1a1c47b1336c"
+    },
+    {
+      "courseKey": "ai-03",
+      "role": "handbook",
+      "path": "assets/pdfs/ai-03-handbook.pdf",
+      "mimeType": "application/pdf",
+      "size": 115378,
+      "sha256": "9bc92632bc7bf7f90ca3d1783060e674130fcd8712dba3fe7b6443e73045f554"
+    },
+    {
+      "courseKey": "ai-03",
+      "role": "lab-guide",
+      "path": "assets/pdfs/ai-03-lab-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 135062,
+      "sha256": "8bed3253678405b7774614458c9efe5a05a37bcc11f701b390e3a273fbec1f4e"
+    },
+    {
+      "courseKey": "ai-03",
+      "role": "teacher-guide",
+      "path": "assets/pdfs/ai-03-teacher-guide.pdf",
+      "mimeType": "application/pdf",
+      "size": 142898,
+      "sha256": "95a33b858e376815822aa634bb7035fe5bcaee6335889a73617b35ced23d101a"
+    }
+  ]
+}

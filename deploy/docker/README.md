@@ -73,7 +73,11 @@ bash ./scripts/deploy/docker-deploy.sh \
 
 The production preflight rejects demo authentication, a missing SMS webhook, less than 6 GB RAM, and less than 40 GB free space on `/`.
 
-For a brand-new installation that needs the seeded platform administrator, set `SEED_DEMO=true` for the first initialization, then immediately set it back to `false` and redeploy. The production preflight prints a warning while seeding is enabled.
+For a new installation, set `SEED_CONTENT=true` and `CONTENT_ADMIN_PHONE` during initialization. Give the approved phone number for the initial platform administrator because the administrator signs in through the configured SMS service. Set `SEED_CONTENT=false` after initialization and redeploy. The production preflight warns while content initialization is enabled.
+
+The complete [content library and upload operations guide](../../docs/content-library-operations.md) covers first initialization, full replacement, daily image and PDF uploads, teacher-only material, and content maintenance.
+
+Replacing all existing teaching data is a separate operation. Read the content operations guide, run the backup first, and temporarily set `SEED_CONTENT_REPLACE=true` together with `CONTENT_REPLACE_CONFIRM=REPLACE_ALL_TEACHING_DATA`.
 
 ### Automatic backups
 
@@ -138,7 +142,7 @@ sudo chmod 600 /opt/stem86/stem86.env
 sudo nano /opt/stem86/judge0.env
 sudo chmod 600 /opt/stem86/judge0.env
 
-# Run again after filling DATABASE_URL, JWT_SECRET, SEED_DEMO and the Judge0
+# Run again after filling DATABASE_URL, JWT_SECRET, SEED_CONTENT and the Judge0
 # database and Redis passwords.
 bash ./scripts/deploy/docker-deploy.sh --with-judge0
 ```
@@ -189,7 +193,7 @@ docker run --rm \
 
 Keep the source volume until the application and existing files have been verified. Do not expose the upload directory directly through host Nginx; course resources must continue to use the signed API URLs.
 
-`SEED_DEMO=true` should only remain enabled for the first demo initialization. After the accounts have been created, change it to `false`.
+`SEED_CONTENT=true` should only remain enabled for the initialization run. After the content and administrator have been created, change it back to `false`.
 
 ## Local Judge0
 
@@ -288,11 +292,12 @@ docker run --rm \
   --env-file /opt/stem86/stem86.env \
   -e UPLOAD_DIR=/var/lib/stem86/uploads \
   --mount "type=bind,source=${upload_host},target=/var/lib/stem86/uploads" \
-  -e SEED_DEMO=true \
+  -e SEED_CONTENT=true \
+  -e CONTENT_ADMIN_PHONE=13xxxxxxxxx \
   stem86:latest init
 ```
 
-`SEED_DEMO=true` creates the demo accounts. Omit it when demo data is not wanted.
+`SEED_CONTENT=true` validates and imports the production course library. It creates only the configured platform administrator and organization owner; it does not create learner accounts, classes, attempts, submissions, or scores.
 
 ## Start
 

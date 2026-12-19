@@ -30,7 +30,8 @@ import {
   normalizeCoursewareDetailHtml,
 } from './courseware-detail-html';
 
-const MAX_RESOURCE_BYTES = 500 * 1024 * 1024;
+const MAX_RESOURCE_BYTES =
+  Number(process.env.MAX_UPLOAD_MB ?? 100) * 1024 * 1024;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 const documentExtensions = new Set([
