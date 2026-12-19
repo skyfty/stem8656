@@ -16,7 +16,7 @@ export class AuthController {
 
   @Public()
   @Post('sms/login')
-  login(@Body() body: { code: string; phone: string }) {
+  login(@Body() body: { code?: string; phone: string }) {
     return this.auth.login(body.phone, body.code);
   }
 

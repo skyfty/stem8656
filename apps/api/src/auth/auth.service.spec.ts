@@ -11,6 +11,31 @@ function createService() {
   );
 }
 
+function createLoginService(phone = '13800000999') {
+  const prisma = {
+    membership: {
+      findMany: vi.fn().mockResolvedValue([]),
+    },
+    organization: {
+      findMany: vi.fn().mockResolvedValue([]),
+    },
+    user: {
+      findUnique: vi.fn().mockResolvedValue({
+        id: 'user-1',
+        name: '测试用户',
+        phone,
+        platformRole: 'USER',
+        status: 'ACTIVE',
+      }),
+    },
+  };
+  const jwt = {
+    signAsync: vi.fn().mockResolvedValue('signed-token'),
+  };
+
+  return new AuthService(prisma as never, jwt as never);
+}
+
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -104,5 +129,89 @@ describe('AuthService SMS delivery', () => {
       status: 429,
     });
     expect(fetchMock).toHaveBeenCalledOnce();
+  });
+});
+
+describe('AuthService passwordless demo accounts', () => {
+  it.each(['13800000001', '13800000002'])(
+    'allows %s to log in without a verification code in production',
+    async (phone) => {
+      vi.stubEnv('DEV_AUTH', 'false');
+
+      await expect(
+        createLoginService(phone).login(phone),
+      ).resolves.toMatchObject({
+        accessToken: 'signed-token',
+        user: { memberships: [], phone },
+      });
+    },
+  );
+
+  it('still requires an OTP for other accounts in production', async () => {
+    vi.stubEnv('DEV_AUTH', 'false');
+
+    await expect(createLoginService().login('13800000999')).rejects.toThrow(
+      '验证码错误或已过期',
+    );
+  });
+
+  it('creates the preset teacher account with a teacher membership', async () => {
+    vi.stubEnv('DEV_AUTH', 'false');
+    const createdUser = {
+      id: 'teacher-1',
+      name: '教师0001',
+      phone: '13800000001',
+      platformRole: 'USER',
+      status: 'ACTIVE',
+    };
+    const membershipCreate = vi.fn().mockResolvedValue({});
+    const prisma = {
+      membership: {
+        create: membershipCreate,
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+      organization: {
+        findFirst: vi.fn().mockResolvedValue({ id: 'org-1' }),
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+      user: {
+        create: vi.fn().mockResolvedValue(createdUser),
+        findUnique: vi
+          .fn()
+          .mockResolvedValueOnce(null)
+          .mockResolvedValue(createdUser),
+      },
+    };
+    const service = new AuthService(
+      prisma as never,
+      { signAsync: vi.fn().mockResolvedValue('signed-token') } as never,
+    );
+
+    await expect(service.login('13800000001')).resolves.toMatchObject({
+      accessToken: 'signed-token',
+    });
+    expect(prisma.user.create).toHaveBeenCalledWith({
+      data: { name: '教师0001', phone: '13800000001' },
+    });
+    expect(membershipCreate).toHaveBeenCalledWith({
+      data: {
+        role: 'TEACHER',
+        tenantId: 'org-1',
+        userId: 'teacher-1',
+      },
+    });
+  });
+
+  it('does not bypass OTP when registering a teacher', async () => {
+    vi.stubEnv('DEV_AUTH', 'false');
+
+    await expect(
+      createLoginService('13800000001').registerTeacher({
+        code: '',
+        name: '教师',
+        organizationName: '测试机构',
+        phone: '13800000001',
+      }),
+    ).rejects.toThrow('验证码错误或已过期');
   });
 });

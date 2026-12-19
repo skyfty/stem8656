@@ -14,7 +14,7 @@ import { appPath } from './paths';
 
 interface AuthState {
   isReady: boolean;
-  login: (phone: string, code: string) => Promise<LoginResult>;
+  login: (phone: string, code?: string) => Promise<LoginResult>;
   logout: () => void;
   membership: Membership | null;
   setPhoneRole: (role: PortalRole) => void;
@@ -74,7 +74,7 @@ export function AuthProvider({
   }, [portal]);
 
   const login = useCallback(
-    async (phone: string, code: string) => {
+    async (phone: string, code?: string) => {
       const result = await post<LoginResult>('/auth/sms/login', { code, phone });
       setAccessToken(result.accessToken);
       setUser(result.user);

@@ -3,7 +3,7 @@ import type { AdminStats, SystemHealth } from '#/api';
 
 import { onMounted, ref } from 'vue';
 
-import { Alert, Card, Col, Row, Spin, Statistic, Tag } from 'ant-design-vue';
+import { Card, Col, Row, Spin, Statistic, Tag } from 'ant-design-vue';
 
 import { getAdminStats, getSystemHealth } from '#/api';
 
@@ -79,12 +79,6 @@ onMounted(async () => {
           </Tag>
         </Col>
       </Row>
-      <Alert
-        class="mt-4"
-        message="当前为演示环境：验证码固定，Scratch 使用轻量编辑器；正式上线前应配置短信、Judge0 和独立密钥。"
-        show-icon
-        type="info"
-      />
     </Card>
   </div>
 </template>

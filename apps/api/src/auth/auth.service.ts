@@ -21,6 +21,13 @@ const OTP_EXPIRES_IN_SECONDS = 300;
 const OTP_RESEND_SECONDS = 60;
 const MAX_OTP_ATTEMPTS = 5;
 const DEV_SMS_CODE = '123456';
+const PASSWORDLESS_LOGIN_ACCOUNTS = new Map<
+  string,
+  { name: string; role: 'STUDENT' | 'TEACHER' }
+>([
+  ['13800000001', { name: '教师0001', role: 'TEACHER' }],
+  ['13800000002', { name: '新学员0002', role: 'STUDENT' }],
+]);
 
 function createOtpCode() {
   return randomInt(0, 1_000_000).toString().padStart(6, '0');
@@ -115,40 +122,49 @@ export class AuthService {
     };
   }
 
-  async login(phone: string, code: string) {
-    const saved = otpStore.get(phone);
-    const devCode = process.env.DEV_SMS_CODE ?? DEV_SMS_CODE;
-    let valid = false;
-    if (saved && saved.expiresAt > Date.now()) {
-      if (saved.code === code) {
-        valid = true;
-      } else {
-        saved.attempts += 1;
-        if (saved.attempts >= MAX_OTP_ATTEMPTS) {
-          otpStore.delete(phone);
+  private async authenticate(
+    phone: string,
+    code: string | undefined,
+    allowPasswordlessLogin: boolean,
+  ) {
+    const passwordlessLogin =
+      allowPasswordlessLogin && PASSWORDLESS_LOGIN_ACCOUNTS.has(phone);
+    if (!passwordlessLogin) {
+      const saved = otpStore.get(phone);
+      const devCode = process.env.DEV_SMS_CODE ?? DEV_SMS_CODE;
+      let valid = false;
+      if (saved && saved.expiresAt > Date.now()) {
+        if (saved.code === code) {
+          valid = true;
+        } else {
+          saved.attempts += 1;
+          if (saved.attempts >= MAX_OTP_ATTEMPTS) {
+            otpStore.delete(phone);
+          }
         }
+      } else {
+        valid = process.env.DEV_AUTH !== 'false' && code === devCode;
       }
-    } else {
-      valid = process.env.DEV_AUTH !== 'false' && code === devCode;
+      if (!valid) throw new UnauthorizedException('验证码错误或已过期');
     }
-    if (!valid) throw new UnauthorizedException('验证码错误或已过期');
 
     let user = await this.prisma.user.findUnique({ where: { phone } });
     if (!user) {
+      const presetAccount = PASSWORDLESS_LOGIN_ACCOUNTS.get(phone);
       const organization = await this.prisma.organization.findFirst({
         where: { status: 'ACTIVE' },
         orderBy: { createdAt: 'asc' },
       });
       user = await this.prisma.user.create({
         data: {
-          name: `新学员${phone.slice(-4)}`,
+          name: presetAccount?.name ?? `新学员${phone.slice(-4)}`,
           phone,
         },
       });
       if (organization) {
         await this.prisma.membership.create({
           data: {
-            role: 'STUDENT',
+            role: presetAccount?.role ?? 'STUDENT',
             tenantId: organization.id,
             userId: user.id,
           },
@@ -166,13 +182,17 @@ export class AuthService {
     };
   }
 
+  async login(phone: string, code?: string) {
+    return this.authenticate(phone, code, true);
+  }
+
   async registerTeacher(input: {
     code: string;
     name: string;
     organizationName: string;
     phone: string;
   }) {
-    await this.login(input.phone, input.code);
+    await this.authenticate(input.phone, input.code, false);
     let user = await this.prisma.user.findUnique({
       where: { phone: input.phone },
     });

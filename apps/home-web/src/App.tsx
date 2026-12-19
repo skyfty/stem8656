@@ -8,6 +8,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
   BrandMark,
   brandName,
+  isPasswordlessLoginPhone,
   post,
   setAccessToken,
   ThemeToggle,
@@ -148,7 +149,7 @@ function LoginDialog({
   const phoneInput = useRef<HTMLInputElement>(null);
   const [activeRole, setActiveRole] = useState<LoginRole>(initialRole);
   const [phone, setPhone] = useState('');
-  const [code, setCode] = useState('123456');
+  const [code, setCode] = useState('');
   const [countdown, setCountdown] = useState(0);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -237,7 +238,8 @@ function LoginDialog({
       setError('请输入有效的 11 位手机号');
       return;
     }
-    if (!/^\d{6}$/.test(code)) {
+    const requiresCode = registerMode || !isPasswordlessLoginPhone(phone);
+    if (requiresCode && !/^\d{6}$/.test(code)) {
       setError('请输入 6 位验证码');
       return;
     }
@@ -256,7 +258,10 @@ function LoginDialog({
               organizationName: organizationName.trim(),
               phone,
             })
-          : await post<LoginResult>('/auth/sms/login', { code, phone });
+          : await post<LoginResult>(
+              '/auth/sms/login',
+              requiresCode ? { code, phone } : { phone },
+            );
 
       if (!canAccessRole(activeRole, result)) {
         setError(
@@ -374,32 +379,29 @@ function LoginDialog({
             />
           </label>
 
-          <label>
-            <span>验证码</span>
-            <div className="code-field">
-              <input
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                maxLength={6}
-                onChange={(event) =>
-                  setCode(event.target.value.replace(/\D/g, ''))
-                }
-                value={code}
-              />
-              <button
-                disabled={countdown > 0 || loading}
-                onClick={requestCode}
-                type="button"
-              >
-                {countdown > 0 ? `${countdown} 秒` : '获取验证码'}
-              </button>
-            </div>
-          </label>
-
-          <div className="demo-hint">
-            <Sparkles size={15} />
-            当前为演示环境，统一验证码为 <strong>123456</strong>
-          </div>
+          {(registerMode || !isPasswordlessLoginPhone(phone)) && (
+            <label>
+              <span>验证码</span>
+              <div className="code-field">
+                <input
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  maxLength={6}
+                  onChange={(event) =>
+                    setCode(event.target.value.replace(/\D/g, ''))
+                  }
+                  value={code}
+                />
+                <button
+                  disabled={countdown > 0 || loading}
+                  onClick={requestCode}
+                  type="button"
+                >
+                  {countdown > 0 ? `${countdown} 秒` : '获取验证码'}
+                </button>
+              </div>
+            </label>
+          )}
 
           {error && (
             <div className="form-message error" role="alert">

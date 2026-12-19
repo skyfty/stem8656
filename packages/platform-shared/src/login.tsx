@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { post, setAccessToken } from './api';
 import { useAuth } from './auth';
 import { StudentCornerScene } from './layout';
+import { isPasswordlessLoginPhone } from './passwordless-login';
 import { appPath } from './paths';
 import { BrandMark, brandName, ThemeToggle } from './theme';
 
@@ -11,7 +12,7 @@ export function LoginPage({ portal }: { portal: 'student' | 'teacher' }) {
   const [phone, setPhone] = useState(
     portal === 'teacher' ? '13800000001' : '13800000002',
   );
-  const [code, setCode] = useState('123456');
+  const [code, setCode] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [registerMode, setRegisterMode] = useState(false);
@@ -47,7 +48,7 @@ export function LoginPage({ portal }: { portal: 'student' | 'teacher' }) {
         });
         setAccessToken(result.accessToken);
       } else {
-        await login(phone, code);
+        await login(phone, isPasswordlessLoginPhone(phone) ? undefined : code);
       }
       location.assign(appPath('/home'));
     } catch (error) {
@@ -85,7 +86,7 @@ export function LoginPage({ portal }: { portal: 'student' | 'teacher' }) {
             <>
               <h1 className="text-2xl font-semibold">教师登录</h1>
               <p className="mt-2 text-sm text-slate-500">
-                使用手机号和验证码进入教师工作台。
+                使用手机号进入教师工作台。
               </p>
             </>
           )}
@@ -131,23 +132,26 @@ export function LoginPage({ portal }: { portal: 'student' | 'teacher' }) {
             </label>
           </>
         )}
-        <label className="mb-4 block">
-          <span className="mb-1.5 block text-sm font-medium">验证码</span>
-          <div className="flex gap-2">
-            <input
-              className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-blue-500"
-              onChange={(event) => setCode(event.target.value)}
-              value={code}
-            />
-            <button
-              className="shrink-0 rounded-lg border border-slate-300 px-3 text-sm hover:bg-slate-50"
-              onClick={requestCode}
-              type="button"
-            >
-              获取验证码
-            </button>
-          </div>
-        </label>
+        {(!isPasswordlessLoginPhone(phone) ||
+          (registerMode && portal === 'teacher')) && (
+          <label className="mb-4 block">
+            <span className="mb-1.5 block text-sm font-medium">验证码</span>
+            <div className="flex gap-2">
+              <input
+                className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-blue-500"
+                onChange={(event) => setCode(event.target.value)}
+                value={code}
+              />
+              <button
+                className="shrink-0 rounded-lg border border-slate-300 px-3 text-sm hover:bg-slate-50"
+                onClick={requestCode}
+                type="button"
+              >
+                获取验证码
+              </button>
+            </div>
+          </label>
+        )}
         {message && (
           <div className="mb-4 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700">
             {message}
@@ -176,7 +180,7 @@ export function LoginPage({ portal }: { portal: 'student' | 'teacher' }) {
         )}
         {portal === 'teacher' && (
           <p className="mt-4 text-center text-xs text-slate-400">
-            演示账号：教师 13800000001，验证码 123456。
+            预置账号：教师 13800000001，可直接登录。
           </p>
         )}
       </form>

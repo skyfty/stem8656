@@ -6,6 +6,7 @@ export * from './editor-ui';
 export * from './layout';
 export * from './local-db';
 export * from './login';
+export * from './passwordless-login';
 export * from './paths';
 export * from './safe-html';
 export * from './theme';

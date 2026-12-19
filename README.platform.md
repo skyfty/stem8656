@@ -14,10 +14,12 @@ This workspace contains the implemented three-portal teaching platform:
 
 ## Demo accounts
 
-Request a verification code in the UI. In development the API returns the
-configured demo code (`123456` by default). For public deployments, set
-`DEV_AUTH=false` and configure `SMS_WEBHOOK_URL`; the API sends a random
-six-digit code to that gateway and never returns it in the response.
+The teacher and student accounts below can log in directly without a
+verification code, including when `DEV_AUTH=false`. Other accounts must request
+a verification code. In development the API returns the configured demo code
+(`123456` by default). For public deployments, set `DEV_AUTH=false` and
+configure `SMS_WEBHOOK_URL`; the API sends a random six-digit code to that
+gateway and never returns it in the response.
 
 - Platform admin: `13800000000`
 - Teacher: `13800000001`
